@@ -73,6 +73,12 @@ Los códigos 12 y 13 sustituyen las palmas abiertas hacia techo/suelo por un pul
 
 La zona vertical exige una razón lateral/vertical máxima de `0.65`. La zona lateral de 9/10 conserva la razón mínima anterior `0.8`, dejando una franja ambigua entre ambas; las direcciones que caen en esa franja producen DETENER. El pulgar izquierdo vertical hacia arriba continúa siendo código 8; un pulgar izquierdo hacia abajo no activa 13. Las palmas abiertas hacia techo/suelo quedan rechazadas.
 
+## CV-06.2.7 — prioridad de DETENER
+
+El código 0 tiene prioridad ante un puño cerrado de cualquiera de las manos. Si índice, medio, anular y meñique están flexionados y el pulgar no demuestra separación clara del grupo de dedos, la mano se clasifica como `RECOGIDO_O_AMBIGUO` y produce DETENER, aunque la proyección del pulgar parezca vertical. La separación se normaliza respecto al tamaño de la palma; no se usan píxeles absolutos.
+
+Un pulgar inequívocamente extendido requiere ratio, ángulos articulares y dirección coherente. La prioridad se aplica antes de 8, 9, 10, 12 y 13. DETENER cancela candidatos inmediatamente; los comandos restantes conservan 250 ms de estabilización.
+
 ## Alcance de evidencia
 
 Las pruebas sintéticas automatizadas verifican la tabla, geometría, negativos y arbitraje. No sustituyen la validación física de cámara, distancia, iluminación, lateralidad ni precisión temporal, que deben quedar confirmadas por el usuario en la interfaz local.

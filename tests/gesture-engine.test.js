@@ -266,6 +266,18 @@ test('palmas derechas techo/suelo obsoletas son rechazadas', () => {
   assert.equal(classifyFrame({ hands: [makeHand({ handedness: 'RIGHT', pattern: 'fist' })], calibration: cal }).code, GESTURE_CODES.STOP);
 });
 
+test('puño cerrado y pulgar apoyado priorizan DETENER sobre 8/12/13', () => {
+  for (const handedness of ['LEFT', 'RIGHT']) {
+    for (const pattern of ['fist', 'fistThumbVertical', 'fistThumbSupported']) {
+      const result = single(handedness, pattern);
+      const side = handedness === 'LEFT' ? 'left' : 'right';
+      assert.equal(result.code, GESTURE_CODES.STOP, `${handedness}/${pattern}`);
+      assert.equal(result.hands[side].fistLike, true, `${handedness}/${pattern}`);
+      assert.match(result.diagnostic.hands[side].thumbState, /RECOGIDO|AMBIGUO/);
+    }
+  }
+});
+
 test('DETENER gana a puños, ausencia, gesto incompleto y conflictos', () => {
   const cal = calibrated();
   assert.equal(classifyFrame({ hands: bothHands('fist', 'fist'), calibration: cal }).code, GESTURE_CODES.STOP);

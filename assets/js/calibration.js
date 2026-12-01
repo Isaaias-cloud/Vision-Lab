@@ -75,6 +75,9 @@ export function validateThresholds(params) {
   if (params.verticalThumbMaxLateralRatio <= 0 || params.verticalThumbMaxLateralRatio >= 0.8) {
     throw new RangeError('verticalThumbMaxLateralRatio debe separar las zonas vertical y lateral');
   }
+  if (params.fistThumbMaxClusterRatio <= 0 || params.fistThumbMaxClusterRatio >= 1) {
+    throw new RangeError('fistThumbMaxClusterRatio fuera de rango');
+  }
   const weightSum = params.depthWorldWeight + params.depthScaleWeight;
   if (weightSum <= 0) throw new RangeError('Los pesos de profundidad no pueden ser cero');
   return true;

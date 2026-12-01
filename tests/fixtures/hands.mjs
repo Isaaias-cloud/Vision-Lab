@@ -213,6 +213,20 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
     extendThumb(points, { dx: 0.7, dy: -1 });
     world = setPalmFace(copy(points), handedness, 'front');
   }
+  if (pattern === 'fistThumbVertical') {
+    curlAll(points);
+    points[2] = { x: 0.37, y: 0.66, z: 0 };
+    points[3] = { x: 0.40, y: 0.60, z: 0 };
+    points[4] = { x: 0.44, y: 0.54, z: 0 };
+    world = copy(points);
+  }
+  if (pattern === 'fistThumbSupported') {
+    curlAll(points);
+    points[2] = { x: 0.36, y: 0.67, z: 0 };
+    points[3] = { x: 0.38, y: 0.60, z: 0 };
+    points[4] = { x: 0.39, y: 0.54, z: 0 };
+    world = copy(points);
+  }
   if (pattern.startsWith('index')) {
     curlAll(points);
     const direction = pattern === 'indexLeft' ? { dx: -1, dy: 0 }

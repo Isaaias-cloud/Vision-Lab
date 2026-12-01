@@ -173,7 +173,10 @@ export class LabUI {
         ? `r=${hand.thumbVerticalLateralRatio.toFixed(2)}` : 'r=—';
       const verticalZone = Number.isFinite(hand.thumbVerticalMaxLateralRatio)
         ? `zona≤${hand.thumbVerticalMaxLateralRatio.toFixed(2)}` : 'zona=—';
-      return `vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · vertical=${hand.thumbVerticalDirection ?? '—'} ${verticalAngle} ${verticalRatio} ${verticalZone} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
+      const fold = hand.thumbFoldMetrics;
+      const cluster = Number.isFinite(fold?.tipToFingerClusterRatio)
+        ? `separación puño=${fold.tipToFingerClusterRatio.toFixed(2)}` : 'separación puño=—';
+      return `estado=${hand.thumbState ?? '—'} · evidencia=${hand.thumbExtendedEvidence ? 'EXTENDIDO' : 'NO concluyente'} · ${cluster} · vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · vertical=${hand.thumbVerticalDirection ?? '—'} ${verticalAngle} ${verticalRatio} ${verticalZone} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
     };
     const left = diagnostic.hands?.left;
     const right = diagnostic.hands?.right;

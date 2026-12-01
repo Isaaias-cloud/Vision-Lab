@@ -22,6 +22,7 @@ import {
   dot2d,
   normalize2d,
   sub2d,
+  thumbFoldMetrics,
   vectorAngleDegrees,
   handednessLabel,
   isFiniteNumber,
@@ -109,7 +110,7 @@ function handEntry(raw, params) {
   const valid = Boolean(validateLandmarks(landmarks));
   const worldLandmarks = raw?.worldLandmarks ?? null;
   const ext = valid ? fingerState(landmarks, params, worldLandmarks) : null;
-  return {
+  const entry = {
     handedness,
     handednessScore: isFiniteNumber(raw?.score) ? raw.score : null,
     landmarks,
@@ -118,6 +119,10 @@ function handEntry(raw, params) {
     ext,
     fist: valid && isFist(landmarks, params.fingerCurlRatio),
   };
+  entry.thumbFoldMetrics = valid ? thumbFoldMetrics(landmarks, worldLandmarks) : null;
+  entry.thumbExtended = valid && thumbClearlyExtended(entry, params);
+  entry.fistLike = valid && (entry.fist || (fourCurled(entry, params) && !entry.thumbExtended));
+  return entry;
 }
 
 function palmOrientationDetails(hand, calibration) {
@@ -230,6 +235,27 @@ function fourCurled(hand, params) {
   ));
 }
 
+function thumbClearlyExtended(hand, params) {
+  const detail = hand.ext?.details?.thumb;
+  const metrics = hand.thumbFoldMetrics;
+  if (!detail || !metrics) return false;
+  const angular = Number.isFinite(detail.proximalAngle)
+    && Number.isFinite(detail.distalAngle)
+    && detail.proximalAngle >= params.thumbMinJointAngleDegrees
+    && detail.distalAngle >= params.thumbMinJointAngleDegrees;
+  const separated = Number.isFinite(metrics.tipToFingerClusterRatio)
+    && metrics.tipToFingerClusterRatio > params.fistThumbMaxClusterRatio;
+  const direction = displayVector(hand.landmarks, 1, 4);
+  const horizontal = directionLabel(direction) !== null;
+  const vertical = verticalThumbDetails(direction, params).direction !== 'AMBIGUO';
+  // Un pulgar lateral puede proyectarse cerca del centro del grupo de dedos;
+  // en ese caso la dirección lateral coherente es la evidencia complementaria.
+  return detail.ratio >= params.fingerExtensionRatio
+    && angular
+    && (separated || horizontal)
+    && (horizontal || vertical);
+}
+
 function fourCurledWithDorsumEvidence(hand, params) {
   if (!hand.ext?.details) return false;
   return ['index', 'middle', 'ring', 'pinky'].every((key) => {
@@ -246,15 +272,16 @@ function fourCurledWithDorsumEvidence(hand, params) {
 }
 
 function thumbOnly(hand, params) {
-  return Boolean(hand.ext?.thumb && fourCurled(hand, params));
+  return Boolean(hand.thumbExtended && fourCurled(hand, params));
 }
 
 function dorsalExteriorThumbOnly(hand, params) {
-  return Boolean(hand.ext?.thumb && fourCurledWithDorsumEvidence(hand, params));
+  return Boolean(hand.thumbExtended && fourCurledWithDorsumEvidence(hand, params));
 }
 
 function dorsalThumbRejectionReason(hand, params) {
   if (hand.orientation !== 'DORSO' || !hand.ext?.thumb) return null;
+  if (!hand.thumbExtended) return 'DORSO: pulgar recogido o ambiguo';
   if (!fourCurledWithDorsumEvidence(hand, params)) return 'DORSO: flexión 3D insuficiente o ambigua';
   if (exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness) !== 'EXTERIOR') {
     return 'DORSO: dirección exterior del pulgar insuficiente o ambigua';
@@ -291,8 +318,8 @@ export function classifyLeftHand(raw, calibration, previous = null) {
   const orientation = orientationDetails.orientation;
   const diagnosticHand = withDiagnostics(hand, orientationDetails);
   const spider = spiderResult(hand, calibration);
+  if (hand.fistLike) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño cerrado o pulgar ambiguo: DETENER prioritario') };
   if (spider) return { ...withDiagnostics(spider, orientationDetails), orientation };
-  if (hand.fist) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño completo: DETENER prioritario') };
 
   const naturallyOpen = isNaturallyOpenHand(hand.landmarks, {
     ratio: params.fingerNaturalExtensionRatio,
@@ -344,8 +371,8 @@ export function classifyRightHand(raw, calibration, previous = null) {
   const orientation = orientationDetails.orientation;
   const diagnosticHand = withDiagnostics(hand, orientationDetails);
   const spider = spiderResult(hand, calibration);
+  if (hand.fistLike) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño cerrado o pulgar ambiguo: DETENER prioritario') };
   if (spider) return { ...withDiagnostics(spider, orientationDetails), orientation };
-  if (hand.fist) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño completo: DETENER prioritario') };
 
   const naturallyOpen = isNaturallyOpenHand(hand.landmarks, {
     ratio: params.fingerNaturalExtensionRatio,
@@ -413,6 +440,7 @@ function diagnosticHand(hand) {
   const thumbVector = hand.valid && hand.landmarks ? displayVector(hand.landmarks, 1, 4) : null;
   const thumbLocalVector = hand.valid && hand.landmarks ? localThumbVector(hand.landmarks) : null;
   const thumbVertical = verticalThumbDetails(thumbVector, GESTURE_DEFAULTS);
+  const thumbMetrics = hand.thumbFoldMetrics ?? null;
   return {
     detected: Boolean(hand.valid),
     handedness: hand.handedness,
@@ -424,6 +452,10 @@ function diagnosticHand(hand) {
     thumbVerticalAngleDegrees: thumbVertical.angleDegrees,
     thumbVerticalLateralRatio: thumbVertical.lateralRatio,
     thumbVerticalMaxLateralRatio: GESTURE_DEFAULTS.verticalThumbMaxLateralRatio,
+    thumbState: hand.fistLike ? 'RECOGIDO_O_AMBIGUO' : hand.thumbExtended ? 'EXTENDIDO' : 'AMBIGUO',
+    thumbExtendedEvidence: Boolean(hand.thumbExtended),
+    thumbFoldMetrics: thumbMetrics,
+    fistLike: Boolean(hand.fistLike),
     thumbLocalVector,
     thumbLocalDirection: thumbLocalVector
       ? (thumbLocalVector.x < 0 ? 'LOCAL_IZQUIERDA' : 'LOCAL_DERECHA') : 'NO_LOCAL',
@@ -450,8 +482,8 @@ export function classifyFrame({ hands = [], calibration = null, previous = null 
     ...(!left.valid ? ['LEFT'] : []),
     ...(!right.valid ? ['RIGHT'] : []),
   ];
-  const bothFists = Boolean(left.fist && right.fist);
-  const anyFist = Boolean(left.fist || right.fist);
+  const bothFists = Boolean(left.fistLike && right.fistLike);
+  const anyFist = Boolean(left.fistLike || right.fistLike);
   const spiderLeft = left.gesture === 'SPIDER_MAN';
   const spiderRight = right.gesture === 'SPIDER_MAN';
   const spiderBoth = spiderLeft && spiderRight;

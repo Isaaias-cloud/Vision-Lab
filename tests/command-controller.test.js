@@ -188,6 +188,21 @@ test('DETENER es inmediato y no espera estabilidad', async () => {
   assert.equal(controller.state, CONTROL_STATES.DISARMED);
 });
 
+test('DETENER por puño cancela un candidato pendiente sin esperar 250 ms', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(12), 1000);
+  c.advance(100);
+  assert.equal(controller.state, CONTROL_STATES.CONFIRMING);
+  controller.onInterpretation(interpretation(0, { stop: true, reason: 'puño cerrado' }), 1100);
+  await flush();
+  assert.equal(ad.state.counts.initial, 0);
+  assert.equal(ad.state.counts.stop, 0);
+  assert.equal(controller.candidate, null);
+  assert.equal(controller.armed, false);
+  assert.equal(controller.state, CONTROL_STATES.DISARMED);
+});
+
 test('STOP automático se deduplica; el STOP explícito conserva prioridad', async () => {
   const { controller, ad, c } = makeController();
   controller.arm();

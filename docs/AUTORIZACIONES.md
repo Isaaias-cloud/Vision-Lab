@@ -47,6 +47,13 @@
 - Añadir regresiones sintéticas, diagnóstico, documentación, evidencias y PDF; crear únicamente un commit local verificado.
 - Mantener simulación local; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
 
+## Continuación autorizada CV-06.2.7
+
+- Corregir exclusivamente la priorización y precisión de DETENER ante puño cerrado o pulgar ambiguo sobre dedos flexionados.
+- Conservar la distribución de gestos, las zonas verticales/laterales, autenticación, autorización y contratos REST/WSS.
+- Añadir métricas efímeras, regresiones sintéticas, documentación, evidencias y PDF; crear únicamente un commit local verificado.
+- Mantener simulación local; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.

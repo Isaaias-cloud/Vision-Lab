@@ -1,4 +1,4 @@
-# Evidencia — resultados CV-06.2.6
+# Evidencia — resultados CV-06.2.7
 
 **Fecha:** 2026-12-01
 **Comando:** `npm test` (`node --test tests/*.test.js`)
@@ -6,15 +6,15 @@
 ## Regresión observada
 
 ```text
-ℹ tests 82
+ℹ tests 85
 ℹ suites 0
-ℹ pass 82
+ℹ pass 85
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ```
 
-La duración observada en la ejecución final fue aproximadamente 0.310 s. Se conservan `salida-pruebas.txt` y `salida-pruebas-cv061.txt` como evidencia histórica; no se sobrescriben.
+La duración observada en la ejecución final fue aproximadamente 0.776 s. Se conservan `salida-pruebas.txt` y `salida-pruebas-cv061.txt` como evidencia histórica; no se sobrescriben.
 
 ## Cobertura añadida
 
@@ -33,6 +33,7 @@ La duración observada en la ejecución final fue aproximadamente 0.310 s. Se co
 - CV-06.2.5: evidencia 3D por dedo para flexión dorsal con proyección 2D ocluida, rechazo de mano dorsal completamente abierta y dirección exterior local para 2/10.
 - CV-06.2.5: umbrales nuevos localizados: ratio 3D `≤ 0.78`, ángulos articulares `≤ 150°`, magnitud lateral local `≥ 0.08` y tolerancia longitudinal `0.45` (aprox. 65.8°). No se modificaron los umbrales globales.
 - CV-06.2.6: pulgar derecho arriba/abajo con cuatro dedos flexionados, inclinación moderada, zonas vertical/lateral separadas, rechazo de palmas techo/suelo y conservación de 8/9/10.
+- CV-06.2.7: métricas normalizadas del pulgar, puño ambiguo, prioridad inmediata de DETENER, cancelación de candidato pendiente y conservación de 8/9/10/12/13, Spider-Man e índices.
 - Regresión completa de autenticación/autorización simuladas, REST/WSS, controlador, renovación y respuestas tardías.
 
 ## Verificaciones adicionales
@@ -44,4 +45,4 @@ node --check            -> OK para 35 archivos JS/MJS del proyecto
 git diff --check        -> sin errores; solo advertencias de conversión CRLF de Git
 ```
 
-No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. CV-06.2.3 fue confirmada por el usuario con cámara real; las nuevas posturas CV-06.2.4/CV-06.2.5/CV-06.2.6, responsividad y FPS no se deducen de esta regresión y quedan pendientes de confirmación.
+No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. CV-06.2.3 y CV-06.2.6 (12/13) fueron confirmadas por el usuario con cámara real; el ajuste CV-06.2.7 de DETENER, CV-06.2.4/5, responsividad y FPS no se deducen de esta regresión y quedan pendientes de confirmación.

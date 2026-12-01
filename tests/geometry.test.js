@@ -6,6 +6,7 @@ import {
   fingerExtensionRatio, isFingerExtended, isFingerCurled, isFist, isOpenHand,
   isThumbUp, palmOrientationDegrees, indexDirectionDegrees, depthSignal,
   fingerJointAngles, fingerExtensionRatio3d, fingerJointAngles3d,
+  thumbFoldMetrics,
   isFingerNaturallyExtended, isNaturallyOpenHand, palmNormal, correctPalmNormal,
   validateLandmarks, normalizeLandmarks, handednessLabel,
 } from '../assets/js/geometry.js';
@@ -59,6 +60,18 @@ test('dedos: extensión, flexión, puño, palma abierta y pulgar', () => {
   assert.ok(isThumbUp(thumb));
   assert.ok(pinchRatio(pinch) < 0.25);
   assert.ok(pinchRatio(open) > 0.25);
+});
+
+test('métricas del pulgar normalizan apoyo sobre puño y extensión', () => {
+  const extended = thumbFoldMetrics(
+    makeHand({ handedness: 'RIGHT', pattern: 'thumbRightUp' }).landmarks,
+  );
+  const supported = thumbFoldMetrics(
+    makeHand({ handedness: 'RIGHT', pattern: 'fistThumbVertical' }).landmarks,
+  );
+  assert.ok(extended.tipToFingerClusterRatio > 0.72);
+  assert.ok(supported.tipToFingerClusterRatio < 0.72);
+  assert.ok(extended.tipToPalmCenterRatio > supported.tipToPalmCenterRatio);
 });
 
 test('índice direccional hacia abajo sigue considerado extendido', () => {

@@ -156,6 +156,41 @@ export function palmWidth(landmarks) {
   return distance2d(valid[5], valid[17]);
 }
 
+/** Distancias del pulgar normalizadas para distinguir apoyo sobre el puño de extensión real. */
+export function thumbFoldMetrics(landmarks, worldLandmarks = null) {
+  const valid = validateLandmarks(landmarks);
+  if (!valid) return null;
+  const size = palmSize(valid);
+  if (!Number.isFinite(size) || size < 1e-9) return null;
+  const average = (indices, points, distance) => {
+    const values = indices.map((index) => points[index]);
+    const center = values.reduce((sum, point) => ({
+      x: sum.x + point.x / values.length,
+      y: sum.y + point.y / values.length,
+      ...(point.z !== undefined || sum.z !== undefined
+        ? { z: (sum.z ?? 0) + (point.z ?? 0) / values.length } : {}),
+    }), { x: 0, y: 0 });
+    return distance(points[LANDMARK_INDEX.THUMB_TIP], center);
+  };
+  const fingerTips = [LANDMARK_INDEX.INDEX_TIP, LANDMARK_INDEX.MIDDLE_TIP, LANDMARK_INDEX.RING_TIP, LANDMARK_INDEX.PINKY_TIP];
+  const palmBases = [LANDMARK_INDEX.INDEX_MCP, LANDMARK_INDEX.MIDDLE_MCP, LANDMARK_INDEX.RING_MCP, LANDMARK_INDEX.PINKY_MCP];
+  const palmCenter = average(palmBases, valid, distance2d);
+  const fingerCluster = average(fingerTips, valid, distance2d);
+  const indexDistance = distance2d(valid[LANDMARK_INDEX.THUMB_TIP], valid[LANDMARK_INDEX.INDEX_TIP]);
+  const world = validateLandmarks(worldLandmarks);
+  const worldSize = world
+    ? Math.max(...palmBases.map((index) => distance3d(world[LANDMARK_INDEX.WRIST], world[index])))
+    : Number.NaN;
+  const worldCluster = world && Number.isFinite(worldSize) && worldSize > 1e-9
+    ? average(fingerTips, world, distance3d) / worldSize : Number.NaN;
+  return {
+    tipToFingerClusterRatio: fingerCluster / size,
+    tipToPalmCenterRatio: palmCenter / size,
+    tipToIndexRatio: indexDistance / size,
+    worldTipToFingerClusterRatio: worldCluster,
+  };
+}
+
 /** Normal de la palma usando muñeca, MCP índice y MCP meñique. */
 export function palmNormal(landmarks) {
   const valid = validateLandmarks(landmarks);

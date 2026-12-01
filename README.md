@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-06.2.6 implementada y pendiente de validación física. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación, calibración y CV-06.2.3 fueron confirmados por el usuario; 2/4/9/10 siguen con estabilidad pendiente y 12/13 requieren confirmación posterior con pulgar vertical.
+> **Estado actual:** CV-06.2.7 implementada y pendiente de validación física del ajuste de DETENER. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación, calibración, CV-06.2.3 y los códigos 12/13 fueron confirmados por el usuario; 2/10 siguen inestables y 5/6 son mejorables.
 
 ## Objetivo y alcance
 
@@ -79,7 +79,7 @@ La calibración guarda **solo números**; se puede eliminar. No se guardan imág
 
 ## Gestos
 
-Ver `docs/tabla-gestos.md`. La tabla asigna 1–4 a patrones específicos de ambas manos, 5–6 y 8–10 a índice/pulgar, 12/13 al pulgar derecho vertical y 11 a Spider-Man con ambas manos únicamente en simulación local. En CV-06.2.6, 12/13 requieren cuatro dedos flexionados y admiten inclinación moderada sin orientar la palma; 2/10 conservan su tolerancia dorsal localizada con evidencia 3D por dedo. El código 7 permanece reservado. Puño, ausencia, conflicto, pérdida y botón producen DETENER (0).
+Ver `docs/tabla-gestos.md`. La tabla asigna 1–4 a patrones específicos de ambas manos, 5–6 y 8–10 a índice/pulgar, 12/13 al pulgar derecho vertical y 11 a Spider-Man con ambas manos únicamente en simulación local. En CV-06.2.7, cuatro dedos flexionados con pulgar recogido o ambiguo priorizan DETENER mediante separación normalizada del grupo de dedos; el diagnóstico muestra el motivo. El código 7 permanece reservado. Puño, ausencia, conflicto, pérdida y botón producen DETENER (0).
 
 ## Seguridad, REST y WSS
 
