@@ -36,6 +36,7 @@ export class LabUI {
   constructor() {
     this.refs = {
       badgeModo: el('badge-modo'), badgeAuth: el('badge-auth'),
+      badgeAutorizacion: el('badge-autorizacion'),
       badgeVehiculo: el('badge-vehiculo'), badgeEstado: el('badge-estado'),
       overlay: el('overlay-estado'), rendimiento: el('rendimiento'),
       calibracion: el('valor-calibracion'), gesto: el('valor-gesto'),
@@ -70,6 +71,21 @@ export class LabUI {
     node.textContent = authenticated
       ? `◇ Autenticación: ${Array.isArray(profile?.roles) ? profile.roles.join(', ') : 'sesión activa'}`
       : '◇ Autenticación: Sin sesión';
+  }
+
+  setAuthorization(state, detail = '') {
+    const labels = {
+      SIN_AUTENTICAR: ['◇', 'Sin autenticar', 'off'],
+      AUTENTICADO: ['◇', 'Autenticado', 'warn'],
+      SIN_VERIFICAR: ['◇', 'Sin verificar', 'warn'],
+      AUTORIZADO: ['●', 'Acceso autorizado', 'ok'],
+      DENEGADO: ['✖', 'Acceso denegado', 'error'],
+      EXPIRADA: ['✖', 'Sesión expirada', 'error'],
+      CONFLICTO: ['⚠', 'Conflicto de conexión', 'error'],
+    };
+    const [symbol, label, status] = labels[state] ?? ['?', String(state), 'off'];
+    this.refs.badgeAutorizacion.dataset.status = status;
+    this.refs.badgeAutorizacion.textContent = `${symbol} Autorización: ${label}${detail ? ` · ${detail}` : ''}`;
   }
 
   setVehicle(id, name = '') {

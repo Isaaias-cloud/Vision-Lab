@@ -67,6 +67,7 @@ export class ApiClient {
     fetchImpl = globalThis.fetch?.bind(globalThis),
     getAccessToken = () => null,
     onUnauthorized = () => {},
+    onForbidden = () => {},
     log = { add() {} },
   } = {}) {
     if (typeof fetchImpl !== 'function') throw new TypeError('Fetch no disponible');
@@ -75,6 +76,7 @@ export class ApiClient {
     this.fetchImpl = fetchImpl;
     this.getAccessToken = getAccessToken;
     this.onUnauthorized = onUnauthorized;
+    this.onForbidden = onForbidden;
     this.log = log;
   }
 
@@ -118,6 +120,7 @@ export class ApiClient {
       const payload = await this.parse(response);
       if (!response.ok) {
         if (response.status === 401) this.onUnauthorized(response.status);
+        if (response.status === 403) this.onForbidden(response.status);
         if (response.status === 401 && retryAuth) {
           throw new ApiError(this.friendly(401), { status: 401, details: payload });
         }

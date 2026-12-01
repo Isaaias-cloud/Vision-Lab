@@ -77,6 +77,25 @@ test('cierre 4401 no reconecta y notifica fallo de autenticación', () => {
   assert.equal(events[0].kind, 'auth_failure');
 });
 
+test('cierre 4403 no reconecta y notifica falta de autorización', () => {
+  const { ws, events } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.emit('close', { code: 4403 });
+  assert.equal(ws.reconnectTimer, null);
+  assert.equal(events[0].kind, 'auth_failure');
+  assert.equal(events[0].code, 4403);
+});
+
+test('cierre 4409 no reconecta ni reproduce comandos', () => {
+  const { ws, events } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.emit('close', { code: 4409 });
+  assert.equal(ws.reconnectTimer, null);
+  assert.equal(events.length, 0);
+});
+
 test('reconexión con backoff y sin reproducción de comandos', () => {
   const timers = [];
   const ws = new WsClient({

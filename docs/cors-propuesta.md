@@ -58,7 +58,7 @@ Solicitudes `OPTIONS /health` con `Origin` y `Access-Control-Request-Headers: au
 | `http://127.0.0.1:4173` | `400 Bad Request`, cuerpo `Disallowed CORS origin` |
 | `https://iot-vision-lab.vercel.app` (ejemplo) | `400 Bad Request`, cuerpo `Disallowed CORS origin` |
 
-Conclusión: el backend sí aplica CORS exacto; el laboratorio debe servirse desde `http://localhost:5500/` para diagnóstico local. El dominio Vercel definitivo仍需 autorización independiente.
+Conclusión: el backend sí aplica CORS exacto; el laboratorio debe servirse desde `http://localhost:5500/` para diagnóstico local. El dominio Vercel definitivo requiere autorización independiente.
 
 ## 6. Estado
 

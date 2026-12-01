@@ -24,6 +24,7 @@ function client(handler, options = {}) {
     },
     getAccessToken: () => options.token ?? null,
     onUnauthorized: () => options.onUnauthorized?.(),
+    onForbidden: () => options.onForbidden?.(),
     timeoutMs: options.timeoutMs ?? 1000,
   });
   return { api, calls };
@@ -90,6 +91,18 @@ test('401 invoca onUnauthorized sin reenviar el movimiento', async () => {
   });
   await assert.rejects(() => api.sendCommand(1, STOP), ApiError);
   assert.equal(calls, 11);
+});
+
+test('403 invoca onForbidden sin reintentar la solicitud', async () => {
+  let forbidden = 0;
+  let requests = 0;
+  const { api } = client(() => {
+    requests += 1;
+    return response({ detail: 'sin acceso' }, { status: 403 });
+  }, { onForbidden: () => { forbidden += 1; } });
+  await assert.rejects(() => api.getCommands(1), (error) => error instanceof ApiError && error.status === 403);
+  assert.equal(forbidden, 1);
+  assert.equal(requests, 1);
 });
 
 test('timeout aborta la solicitud', async () => {

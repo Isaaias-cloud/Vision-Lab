@@ -38,3 +38,11 @@
 - Sin permiso concedido: **no se verificaron 21/42 landmarks, lateralidad real, calibración con manos reales ni gestos físicos**.
 - No se emuló viewport móvil de 360 px: la verificación responsive se limitó a revisión de CSS y al ancho disponible.
 - No se abrió WSS ni se hicieron peticiones REST remotas desde el navegador en esta sesión.
+
+## Registro posterior CV-06.1 — 2026-12-01
+
+- El usuario confirmó que el video aparece y funciona localmente.
+- El usuario confirmó funcionamiento con una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo y alineación Canvas/video.
+- Calibración: pendiente; el primer intento no completó la captura instantánea.
+- Gestos individuales, STOP, pérdida de seguimiento, conflictos, cierre, cambio de pestaña, foco, responsividad y FPS: pendientes.
+- No se ejecutó login ni se abrieron REST/WSS autenticados; las confirmaciones son de simulación local y cámara local.

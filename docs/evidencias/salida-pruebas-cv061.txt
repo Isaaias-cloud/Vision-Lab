@@ -1,0 +1,20 @@
+IoT Vision Lab — evidencia sanitizada CV-06.1
+Fecha: 2026-12-01
+
+npm test
+tests 66
+pass 66
+fail 0
+
+npm run verify:assets
+5 hashes correctos: modelo y WASM locales.
+
+npm run check:secrets
+OK: no se detectaron patrones de secretos.
+
+node --check
+Scripts, módulos JS y pruebas sin errores de sintaxis.
+
+Cobertura adicional: renovación JWT automática serializada, expiración, estados HTTP 401/403/409, WSS 4401/4403/4409, permisos ADMIN/USUARIO simulados y bloqueo del modo remoto sin autorización.
+
+No se ejecutaron login real, REST/WSS autenticados, comandos de producción, hardware ni publicación.

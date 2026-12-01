@@ -3,7 +3,7 @@
 ## 1. Unitarias automatizadas (ejecutadas)
 
 Comando: `npm test` → `node --test tests/*.test.js`.
-**Resultado observado: 56 pruebas, 56 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`).
+**Resultado observado: 66 pruebas, 66 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`).
 
 | Archivo | Cobertura |
 |---|---|
@@ -12,25 +12,35 @@ Comando: `npm test` → `node --test tests/*.test.js`.
 | `gesture-engine.test.js` | 12 gestos habilitados, neutral, ambigüedad, lateralidad, conflicto, ambos puños, códigos 7/11 |
 | `command-controller.test.js` | desarmado inicial, estabilidad 250 ms, único movimiento, STOP prioritario/deduplicado, renovaciones secuenciales, respuestas tardías, cambio de dirección, pérdida, supervisión, errores, cámara, modo diagnóstico, dispositivo |
 | `api-client.test.js` | validadores, payload exacto, POST/Bearer, 401/403/404/409/422/429/5xx, redacción, timeout, adaptador remoto |
-| `ws-client.test.js` | URL, eventos válidos, filtros, 4401, backoff, obsoletos |
+| `auth-session.test.js` | login/profile simulado, renovación automática, concurrencia, respuestas tardías, expiración y limpieza |
+| `authorization.test.js` | veredictos simulados ADMIN/USUARIO, estados 401/403/409 y requisitos del modo remoto |
+| `ws-client.test.js` | URL, eventos válidos, filtros, 4401/4403/4409, backoff, obsoletos |
 | `integration.test.js` | flujo local completo, catálogo simulado, conflictos |
 
 ## 2. Funcionales en navegador
 
-**Estado: pendiente de ejecución con participación del usuario** (sin cámara física ni autorización de escrituras en producción).
+**Estado: parcialmente verificado con participación del usuario** (sin autenticación real ni autorización de escrituras en producción).
 
 Procedimiento guiado:
 
 1. Abrir `http://127.0.0.1:4173/` y confirmar modo «Simulación local», cámara apagada.
 2. Conceder permiso de cámara; repetir inicio/cierre 3 veces y comprobar que no hay tracks vivos ni errores.
-3. Mostrar una mano: verificar 21 landmarks y etiqueta correcta. Mostrar dos: 42 landmarks, izquierda/derecha anatómicas.
-4. Verificar vista espejo en el canvas sin invertir la interpretación.
-5. Calibrar con el control desarmado; cambiar un parámetro y comprobar que se desarma.
+3. Mostrar una mano: verificar 21 landmarks y etiqueta correcta. Mostrar dos: 42 landmarks, izquierda/derecha anatómicas. **Confirmado por el usuario para una y dos manos.**
+4. Verificar vista espejo en el canvas sin invertir la interpretación. **Confirmado por el usuario junto con la alineación Canvas/video.**
+5. Calibrar con el control desarmado; cambiar un parámetro y comprobar que se desarma. **Calibración aún pendiente: el primer intento no completó la captura instantánea.**
 6. Ejecutar cada gesto de `tabla-gestos.md`, neutral y ambos puños; revisar consola.
 7. Probar teclado: Tab, foco visible, Escape = STOP; móvil 360 px sin desbordamiento horizontal.
 8. Comprobar en DevTools que no hay peticiones de video/imágenes ni errores JS.
 
-**No se declaran aprobadas** pruebas físicas de gestos que no se realizaron.
+**No se declaran aprobadas** pruebas físicas de gestos, calibración, rendimiento o permisos que no se realizaron y confirmaron explícitamente.
+
+### Registro CV-06.1 — 2026-12-01
+
+- Video de cámara visible: confirmado por el usuario.
+- Detección de una y dos manos: confirmada por el usuario.
+- 42 landmarks, lateralidad, vista espejo y alineación: confirmados por el usuario.
+- Calibración: pendiente.
+- Gestos físicos, pérdida de seguimiento, foco, cierre, responsividad y FPS: pendientes.
 
 ## 3. REST/WSS sin hardware
 
@@ -65,5 +75,8 @@ Ver `docs/rendimiento.md`. Mediciones reales de cámara/inferencia pendientes; e
 | REST contrato real | `api-client.test.js` | Verificado contra código; **no en vivo** |
 | WSS contrato real | `ws-client.test.js` | Verificado contra código; **no en vivo** |
 | Cámara/lateralidad real | procedimiento guiado | Pendiente |
+| Roles y autorización remota | `authorization.test.js` + backend documentado | Simulado; no en vivo |
+| Renovación automática JWT | `auth-session.test.js` | Verificado con adaptador simulado |
+| Compatibilidad GitHub Pages | rutas relativas + `.nojekyll` | Verificado por inspección; no publicado |
 | CORS remoto | auditoría | Bloqueado |
 | GitHub/Vercel | `despliegue.md` | Pendiente de autorización |

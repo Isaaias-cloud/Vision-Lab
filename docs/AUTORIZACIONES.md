@@ -8,6 +8,7 @@
 - Realizar pruebas de cámara y responsividad con participación del usuario.
 - Corregir defectos dentro de este repositorio y añadir regresiones.
 - Reconciliar documentación, actualizar evidencias, regenerar el PDF y crear un commit local cuando las pruebas estén verificadas.
+- Mantener la sesión de autenticación únicamente simulada en pruebas; no introducir credenciales, JWT ni sesiones autenticadas reales.
 
 ## No autorizado
 

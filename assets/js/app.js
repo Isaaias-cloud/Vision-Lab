@@ -17,10 +17,22 @@ import { CameraController } from './camera.js';
 import { HandTracker } from './hand-tracker.js';
 import { CanvasRenderer } from './canvas-renderer.js';
 import { WsClient } from './ws-client.js';
+import {
+  AUTHORIZATION_STATES,
+  authorizationFromHttpStatus,
+  authorizationFromWsClose,
+  canUseRemoteCommands,
+} from './authorization.js';
 
 const ui = new LabUI();
 const log = new EventLog({ size: LIMITS.eventLogSize });
 log.subscribe((entry) => ui.renderEvent(entry));
+let authorizationState = AUTHORIZATION_STATES.UNAUTHENTICATED;
+
+function setAuthorizationState(state, detail = '') {
+  authorizationState = state;
+  ui.setAuthorization(state, detail);
+}
 
 const api = new ApiClient({
   getAccessToken: () => auth.getAccessToken(),
@@ -28,10 +40,27 @@ const api = new ApiClient({
     controller?.onSessionExpired();
     auth.clear();
     ui.setAuth(false);
+    setAuthorizationState(AUTHORIZATION_STATES.EXPIRED);
+    ws?.disconnect({ silent: true });
+  },
+  onForbidden: () => {
+    controller?.onHttpError(403);
+    setAuthorizationState(AUTHORIZATION_STATES.DENIED);
+    updateModeCAvailability();
   },
   log,
 });
-const auth = new AuthSession({ api, log });
+const auth = new AuthSession({
+  api,
+  log,
+  onExpired: () => {
+    controller?.onSessionExpired();
+    ui.setAuth(false);
+    setAuthorizationState(AUTHORIZATION_STATES.EXPIRED);
+    ws?.disconnect({ silent: true });
+    updateModeCAvailability();
+  },
+});
 const connectivity = new Connectivity({
   api,
   onChange: (state) => ui.setIndicators(state),
@@ -94,9 +123,12 @@ controller.setCatalog(catalog, true);
 const ws = new WsClient({
   onEvent: (event) => {
     if (event.kind === 'auth_failure') {
+      controller?.onSessionExpired();
       auth.clear();
       ui.setAuth(false);
+      setAuthorizationState(authorizationFromWsClose(event.code));
       ws.disconnect({ silent: true });
+      updateModeCAvailability();
       return;
     }
     ui.setWs(`${event.event} · id_vehículo=${event.id_vehiculo}`);
@@ -114,13 +146,19 @@ const ws = new WsClient({
   },
   onState: ({ state, detail }) => {
     connectivity.setWssState(state);
+    if (state === 'online') setAuthorizationState(AUTHORIZATION_STATES.AUTHORIZED);
+    if (state === 'disconnected' && detail === 'Sesión duplicada') {
+      setAuthorizationState(authorizationFromWsClose(4409));
+    }
     log.add(state === 'online' ? 'info' : 'warn', `WSS: ${detail}`, null, 'wss');
+    updateModeCAvailability();
   },
   log,
 });
 
 ui.setVehicle(PROJECT_CONFIG.vehicleId, PROJECT_CONFIG.vehicleName);
 ui.setAuth(false);
+ui.setAuthorization(AUTHORIZATION_STATES.UNAUTHENTICATED);
 ui.setMode(mode);
 ui.setCalibration(calibration, false);
 ui.setIndicators(connectivity.state);
@@ -142,13 +180,17 @@ function updateModeCAvailability() {
     document.getElementById('chk-c-efectos').checked,
     document.getElementById('chk-c-aislado').checked,
   ].every(Boolean);
-  const technical = auth.isAuthenticated()
-    && connectivity.state.api === STATUS.OK
-    && connectivity.state.rds === STATUS.CONNECTED
-    && ws.isOpen()
-    && connectivity.state.device === STATUS.DISCONNECTED
-    && isCalibratedBoth()
-    && catalog && !catalog.simulated;
+  const technical = canUseRemoteCommands({
+    authorization: authorizationState,
+    authenticated: auth.isAuthenticated(),
+    apiOk: connectivity.state.api === STATUS.OK,
+    rdsConnected: connectivity.state.rds === STATUS.CONNECTED,
+    wssOpen: ws.isOpen(),
+    deviceDisconnected: connectivity.state.device === STATUS.DISCONNECTED,
+    calibrated: isCalibratedBoth(),
+    catalogReal: Boolean(catalog && !catalog.simulated),
+    confirmations: checklist,
+  });
   const enabled = checklist && technical;
   const option = document.getElementById('sel-modo').querySelector('option[value="REMOTE_COMMANDS"]');
   option.disabled = !enabled;
@@ -157,6 +199,7 @@ function updateModeCAvailability() {
     : 'Bloqueado: se requieren sesión, API/RDS, WSS abierto, dispositivo desconectado, calibración, catálogo real y confirmaciones del usuario.');
   controller.setRequirements({
     catalogValid: Boolean(catalog && !catalog.simulated),
+    authorization: authorizationState === AUTHORIZATION_STATES.AUTHORIZED,
     api: connectivity.state.api === STATUS.OK,
     ws: ws.isOpen(),
     deviceConfirmed: document.getElementById('chk-c-esp').checked
@@ -364,22 +407,30 @@ document.getElementById('form-login').addEventListener('submit', async (event) =
   try {
     await auth.login(email, password);
     ui.setAuth(true, auth.profile);
+    setAuthorizationState(AUTHORIZATION_STATES.AUTHENTICATED);
     document.getElementById('input-password').value = '';
     log.add('info', 'Inicio de sesión completado; el control permanece desarmado', null, 'auth');
     await connectivity.checkOnce();
     updateModeCAvailability();
   } catch (error) {
+    setAuthorizationState(authorizationFromHttpStatus(error?.status));
     log.add('error', 'Inicio de sesión fallido', { detail: error?.message ?? 'error' }, 'auth');
   }
 });
 document.getElementById('btn-logout').addEventListener('click', async () => {
   controller.abortAll('Cierre de sesión', { sendStop: true });
   ws.disconnect();
-  await auth.logout();
-  ui.setAuth(false);
-  connectivity.resetRemote();
-  updateModeCAvailability();
-  log.add('info', 'Sesión cerrada', null, 'auth');
+  try {
+    await auth.logout();
+  } catch (error) {
+    log.add('warn', 'Sesión local cerrada; el cierre remoto no fue confirmado', { detail: error?.message ?? 'error' }, 'auth');
+  } finally {
+    ui.setAuth(false);
+    setAuthorizationState(AUTHORIZATION_STATES.UNAUTHENTICATED);
+    connectivity.resetRemote();
+    updateModeCAvailability();
+    log.add('info', 'Sesión cerrada', null, 'auth');
+  }
 });
 document.getElementById('btn-verificar-api').addEventListener('click', async () => {
   await connectivity.checkOnce();
@@ -392,15 +443,19 @@ document.getElementById('btn-catalogo').addEventListener('click', async () => {
     controller.setCatalog(catalog, true);
     ui.renderGestureTable(catalog);
     ui.setRequested(null);
+    setAuthorizationState(AUTHORIZATION_STATES.AUTHORIZED);
     log.add('info', `Catálogo remoto cargado: ${catalog.list().length} comandos permitidos`, null, 'api');
     updateModeCAvailability();
   } catch (error) {
+    setAuthorizationState(authorizationFromHttpStatus(error?.status));
     log.add('error', 'No se pudo cargar el catálogo autorizado', { detail: error?.message ?? 'error' }, 'api');
+    updateModeCAvailability();
   }
 });
 document.getElementById('btn-wss-conectar').addEventListener('click', () => {
   const token = auth.getAccessToken();
   if (!token) {
+    setAuthorizationState(AUTHORIZATION_STATES.UNVERIFIED, 'requiere sesión');
     log.add('warn', 'Se requiere sesión para abrir WSS', null, 'wss');
     return;
   }

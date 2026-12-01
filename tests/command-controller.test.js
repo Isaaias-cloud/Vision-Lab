@@ -81,7 +81,7 @@ function makeController({ adapter: ad = adapter(), mode = MODES.LOCAL_SIMULATION
   controller.setCatalog(catalog, true);
   if (mode === MODES.REMOTE_COMMANDS) {
     controller.setRequirements({
-      catalogValid: true, api: true, ws: true, deviceConfirmed: true,
+      catalogValid: true, authorization: true, api: true, ws: true, deviceConfirmed: true,
       noOtherControllers: true, noActiveDemo: true, userConsent: true, bothHands: true,
     });
   }

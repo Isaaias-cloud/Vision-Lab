@@ -39,6 +39,7 @@ export class CommandController {
     this.requirements = {
       catalog: false,
       catalogValid: false,
+      authorization: false,
       api: false,
       ws: false,
       deviceConfirmed: false,
@@ -120,7 +121,7 @@ export class CommandController {
     if (this.mode === MODES.REMOTE_DIAGNOSTIC) return false;
     if (this.mode === MODES.REMOTE_COMMANDS) {
       return [
-        'catalogValid', 'api', 'ws', 'deviceConfirmed',
+        'catalogValid', 'authorization', 'api', 'ws', 'deviceConfirmed',
         'noOtherControllers', 'noActiveDemo', 'userConsent', 'bothHands',
       ].every((key) => this.requirements[key] === true);
     }

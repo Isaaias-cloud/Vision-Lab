@@ -15,9 +15,24 @@ function escape(text) {
   return ascii(text).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 }
 
+function wrapLine(line, maxChars = 92) {
+  if (line.length === 0) return [''];
+  const wrapped = [];
+  let remaining = line;
+  while (remaining.length > maxChars) {
+    let splitAt = remaining.lastIndexOf(' ', maxChars);
+    if (splitAt < 1) splitAt = maxChars;
+    wrapped.push(remaining.slice(0, splitAt));
+    remaining = remaining.slice(splitAt).trimStart();
+  }
+  wrapped.push(remaining);
+  return wrapped;
+}
+
+const wrappedLines = lines.flatMap((line) => wrapLine(line));
 const perPage = 58;
 const pages = [];
-for (let i = 0; i < lines.length; i += perPage) pages.push(lines.slice(i, i + perPage));
+for (let i = 0; i < wrappedLines.length; i += perPage) pages.push(wrappedLines.slice(i, i + perPage));
 
 const contentFor = (pageLines) => {
   const body = pageLines.map((line) => `(${escape(line)}) Tj T*`).join('\n');

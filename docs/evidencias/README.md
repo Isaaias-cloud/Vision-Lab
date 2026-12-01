@@ -4,7 +4,8 @@
 |---|---|
 | `IoT_Vision_Lab_Evidencias.pdf` | Informe PDF: objetivo, arquitectura, interfaz, tabla de gestos, pruebas, resultados, limitaciones y conclusiones. Generado con `npm run pdf:evidencias`. |
 | `informe.txt` | Fuente textual del PDF (sin secretos ni datos personales). |
-| `salida-pruebas.txt` | Salida completa de `npm test` (56/56). |
+| `salida-pruebas.txt` | Salida histórica completa de `npm test` (56/56, preservada). |
+| `salida-pruebas-cv061.txt` | Resumen sanitizado de la regresión CV-06.1 (66/66) y verificaciones auxiliares. |
 | `resultados-pruebas.md` | Resumen de pruebas, hashes y comprobación de secretos. |
 | `navegador.md` | Verificación en Chromium local y Lighthouse. |
 | `integridad-final.md` | HEAD y hashes de CONTROL/backend antes y después. |

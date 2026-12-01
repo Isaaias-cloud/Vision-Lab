@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** fases CV-01 a CV-05 implementadas localmente; 56/56 pruebas unitarias aprobadas. Cámara física, REST/WSS en vivo, GitHub, Vercel y PDF final: **pendientes/bloqueados** según `docs/auditoria-inicial.md`. Modo local por defecto.
+> **Estado actual:** CV-01 a CV-05 y los ajustes de seguridad CV-06.1 implementados localmente; 66/66 pruebas aprobadas. Cámara local parcialmente validada por confirmación del usuario; autenticación REST/WSS real, GitHub Pages y Vercel permanecen sin probar/publicar. Modo local por defecto.
 
 ## Objetivo y alcance
 
@@ -36,9 +36,9 @@ IoT_Vision_Lab/
 │   └── js/  app.js config.js camera.js hand-tracker.js canvas-renderer.js
 │            geometry.js calibration.js gesture-engine.js command-controller.js
 │            command-catalog.js simulation-adapter.js api-client.js ws-client.js
-│            auth-session.js connectivity.js event-log.js ui.js
+│            auth-session.js authorization.js connectivity.js event-log.js ui.js
 │            vendor/vision_bundle.mjs
-├── tests/ fixtures/hands.mjs + 7 archivos *.test.js
+├── tests/ fixtures/hands.mjs + 10 archivos *.test.js
 ├── scripts/ serve.mjs check-secrets.mjs verify-assets.mjs
 └── docs/ arquitectura.md auditoria-inicial.md contratos-api.md contratos-wss.md
          tabla-gestos.md seguridad.md pruebas.md rendimiento.md despliegue.md
@@ -48,8 +48,8 @@ IoT_Vision_Lab/
 ## Instalación y comandos
 
 ```bash
-npm install
-npm test              # 56 pruebas
+npm ci                # opcional; dependencias fijadas, assets vendorificados
+npm test              # 66 pruebas
 npm run dev           # http://127.0.0.1:4173/
 npm run verify:assets # hashes del modelo y WASM
 npm run check:secrets # patrones de secretos
@@ -81,7 +81,9 @@ Ver `docs/tabla-gestos.md`. Resumen: izquierda = desplazamiento (1–4), derecha
 
 ## Seguridad, REST y WSS
 
-- Tokens JWT en memoria; sin localStorage para credenciales; sin secretos en repositorio.
+- Tokens JWT en memoria; renovación automática con refresh serializado; sin localStorage para credenciales; sin secretos en repositorio.
+- El rol recibido por `/auth/me` se muestra, pero nunca concede permisos por sí solo. El catálogo autorizado y WSS son veredictos del backend.
+- Estados visibles: sin autenticar, autenticado, sin verificar, acceso autorizado, denegado, sesión expirada y conflicto de conexión.
 - `POST /vehiculos/{id}/comando` con `{id_comando, conectado, origen}`; renovación con `origen: "RENOVACION_MANUAL"` + `id_ejecucion` **emitido por el servidor**; DETENER sin token.
 - `WSS /ws/vehiculo/{id}?token=<JWT>`; eventos validados; sin `device_token`.
 - HTTP 201 ≠ evento WSS ≠ entrega ≠ ejecución física.
@@ -89,11 +91,12 @@ Ver `docs/tabla-gestos.md`. Resumen: izquierda = desplazamiento (1–4), derecha
 
 ## Limitaciones
 
-- API pública no respondió desde este entorno; contratos verificados por código, no en vivo.
+- No se ejecutó login real ni se validaron REST/WSS autenticados contra producción.
+- La API pública, su CORS y sus permisos efectivos dependen de FastAPI; el frontend no sustituye `require_vehicle_access`.
 - CORS del dominio Vercel no autorizado (pendiente de autorización).
 - Concurrencia multi-worker del backend pendiente de corrección externa.
 - Sin pruebas físicas de cámara/gestos ni REST/WSS en producción.
-- No publicado en GitHub/Vercel; PDF de evidencias pendiente.
+- No publicado todavía en GitHub Pages/Vercel; `.nojekyll` y rutas relativas preparan el sitio para GitHub Pages bajo subdirectorio.
 
 ## Solución de problemas
 
@@ -103,6 +106,9 @@ Ver `docs/tabla-gestos.md`. Resumen: izquierda = desplazamiento (1–4), derecha
 | Cámara ocupada | Cerrar otra aplicación; usar «Cerrar cámara» y reintentar |
 | CORS / 403 remoto | Origen no autorizado en `CORS_ORIGINS`; no usar proxies |
 | «Sin sesión» | Iniciar sesión con cuenta autorizada; token en memoria |
+| «Acceso denegado» | FastAPI rechazó el vehículo o recurso; no habilitar el modo remoto |
+| «Sesión expirada» | Renovación fallida o JWT revocado; volver a iniciar sesión manualmente |
+| «Conflicto de conexión» | WSS rechazó una sesión duplicada (`4409`) |
 | WSS cerrado 4401/4403 | Token inválido/revocado o rol sin acceso al vehículo |
 | `entregado: false` | Sin hardware conectado; no implica movimiento |
 | Mode C bloqueado | Faltan confirmaciones, WSS, API/RDS o catálogo real |

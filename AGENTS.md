@@ -10,6 +10,9 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Adaptadores: simulación local, REST y WSS.
 - Interfaz: cámara, seguimiento MediaPipe Tasks Vision, Canvas, controles y consola.
 - Assets de MediaPipe, modelo y WASM están vendorificados localmente; conservar sus hashes.
+- `assets/js/authorization.js` concentra estados de autorización; el rol de `/auth/me` nunca es una concesión suficiente por sí mismo.
+- La renovación JWT es automática, en memoria y serializada; cualquier pérdida de autenticación desarma y bloquea el modo remoto.
+- Las rutas del modelo/WASM deben permanecer relativas y `.nojekyll` debe conservarse para compatibilidad con GitHub Pages bajo subdirectorio.
 - El catálogo de comandos se resuelve dinámicamente. Los códigos 7 y 11 están excluidos del laboratorio.
 
 ## Reglas funcionales

@@ -61,10 +61,10 @@ export const MEDIAPIPE = Object.freeze({
   // bundleUrl se resuelve desde assets/js/hand-tracker.js; el resto desde la raíz.
   bundleUrl: './vendor/vision_bundle.mjs',
   wasmFileset: Object.freeze({
-    wasmLoaderPath: '/assets/wasm/vision_wasm_internal.js',
-    wasmBinaryPath: '/assets/wasm/vision_wasm_internal.wasm',
+    wasmLoaderPath: './assets/wasm/vision_wasm_internal.js',
+    wasmBinaryPath: './assets/wasm/vision_wasm_internal.wasm',
   }),
-  modelAssetPath: '/assets/models/hand_landmarker.task',
+  modelAssetPath: './assets/models/hand_landmarker.task',
   runningMode: 'VIDEO',
   numHands: 2,
   minHandDetectionConfidence: 0.5,
