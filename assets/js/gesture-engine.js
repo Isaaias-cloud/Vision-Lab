@@ -1,5 +1,5 @@
 /**
- * Motor de gestos CV-06.2.8: interpretación pura y determinista de landmarks.
+ * Motor de gestos CV-06.2.9: interpretación pura y determinista de landmarks.
  * La clasificación usa lateralidad anatómica de MediaPipe; el espejo solo
  * afecta la presentación. No depende de DOM, cámara, red ni autenticación.
  */
@@ -125,7 +125,7 @@ function handEntry(raw, params) {
   return entry;
 }
 
-function palmOrientationDetails(hand, calibration) {
+function palmOrientationDetails(hand, calibration, params = GESTURE_DEFAULTS) {
   if (!hand.valid) return { orientation: 'AMBIGUA', normal: null, similarity: Number.NaN, reason: 'Landmarks inválidos' };
   const rawNormal = palmNormal(hand.worldLandmarks ?? hand.landmarks);
   const normal = correctPalmNormal(rawNormal, hand.handedness);
@@ -136,17 +136,19 @@ function palmOrientationDetails(hand, calibration) {
   const cameraSimilarity = reference ? dot3d(normal, reference) : normal.z;
   // La referencia neutral se captura con la palma hacia la cámara. El signo
   // se conserva: el valor negativo identifica el dorso, no una cámara válida.
+  const dorsalOblique = cameraSimilarity <= params.dorsumObliqueMaxSimilarity
+    && normal.y >= params.dorsumObliqueMinVerticalComponent;
   if (cameraSimilarity >= 0.62) {
-    return { orientation: 'CAMARA', rawNormal, normal, similarity: cameraSimilarity, reason: 'Normal compatible con referencia de cámara' };
+    return { orientation: 'CAMARA', rawNormal, normal, similarity: cameraSimilarity, dorsalOblique, reason: 'Normal compatible con referencia de cámara' };
   }
   if (cameraSimilarity <= -0.62) {
-    return { orientation: 'DORSO', rawNormal, normal, similarity: cameraSimilarity, reason: 'Normal opuesta a la referencia: dorso hacia la cámara' };
+    return { orientation: 'DORSO', rawNormal, normal, similarity: cameraSimilarity, dorsalOblique, reason: 'Normal opuesta a la referencia: dorso hacia la cámara' };
   }
   // Convención MediaPipe: Y crece hacia abajo; la normal se interpreta
   // respecto al mundo para distinguir techo/suelo, no respecto al espejo.
-  if (normal.y <= -0.55) return { orientation: 'ARRIBA', rawNormal, normal, similarity: cameraSimilarity, reason: 'Componente Y corregida de normal hacia arriba' };
-  if (normal.y >= 0.55) return { orientation: 'ABAJO', rawNormal, normal, similarity: cameraSimilarity, reason: 'Componente Y corregida de normal hacia abajo' };
-  return { orientation: 'LATERAL', rawNormal, normal, similarity: cameraSimilarity, reason: 'Normal lateral o ambigua para la tabla' };
+  if (normal.y <= -0.55) return { orientation: 'ARRIBA', rawNormal, normal, similarity: cameraSimilarity, dorsalOblique, reason: 'Componente Y corregida de normal hacia arriba' };
+  if (normal.y >= 0.55) return { orientation: 'ABAJO', rawNormal, normal, similarity: cameraSimilarity, dorsalOblique, reason: dorsalOblique ? 'Normal oblicua opuesta a la referencia; banda DORSO_OBLICUO' : 'Componente Y corregida de normal hacia abajo' };
+  return { orientation: 'LATERAL', rawNormal, normal, similarity: cameraSimilarity, dorsalOblique, reason: 'Normal lateral o ambigua para la tabla' };
 }
 
 function palmOrientation(hand, calibration) {
@@ -160,6 +162,7 @@ function withDiagnostics(hand, orientationDetails) {
     palmNormal: orientationDetails.normal,
     palmNormalRaw: orientationDetails.rawNormal,
     palmNormalSimilarity: orientationDetails.similarity,
+    dorsalOblique: Boolean(orientationDetails.dorsalOblique),
     palmAngleDegrees: palmOrientationDegrees(hand.landmarks),
     orientationReason: orientationDetails.reason,
   };
@@ -285,10 +288,12 @@ function thumbOnly(hand, params) {
   return Boolean(hand.thumbExtended && fourCurled(hand, params));
 }
 
-function dorsalThumbEvidence(hand, params) {
+function dorsalThumbEvidence(hand, params, { allowOblique = false } = {}) {
   const detail = hand.ext?.details?.thumb;
   const metrics = hand.thumbFoldMetrics;
-  const localDirection = exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness);
+  const localVector = localThumbVector(hand.landmarks);
+  const localDirection = exteriorDirectionLabel(localVector, hand.handedness);
+  const localObliqueDirection = exteriorObliqueDirectionLabel(localVector, hand.handedness, params);
   const thumbExtended = Boolean(detail
     && Number.isFinite(detail.ratio)
     && detail.ratio >= params.fingerExtensionRatio
@@ -308,25 +313,29 @@ function dorsalThumbEvidence(hand, params) {
     thumbExtended,
     separated,
     localDirection,
+    localObliqueDirection,
+    localExterior: localDirection === 'EXTERIOR'
+      || (allowOblique && localObliqueDirection === 'EXTERIOR'),
     fingers: dorsalFingerEvidenceDetails(hand, params),
   };
 }
 
-function dorsalExteriorThumbOnly(hand, params, orientation = hand.orientation) {
-  if (orientation !== 'DORSO') return false;
-  const evidence = dorsalThumbEvidence(hand, params);
+function dorsalExteriorThumbOnly(hand, params, orientation = hand.orientation, allowOblique = false) {
+  if (orientation !== 'DORSO' && !allowOblique) return false;
+  const evidence = dorsalThumbEvidence(hand, params, { allowOblique });
   return evidence.thumbExtended
     && evidence.separated
-    && evidence.localDirection === 'EXTERIOR'
+    && evidence.localExterior
     && evidence.fingers.every((item) => item.evidence);
 }
 
 function dorsalThumbRejectionReason(hand, params) {
-  if (hand.orientation !== 'DORSO' || !hand.ext?.thumb) return null;
-  const evidence = dorsalThumbEvidence(hand, params);
+  if (hand.orientation !== 'DORSO' && !hand.dorsalOblique) return null;
+  if (!hand.ext?.thumb) return null;
+  const evidence = dorsalThumbEvidence(hand, params, { allowOblique: Boolean(hand.dorsalOblique) });
   if (!evidence.thumbExtended) return 'DORSO: pulgar recogido o ambiguo';
   if (!evidence.separated) return 'DORSO: separación del pulgar insuficiente o ambigua';
-  if (evidence.localDirection !== 'EXTERIOR') {
+  if (!evidence.localExterior) {
     return 'DORSO: dirección exterior del pulgar insuficiente o ambigua';
   }
   if (!evidence.fingers.every((item) => item.evidence)) {
@@ -340,6 +349,14 @@ function exteriorDirectionLabel(vector, handedness) {
   // Solo para el gesto dorsal exterior: permite hasta ~66° desde el eje
   // lateral, manteniendo una componente lateral verificable y sin tocar 4/9/8.
   if (Math.abs(vector.x) < 0.08 || Math.abs(vector.x) < Math.abs(vector.y) * 0.45) return null;
+  const exterior = handedness === 'LEFT' ? vector.x < 0 : vector.x > 0;
+  return exterior ? 'EXTERIOR' : 'INTERIOR';
+}
+
+function exteriorObliqueDirectionLabel(vector, handedness, params) {
+  if (!vector || !Number.isFinite(vector.x) || !Number.isFinite(vector.y)) return null;
+  if (Math.abs(vector.x) < params.dorsumObliqueMinLateralComponent
+    || Math.abs(vector.x) < Math.abs(vector.y) * params.dorsumObliqueMinLateralRatio) return null;
   const exterior = handedness === 'LEFT' ? vector.x < 0 : vector.x > 0;
   return exterior ? 'EXTERIOR' : 'INTERIOR';
 }
@@ -360,7 +377,7 @@ export function classifyLeftHand(raw, calibration, previous = null) {
   if (!hand.valid || hand.handedness !== 'LEFT') {
     return invalidResult(hand, hand.valid ? 'Lateralidad inconsistente' : 'Landmarks inválidos');
   }
-  const orientationDetails = palmOrientationDetails(hand, calibration);
+  const orientationDetails = palmOrientationDetails(hand, calibration, params);
   const orientation = orientationDetails.orientation;
   const dorsalEvidence = dorsalThumbEvidence(hand, params);
   const dorsalExterior = dorsalExteriorThumbOnly(hand, params, orientation);
@@ -426,12 +443,13 @@ export function classifyRightHand(raw, calibration, previous = null) {
   if (!hand.valid || hand.handedness !== 'RIGHT') {
     return invalidResult(hand, hand.valid ? 'Lateralidad inconsistente' : 'Landmarks inválidos');
   }
-  const orientationDetails = palmOrientationDetails(hand, calibration);
+  const orientationDetails = palmOrientationDetails(hand, calibration, params);
   const orientation = orientationDetails.orientation;
-  const dorsalEvidence = dorsalThumbEvidence(hand, params);
-  const dorsalExterior = dorsalExteriorThumbOnly(hand, params, orientation);
+  const dorsalEvidence = dorsalThumbEvidence(hand, params, { allowOblique: orientationDetails.dorsalOblique });
+  const dorsalExterior = dorsalExteriorThumbOnly(hand, params, orientation, orientationDetails.dorsalOblique);
   const diagnosticHand = withDiagnostics({
     ...hand,
+    dorsalOblique: Boolean(orientationDetails.dorsalOblique),
     dorsalExteriorEvidence: dorsalExterior,
     dorsalFingerEvidence: dorsalEvidence.fingers,
   }, orientationDetails);
@@ -457,11 +475,8 @@ export function classifyRightHand(raw, calibration, previous = null) {
     }
   }
 
-  if (dorsalExterior && orientation === 'DORSO') {
-    const localDirection = exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness);
-    if (localDirection === 'EXTERIOR') {
-      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar interior user-right + dorso hacia la cámara', 0.9) };
-    }
+  if (dorsalExterior && (orientation === 'DORSO' || orientationDetails.dorsalOblique)) {
+    return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, orientationDetails.dorsalOblique ? 'Pulgar exterior user-right + dorso oblicuo hacia la cámara' : 'Pulgar exterior user-right + dorso hacia la cámara', 0.9) };
   }
 
   if (thumbOnly(hand, params)) {
@@ -531,17 +546,21 @@ function diagnosticHand(hand) {
     thumbExtendedEvidence: Boolean(hand.thumbExtended || hand.dorsalExteriorEvidence),
     thumbFoldMetrics: thumbMetrics,
     dorsalExteriorEvidence: Boolean(hand.dorsalExteriorEvidence),
+    dorsalOblique: Boolean(hand.dorsalOblique),
     dorsalFingerEvidence: hand.dorsalFingerEvidence ?? null,
     fistLike: effectiveFistLike,
     thumbLocalVector,
     thumbLocalDirection: thumbLocalVector
       ? (thumbLocalVector.x < 0 ? 'LOCAL_IZQUIERDA' : 'LOCAL_DERECHA') : 'NO_LOCAL',
     thumbDorsumToleranceDegrees: 65.8,
+    thumbDorsumObliqueMinLateralComponent: GESTURE_DEFAULTS.dorsumObliqueMinLateralComponent,
+    thumbDorsumObliqueMinLateralRatio: GESTURE_DEFAULTS.dorsumObliqueMinLateralRatio,
     palmAngleDegrees: hand.palmAngleDegrees ?? Number.NaN,
     palmNormalRaw: hand.palmNormalRaw ?? null,
     palmNormal: hand.palmNormal ?? null,
     palmNormalSimilarity: hand.palmNormalSimilarity ?? Number.NaN,
     orientation: hand.orientation ?? 'AUSENTE',
+    orientationBand: hand.dorsalOblique ? 'DORSO_OBLICUO' : (hand.orientation ?? 'AUSENTE'),
     gesture: hand.gesture ?? 'AUSENTE',
     code: hand.code ?? null,
     rejectionReason: hand.code === null ? (hand.reason ?? 'Sin candidato') : null,

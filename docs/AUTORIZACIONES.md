@@ -61,6 +61,13 @@
 - Añadir regresiones sintéticas, diagnóstico efímero, documentación, evidencias y PDF; crear únicamente un commit local verificado.
 - Mantener pendientes las pruebas físicas hasta confirmación explícita del usuario; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
 
+## Continuación autorizada CV-06.2.9
+
+- Corregir exclusivamente el pulgar exterior derecho del código 10; conservar sin cambios 2, 4, 8, 9, 12 y 13.
+- Evaluar una banda continua `DORSO_OBLICUO` solo con evidencia combinada de orientación, lateralidad derecha, pulgar exterior, separación y flexión verificable de los cuatro dedos.
+- Mantener `fistThumbMaxClusterRatio=0.72`, DETENER ante evidencia insuficiente, 7 deshabilitado y 11 solo local.
+- Añadir regresiones, documentación, evidencias y PDF; crear únicamente un commit local verificado. Mantener simulación local, sin login, hardware, COM, REST/WSS remoto, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.

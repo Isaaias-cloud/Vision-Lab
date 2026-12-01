@@ -11,9 +11,13 @@ test('valores iniciales y validación de umbrales inconsistentes', () => {
   assert.equal(cal.params.stableMs, 250);
   assert.equal(cal.params.trackingLostMs, 200);
   assert.equal(cal.params.fistThumbMaxClusterRatio, 0.72);
-  assert.equal(cal.params.dorsumExteriorMinClusterRatio, 0.60);
+  assert.equal(cal.params.dorsumExteriorMinClusterRatio, 0.55);
   assert.equal(cal.params.dorsumCombinedFingerRatio, 0.90);
   assert.equal(cal.params.dorsumCombinedFingerMaxProximalAngleDegrees, 110);
+  assert.equal(cal.params.dorsumObliqueMaxSimilarity, -0.40);
+  assert.equal(cal.params.dorsumObliqueMinVerticalComponent, 0.45);
+  assert.equal(cal.params.dorsumObliqueMinLateralComponent, 0.06);
+  assert.equal(cal.params.dorsumObliqueMinLateralRatio, 0.20);
   assert.equal(validateThresholds(cal.params), true);
   assert.throws(() => createCalibration({ pinchEnterRatio: 0.4, pinchExitRatio: 0.3 }), RangeError);
   assert.throws(() => createCalibration({ depthEnter: 0.2, depthExit: 0.3 }), RangeError);
@@ -21,6 +25,10 @@ test('valores iniciales y validación de umbrales inconsistentes', () => {
   assert.throws(() => createCalibration({ dorsumExteriorMinClusterRatio: 0.72 }), RangeError);
   assert.throws(() => createCalibration({ dorsumCombinedFingerRatio: 0.72 }), RangeError);
   assert.throws(() => createCalibration({ dorsumCombinedFingerMaxProximalAngleDegrees: 80 }), RangeError);
+  assert.throws(() => createCalibration({ dorsumObliqueMaxSimilarity: 0 }), RangeError);
+  assert.throws(() => createCalibration({ dorsumObliqueMinVerticalComponent: 1 }), RangeError);
+  assert.throws(() => createCalibration({ dorsumObliqueMinLateralComponent: 0 }), RangeError);
+  assert.throws(() => createCalibration({ dorsumObliqueMinLateralRatio: 1 }), RangeError);
   assert.throws(() => createCalibration({ stableMs: Number.NaN }), TypeError);
 });
 

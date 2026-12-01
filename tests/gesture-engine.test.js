@@ -110,6 +110,32 @@ function dorsalizedSupportedFist(handedness) {
   return { ...supported, worldLandmarks: dorsalReference.worldLandmarks.map((point) => ({ ...point })) };
 }
 
+function obliqueDorsalRight({ openWorld = false } = {}) {
+  const hand = makeHand({ handedness: 'RIGHT', pattern: 'thumbRightBack' });
+  const mcp = hand.landmarks[1];
+  hand.landmarks[2] = { ...hand.landmarks[2], x: mcp.x - 0.0266667, y: mcp.y - 0.0866667 };
+  hand.landmarks[3] = { ...hand.landmarks[3], x: mcp.x - 0.0533333, y: mcp.y - 0.1733333 };
+  hand.landmarks[4] = { ...hand.landmarks[4], x: mcp.x - 0.08, y: mcp.y - 0.26 };
+  const radians = 53 * Math.PI / 180;
+  const cosine = Math.cos(radians);
+  const sine = Math.sin(radians);
+  const wrist = hand.worldLandmarks[0];
+  hand.worldLandmarks = hand.worldLandmarks.map((point) => {
+    const y = point.y - wrist.y;
+    const z = (point.z ?? 0) - (wrist.z ?? 0);
+    return { ...point, y: wrist.y + y * cosine - z * sine, z: (wrist.z ?? 0) + y * sine + z * cosine };
+  });
+  if (openWorld) {
+    const openHand = makeHand({ handedness: 'RIGHT', pattern: 'open' });
+    const open = openHand.worldLandmarks;
+    for (const index of [6, 7, 8, 10, 11, 12, 14, 15, 16, 18, 19, 20]) {
+      hand.landmarks[index] = { ...openHand.landmarks[index] };
+      hand.worldLandmarks[index] = { ...open[index] };
+    }
+  }
+  return hand;
+}
+
 const expectedGestures = [
   ['RIGHT', 'open', 1],
   ['LEFT', 'thumbLeftBack', 2],
@@ -326,6 +352,31 @@ test('CV-06.2.8: orientación dorsal separa 10 de 12 y los conflictos mantienen 
   });
   assert.equal(conflict2.code, GESTURE_CODES.STOP);
   assert.equal(conflict2.conflict, true);
+});
+
+test('CV-06.2.9: RIGHT exterior oblicuo distingue 10 de 12/13 sin usar solo LOCAL_DERECHA', () => {
+  const cal = calibrated();
+  const oblique = classifyFrame({ hands: [obliqueDorsalRight()], calibration: cal });
+  assert.equal(oblique.code, GESTURE_CODES.GIRAR_PALA_DERECHA);
+  assert.equal(oblique.hands.right.orientation, 'ABAJO');
+  assert.equal(oblique.diagnostic.hands.right.dorsalOblique, true);
+  assert.equal(oblique.diagnostic.hands.right.thumbVerticalDirection, 'ARRIBA');
+  assert.equal(oblique.diagnostic.hands.right.thumbLocalDirection, 'LOCAL_DERECHA');
+  assert.equal(oblique.diagnostic.hands.right.dorsalExteriorEvidence, true);
+  assert.equal(single('RIGHT', 'thumbRightUp').code, GESTURE_CODES.MIRAR_ARRIBA);
+  assert.equal(single('RIGHT', 'thumbRightDown').code, GESTURE_CODES.MIRAR_ABAJO);
+});
+
+test('CV-06.2.9: evidencia insuficiente en oblicuo, abierto abajo y puño conservan DETENER', () => {
+  const cal = calibrated();
+  const insufficient = classifyFrame({ hands: [obliqueDorsalRight({ openWorld: true })], calibration: cal });
+  assert.equal(insufficient.code, GESTURE_CODES.STOP);
+  assert.equal(insufficient.diagnostic.hands.right.dorsalExteriorEvidence, false);
+  assert.match(insufficient.diagnostic.hands.right.rejectionReason, /flexión|ambigua/);
+  assert.equal(single('RIGHT', 'openDown').code, GESTURE_CODES.STOP);
+  assert.equal(single('RIGHT', 'openBack').code, GESTURE_CODES.STOP);
+  assert.equal(single('RIGHT', 'fist').code, GESTURE_CODES.STOP);
+  assert.equal(classifyFrame({ hands: [obliqueDorsalRight(), makeHand({ handedness: 'LEFT', pattern: 'fist' })], calibration: cal }).code, GESTURE_CODES.STOP);
 });
 
 test('palmas derechas techo/suelo obsoletas son rechazadas', () => {

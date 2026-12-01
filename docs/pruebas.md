@@ -3,13 +3,13 @@
 ## 1. Unitarias automatizadas (ejecutadas)
 
 Comando: `npm test` → `node --test tests/*.test.js`.
-**Resultado observado en CV-06.2.8: 88 pruebas, 88 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1–CV-06.2.7 se conserva por separado.
+**Resultado observado en CV-06.2.9: 90 pruebas, 90 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1–CV-06.2.8 se conserva por separado.
 
 | Archivo | Cobertura |
 |---|---|
 | `geometry.test.js` | distancias, vectores, ángulos, normalización, palma, dedos, ángulos articulares, métricas normalizadas del pulgar recogido, extensión natural, puño, profundidad histórica, datos inválidos, división por cero, escala/traslación |
 | `calibration.test.js` | defaults, umbrales inconsistentes, zona muerta, histéresis, captura, persistencia numérica |
-| `gesture-engine.test.js` | 12 gestos habilitados, tres intentos sintéticos por gesto, pulgar lateral ergonómico, diagonales, complemento 3D de oclusión dorsal para 2/10, borde de separación cercana a 0.72, evidencia 2D/3D combinada por dedo, puño apoyado dorsal, pulgar derecho vertical 12/13, prioridad de puño ambiguo sobre 8/12/13, separación de zonas y rechazo de palmas obsoletas, palma natural, escalado, rotación, normal lateral cruda/corregida, 2/4/9/10, 1/8/12/13, neutral/ausencia, puño, ambigüedad, lateralidad, conflicto, Spider-Man 11 local y código 7 |
+| `gesture-engine.test.js` | 12 gestos habilitados, tres intentos sintéticos por gesto, pulgar lateral ergonómico, diagonales, complemento 3D de oclusión dorsal para 2/10, borde de separación cercana a 0.58/0.72, banda `DORSO_OBLICUO` exclusiva para RIGHT/10, dirección global vertical frente a local exterior, evidencia 2D/3D combinada por dedo, puño apoyado dorsal, pulgar derecho vertical 12/13, prioridad de puño ambiguo sobre 8/12/13, separación de zonas y rechazo de palmas obsoletas, palma natural, escalado, rotación, normal lateral cruda/corregida, 2/4/9/10, 1/8/12/13, neutral/ausencia, puño, ambigüedad, lateralidad, conflicto, Spider-Man 11 local y código 7 |
 | `command-controller.test.js` | desarmado inicial, estabilidad 250 ms con una o dos manos, único movimiento, STOP prioritario/deduplicado, renovaciones secuenciales, respuestas tardías, cambio de dirección, pérdida, supervisión, errores, cámara, modo diagnóstico, dispositivo |
 | `api-client.test.js` | validadores, payload exacto, POST/Bearer, 401/403/404/409/422/429/5xx, redacción, timeout, adaptador remoto |
 | `auth-session.test.js` | login/profile simulado, renovación automática, concurrencia, respuestas tardías, expiración y limpieza |
@@ -49,6 +49,7 @@ Procedimiento guiado:
 - CV-06.2.6: 12/13 se verifican sintéticamente con pulgar derecho arriba/abajo, inclinación moderada, cuatro dedos flexionados, zonas no solapadas, ambigüedad, puño, 8, 9, 10 y rechazo de las antiguas palmas techo/suelo; el usuario confirmó 12/13 con cámara real.
 - CV-06.2.7: puños frontales/inclinados, pulgar recogido o apoyado, ambigüedad, 8/12/13 extendidos, candidatos pendientes, puño junto a otro comando y pérdida de seguimiento se verifican sintéticamente; validación física del ajuste pendiente.
 - CV-06.2.8: 2/10 se verifican sintéticamente con separaciones cercanas a 0.72, evidencia combinada por dedo, diagonales, orientación dorsal, puños apoyados/dorsales, conflictos 2/8 y 10/12 y conservación de 8/12/13; validación física de 2/10 pendiente.
+- CV-06.2.9: RIGHT/10 se verifica sintéticamente con orientación oblicua discreta `ABAJO`, similitud negativa, dirección global `ARRIBA` frente a local exterior, separación cercana a 0.58, flexión 3D insuficiente, 12/13, palma abierta, puño y transición a DETENER; 2, 4, 8, 9, 12 y 13 permanecen sin regresión.
 
 ## 3. REST/WSS sin hardware
 
@@ -82,7 +83,7 @@ Ver `docs/rendimiento.md`. Mediciones reales de cámara/inferencia pendientes; e
 | Catálogo sin IDs hardcodeados | `integration.test.js` | Verificado |
 | REST contrato real | `api-client.test.js` | Verificado contra código; **no en vivo** |
 | WSS contrato real | `ws-client.test.js` | Verificado contra código; **no en vivo** |
-| Cámara/lateralidad real | procedimiento guiado | Parcial: cámara, 42 landmarks, lateralidad, espejo, alineación, CV-06.2.3 y 12/13 confirmados; CV-06.2.4/CV-06.2.5/CV-06.2.7/CV-06.2.8 pendientes |
+| Cámara/lateralidad real | procedimiento guiado | Parcial: cámara, 42 landmarks, lateralidad, espejo, alineación, calibración, 2/4/8/9/12/13 confirmados; código 10, responsividad, foco, cierre, seguimiento y FPS pendientes |
 | Roles y autorización remota | `authorization.test.js` + backend documentado | Simulado; no en vivo |
 | Renovación automática JWT | `auth-session.test.js` | Verificado con adaptador simulado |
 | Compatibilidad GitHub Pages | rutas relativas + `.nojekyll` | Verificado por inspección; no publicado |

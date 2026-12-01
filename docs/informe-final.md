@@ -4,7 +4,7 @@ Fecha de actualización: 2026-12-01.
 
 ## Alcance y estado
 
-IoT Vision Lab es un laboratorio web independiente para visión por computadora y simulación local. CV-06.2.8 conserva CV-06.2.7 y estabiliza la clasificación localizada de los pulgares exteriores dorsales 2/10, sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y el envío remoto está bloqueado para esta fase.
+IoT Vision Lab es un laboratorio web independiente para visión por computadora y simulación local. CV-06.2.9 conserva CV-06.2.8 y corrige exclusivamente la clasificación oblicua del pulgar exterior derecho del código 10, sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y el envío remoto está bloqueado para esta fase.
 
 El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee127f671df69`. Las modificaciones CV-06.2 existentes se conservaron antes de implementar el nuevo motor.
 
@@ -28,18 +28,19 @@ El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee1
 - CV-06.2.5 conserva esa tabla. La causa del fallo observado en 2/10 era la combinación de proyección 2D dorsal ocluida y una comprobación global demasiado estricta para diagonales exteriores. La corrección añade, solo en `DORSO` + pulgar exterior, evidencia 3D independiente por cada uno de los cuatro dedos (ratio `≤ 0.78`, ángulos `≤ 150°`) y dirección local (magnitud lateral `≥ 0.08`, tolerancia longitudinal `0.45`). No reduce umbrales globales, no auto-flexiona dedos, no cambia 4/9/8 y conserva DETENER ante ambigüedad.
 - CV-06.2.6 sustituye 12/13: la palma derecha abierta hacia techo/suelo queda obsoleta y se rechaza; ahora se exige pulgar derecho arriba/abajo con los otros cuatro dedos flexionados. No se exige orientación de palma. La zona vertical usa razón lateral/vertical máxima `0.65`, mientras 9/10 conserva `0.8`; la franja intermedia queda ambigua y produce DETENER. Se admite inclinación moderada y se conserva 8 para pulgar izquierdo arriba.
 - CV-06.2.7 corrige el falso positivo de puño: `isFist` dependía del ratio 2D del pulgar y una proyección aparentemente vertical podía continuar hacia 8/12. Ahora cuatro dedos flexionados + pulgar no claramente separado activan `fistLike` y DETENER. La evidencia usa distancia THUMB_TIP–grupo de puntas normalizada, ángulos y dirección coherente; el umbral localizado es `fistThumbMaxClusterRatio=0.72`. No se modifican la distribución, 8/9/10/12/13 ni los umbrales globales de extensión.
-- CV-06.2.8 corrige la causa observada en 2/10: separación exterior real alrededor de `0.69–0.70` por debajo del umbral global de puño y evidencia 3D dorsal insuficiente para dedos con proyección 2D intermedia. Se conserva `fistThumbMaxClusterRatio=0.72`; solo la rama `DORSO` + exterior usa separación localizada `0.60`, distancia normalizada al índice y evidencia 2D/3D combinada por dedo (`ratio ≤ 0.90`, ángulo proximal `≤ 110°`). Un puño completo, pulgar plegado, mano dorsal abierta o ambigüedad siguen produciendo DETENER. El diagnóstico muestra la razón exacta.
+- CV-06.2.8 corrige la causa observada en 2/10: separación exterior real alrededor de `0.69–0.70` por debajo del umbral global de puño y evidencia 3D dorsal insuficiente para dedos con proyección 2D intermedia. Se conserva `fistThumbMaxClusterRatio=0.72`; solo la rama `DORSO` + exterior usa separación localizada `0.55`, distancia normalizada al índice y evidencia 2D/3D combinada por dedo (`ratio ≤ 0.90`, ángulo proximal `≤ 110°`). Un puño completo, pulgar plegado, mano dorsal abierta o ambigüedad siguen produciendo DETENER. El diagnóstico muestra la razón exacta.
+- CV-06.2.9 corrige únicamente RIGHT/10: la normal oblicua real tenía similitud `-0.48` y componente vertical `0.64`, por lo que la clasificación discreta era `ABAJO` y nunca entraba a la rama dorsal. La nueva banda `DORSO_OBLICUO` exige similitud `≤ -0.40`, componente vertical `≥ 0.45`, pulgar exterior local acotado, separación localizada `0.55` y flexión verificable de los cuatro dedos. La dirección local no se usa sola; 12/13, 2/4/8/9 y la protección de puño no cambian.
 - La orientación frontal/opuesta usa similitud direccional con la referencia calibrada: positiva para `CAMARA` y negativa para `DORSO`. No se usa valor absoluto y no se vuelve a invertir la normal corregida de `LEFT`.
 
 ## Evidencia automatizada
 
-La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, pulgares laterales ergonómicos, diagonales, borde de separación cercana a 0.72, evidencia 2D/3D combinada por dedo, puños apoyados/dorsales, oclusión dorsal 3D, pulgar vertical 12/13, métricas de pulgar recogido, prioridad DETENER, inclinación, zonas no solapadas, rechazo de mano dorsal abierta y palmas techo/suelo obsoletas, espejo de presentación, palma natural, rotación/escalado, normal lateral cruda/corregida, códigos 2/4/9/10, diferenciación 1/8/12/13, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. Resultado: 88/88. Los resultados se registran en `docs/evidencias/resultados-pruebas.md`.
+La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, pulgares laterales ergonómicos, diagonales, borde de separación cercana a 0.58/0.72, banda `DORSO_OBLICUO` RIGHT/10, dirección global vertical frente a local exterior, evidencia 2D/3D combinada por dedo, puños apoyados/dorsales, oclusión dorsal 3D, pulgar vertical 12/13, métricas de pulgar recogido, prioridad DETENER, inclinación, zonas no solapadas, rechazo de mano dorsal abierta y palmas techo/suelo obsoletas, espejo de presentación, palma natural, rotación/escalado, normal lateral cruda/corregida, códigos 2/4/9/10, diferenciación 1/8/12/13, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. Resultado: 90/90. Los resultados se registran en `docs/evidencias/resultados-pruebas.md`.
 
 Las pruebas sintéticas no demuestran precisión física de cámara, iluminación, distancia, lateralidad humana ni FPS sostenido.
 
 ## Evidencia de navegador local
 
-El usuario confirmó video, una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo, alineación Canvas/video, calibración automática, neutral sin manos/palma izquierda, DETENER con ambos puños, la corrección CV-06.2.3 y los códigos 12/13 de CV-06.2.6 con cámara real. El usuario informó que 2/10 son físicamente correctos pero alternan con DETENER; la corrección CV-06.2.8 queda pendiente de repetición y confirmación. 5/6 funcionan, aunque son mejorables.
+El usuario confirmó video, una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo, alineación Canvas/video, calibración automática, neutral sin manos/palma izquierda, DETENER con ambos puños y los códigos 2, 4, 8, 9, 12 y 13 con cámara real. El código 10 continúa pendiente de confirmación después de CV-06.2.9.
 
 Responsividad en 360, 390, 768, 1024 px y escritorio, accesibilidad de teclado, cierre de cámara, cambio de pestaña, pérdida de foco, pérdida de seguimiento, cambios rápidos y medición de 60 s permanecen pendientes. La emulación del navegador no equivale a una prueba en dispositivo físico.
 
@@ -51,7 +52,7 @@ Los contratos se revisaron por código fuente y pruebas simuladas. Las consultas
 
 | Ítem | Estado |
 |---|---|
-| Validación física CV-06.2.7 y CV-06.2.8 | Pendiente de confirmación del usuario |
+| Validación física CV-06.2.9/código 10 | Pendiente de confirmación del usuario |
 | REST/WSS autenticados y producción | Bloqueado por restricciones de fase |
 | Hardware, COM y ejecución física | No realizado; fuera de alcance |
 | Responsividad y accesibilidad en dispositivo real | Pendiente; solo emulación cuando se ejecute |
@@ -60,4 +61,4 @@ Los contratos se revisaron por código fuente y pruebas simuladas. Las consultas
 
 ## Conclusión
 
-El laboratorio queda preparado para la validación guiada CV-06.2.8 en simulación local. No se presenta como validada ninguna integración autenticada remota ni la resolución física de 2/10. El siguiente paso autorizado es repetir 2/10, transición exterior→puño y separación 10/12, registrando cada resultado como aprobado, fallido o pendiente según evidencia.
+El laboratorio queda preparado para la validación guiada CV-06.2.9 en simulación local. No se presenta como validada ninguna integración autenticada remota ni la resolución física del código 10. El siguiente paso autorizado es repetir 10 oblicuo, transición a puño y diferenciación 10/12/13, registrando cada resultado como aprobado, fallido o pendiente según evidencia.

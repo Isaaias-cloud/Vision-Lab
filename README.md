@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-06.2.8 implementada en simulación local y pendiente de confirmación física. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación, calibración, CV-06.2.3 y los códigos 12/13 fueron confirmados por el usuario; 2/10 fueron reportados como correctos pero alternaban con DETENER y deben repetirse; 5/6 son mejorables.
+> **Estado actual:** CV-06.2.9 implementada en simulación local y pendiente de confirmación física del código 10. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; 10 continúa pendiente. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación y calibración también fueron confirmados.
 
 ## Objetivo y alcance
 
@@ -79,7 +79,7 @@ La calibración guarda **solo números**; se puede eliminar. No se guardan imág
 
 ## Gestos
 
-Ver `docs/tabla-gestos.md`. La tabla asigna 1–4 a patrones específicos de ambas manos, 5–6 y 8–10 a índice/pulgar, 12/13 al pulgar derecho vertical y 11 a Spider-Man con ambas manos únicamente en simulación local. En CV-06.2.8, 2/10 combinan dorso, dirección exterior, separación normalizada y evidencia de flexión por dedo; el umbral global de puño permanece en 0.72 y un puño ambiguo sigue priorizando DETENER. El diagnóstico muestra el motivo. El código 7 permanece reservado. Puño, ausencia, conflicto, pérdida y botón producen DETENER (0).
+Ver `docs/tabla-gestos.md`. La tabla asigna 1–4 a patrones específicos de ambas manos, 5–6 y 8–10 a índice/pulgar, 12/13 al pulgar derecho vertical y 11 a Spider-Man con ambas manos únicamente en simulación local. En CV-06.2.9, solo RIGHT/código 10 puede usar una banda `DORSO_OBLICUO` con evidencia combinada; no se modifica 2, 4, 8, 9, 12 ni 13. El diagnóstico muestra la orientación continua y el motivo. El código 7 permanece reservado. Puño, ausencia, conflicto, pérdida y botón producen DETENER (0).
 
 ## Seguridad, REST y WSS
 

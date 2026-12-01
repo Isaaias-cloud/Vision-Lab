@@ -135,7 +135,7 @@ export class LabUI {
     if (!diagnostic) return;
     const handText = (hand) => {
       if (!hand?.detected) return 'sin seguimiento';
-      return `${hand.handedness} · ${hand.orientation} · ${hand.gesture} · código ${hand.code ?? '—'}`;
+      return `${hand.handedness} · ${hand.orientationBand ?? hand.orientation} · ${hand.gesture} · código ${hand.code ?? '—'}`;
     };
     const fingersText = (hand) => {
       if (!hand?.detected) return '—';
@@ -143,9 +143,10 @@ export class LabUI {
         const ratio = Number.isFinite(value.ratio) ? value.ratio.toFixed(2) : '—';
         const angle = Number.isFinite(value.proximalAngle) && Number.isFinite(value.distalAngle)
           ? `${value.proximalAngle.toFixed(0)}/${value.distalAngle.toFixed(0)}°` : '—';
-        const world = hand.orientation === 'DORSO' && Number.isFinite(value.worldRatio)
+        const dorsalBand = hand.orientation === 'DORSO' || hand.dorsalOblique;
+        const world = dorsalBand && Number.isFinite(value.worldRatio)
           ? ` · 3D=${value.worldCurled ? 'FLEXIONADO' : 'NO FLEXIONADO'} r3=${value.worldRatio.toFixed(2)}` : '';
-        const dorsal = hand.orientation === 'DORSO'
+        const dorsal = dorsalBand
           ? ` · dorsal=${hand.dorsalFingerEvidence?.find((finger) => finger.key === key)?.evidence ? 'OK' : 'NO'}` : '';
         return `${key}:${value.status} r=${ratio} a=${angle}${world}${dorsal}`;
       }).join(' · ');
@@ -158,7 +159,7 @@ export class LabUI {
       const corrected = formatNormal(hand.palmNormal);
       const angle = Number.isFinite(hand.palmAngleDegrees) ? `${hand.palmAngleDegrees.toFixed(1)}°` : '—';
       const similarity = Number.isFinite(hand.palmNormalSimilarity) ? ` · sim=${hand.palmNormalSimilarity.toFixed(2)}` : '';
-      return `${hand.orientation} · ángulo=${angle} · cruda=${raw} · corregida=${corrected}${similarity}`;
+      return `${hand.orientationBand ?? hand.orientation} · ángulo=${angle} · cruda=${raw} · corregida=${corrected}${similarity}`;
     };
     const thumbText = (hand) => {
       if (!hand?.detected) return '—';
@@ -169,6 +170,8 @@ export class LabUI {
         ? `(${hand.thumbLocalVector.x.toFixed(2)}, ${hand.thumbLocalVector.y.toFixed(2)})` : '—';
       const tolerance = Number.isFinite(hand.thumbDorsumToleranceDegrees)
         ? ` · tolerancia dorsal=${hand.thumbDorsumToleranceDegrees.toFixed(1)}°` : '';
+      const obliqueTolerance = Number.isFinite(hand.thumbDorsumObliqueMinLateralRatio)
+        ? ` · oblicuo lateral≥${hand.thumbDorsumObliqueMinLateralRatio.toFixed(2)}` : '';
       const verticalAngle = Number.isFinite(hand.thumbVerticalAngleDegrees)
         ? `${hand.thumbVerticalAngleDegrees.toFixed(1)}°` : '—';
       const verticalRatio = Number.isFinite(hand.thumbVerticalLateralRatio)
@@ -180,9 +183,9 @@ export class LabUI {
         ? `separación puño=${fold.tipToFingerClusterRatio.toFixed(2)}` : 'separación puño=—';
       const indexDistance = Number.isFinite(fold?.tipToIndexRatio)
         ? ` · separación índice=${fold.tipToIndexRatio.toFixed(2)}` : '';
-      const dorsal = hand.orientation === 'DORSO'
+      const dorsal = hand.orientation === 'DORSO' || hand.dorsalOblique
         ? ` · exterior dorsal=${hand.dorsalExteriorEvidence ? 'VÁLIDO' : 'RECHAZADO'}` : '';
-      return `estado=${hand.thumbState ?? '—'} · evidencia=${hand.thumbExtendedEvidence ? 'EXTENDIDO' : 'NO concluyente'} · ${cluster}${indexDistance}${dorsal} · vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · vertical=${hand.thumbVerticalDirection ?? '—'} ${verticalAngle} ${verticalRatio} ${verticalZone} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
+      return `estado=${hand.thumbState ?? '—'} · evidencia=${hand.thumbExtendedEvidence ? 'EXTENDIDO' : 'NO concluyente'} · ${cluster}${indexDistance}${dorsal} · vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · vertical=${hand.thumbVerticalDirection ?? '—'} ${verticalAngle} ${verticalRatio} ${verticalZone} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}${obliqueTolerance}`;
     };
     const left = diagnostic.hands?.left;
     const right = diagnostic.hands?.right;

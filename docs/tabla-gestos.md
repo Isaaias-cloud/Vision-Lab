@@ -81,11 +81,19 @@ Un pulgar inequívocamente extendido requiere ratio, ángulos articulares y dire
 
 ## CV-06.2.8 — estabilización de pulgares exteriores
 
-Los códigos 2 y 10 conservan exactamente su tabla y distribución: mano izquierda/dorso/exterior para 2 y mano derecha/dorso/exterior para 10. La corrección no baja `fistThumbMaxClusterRatio=0.72`. En la rama dorsal exterior se usa una separación localizada mínima de `0.60`, normalizada por tamaño de palma; si la proyección del grupo de dedos se acerca al pulgar, la distancia normalizada al índice puede aportar evidencia complementaria. Esto no convierte por sí solo un puño en gesto válido.
+Los códigos 2 y 10 conservan exactamente su tabla y distribución: mano izquierda/dorso/exterior para 2 y mano derecha/dorso/exterior para 10. La corrección no baja `fistThumbMaxClusterRatio=0.72`. En la rama dorsal exterior se usa una separación localizada mínima de `0.55`, normalizada por tamaño de palma; si la proyección del grupo de dedos se acerca al pulgar, la distancia normalizada al índice puede aportar evidencia complementaria. Esto no convierte por sí solo un puño en gesto válido.
 
 Cada uno de índice, medio, anular y meñique debe aportar evidencia convencional 2D, evidencia 3D independiente (`ratio ≤ 0.78` y ángulos `≤ 150°`) o evidencia 2D combinada (`ratio ≤ 0.90` y ángulo proximal `≤ 110°`). La mano dorsal abierta, el pulgar plegado, la dirección interior y cualquier evidencia ambigua conservan DETENER. La orientación dorsal separa 10 de 12; la evaluación no depende solo del orden de las condiciones.
 
 El panel diagnóstico opcional muestra separación al grupo y al índice, evidencia dorsal por dedo, estado del pulgar, orientación, lateralidad, candidato y motivo de rechazo. Las regresiones cubren separaciones cercanas a 0.72, diagonales, puños apoyados, mano dorsal abierta, conflictos y conservación de 8/12/13. La validación física real de 2/10 queda pendiente de confirmación del usuario.
+
+## CV-06.2.9 — pulgar derecho exterior oblicuo
+
+La corrección es exclusiva de RIGHT/código 10. La orientación discreta puede permanecer `ABAJO`, pero se añade una banda continua `DORSO_OBLICUO` únicamente cuando la similitud con la referencia frontal es suficientemente negativa (`≤ -0.40`) y la componente vertical corregida es verificable (`≥ 0.45`). No se trata cualquier `ABAJO` como dorso.
+
+En esa banda, `LOCAL_DERECHA` no basta por sí sola: el pulgar debe demostrar extensión angular, separación dorsal localizada `≥ 0.55`, una componente lateral mínima `0.06` con razón lateral mínima `0.20`, y los cuatro dedos deben aportar evidencia convencional 2D, 3D independiente o combinada ya acotada. Si la evidencia 3D/2D de flexión no es suficiente, se conserva DETENER. La dirección global puede aparecer como `ARRIBA`; la dirección local y la orientación continua resuelven el caso sin cambiar 12/13.
+
+Los códigos 2, 4, 8, 9, 12 y 13 no usan esta banda. Se conservan la estabilización de 250 ms, pérdida de seguimiento de 200 ms, DETENER inmediato, el umbral global de puño `0.72`, el rechazo de palma abierta y la prohibición de activar movimientos por conflictos.
 
 ## Alcance de evidencia
 

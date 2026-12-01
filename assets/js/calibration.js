@@ -90,6 +90,18 @@ export function validateThresholds(params) {
     || params.dorsumCombinedFingerMaxProximalAngleDegrees > 150) {
     throw new RangeError('dorsumCombinedFingerMaxProximalAngleDegrees fuera de rango');
   }
+  if (params.dorsumObliqueMaxSimilarity >= 0 || params.dorsumObliqueMaxSimilarity < -1) {
+    throw new RangeError('dorsumObliqueMaxSimilarity fuera de rango');
+  }
+  if (params.dorsumObliqueMinVerticalComponent <= 0 || params.dorsumObliqueMinVerticalComponent >= 1) {
+    throw new RangeError('dorsumObliqueMinVerticalComponent fuera de rango');
+  }
+  if (params.dorsumObliqueMinLateralComponent <= 0 || params.dorsumObliqueMinLateralComponent >= 1) {
+    throw new RangeError('dorsumObliqueMinLateralComponent fuera de rango');
+  }
+  if (params.dorsumObliqueMinLateralRatio <= 0 || params.dorsumObliqueMinLateralRatio >= 1) {
+    throw new RangeError('dorsumObliqueMinLateralRatio fuera de rango');
+  }
   const weightSum = params.depthWorldWeight + params.depthScaleWeight;
   if (weightSum <= 0) throw new RangeError('Los pesos de profundidad no pueden ser cero');
   return true;
