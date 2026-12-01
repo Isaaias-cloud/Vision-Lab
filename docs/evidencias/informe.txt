@@ -9,47 +9,31 @@ Construir un laboratorio modular, seguro y documentado para reconocer hasta dos 
 Nucleo puro: geometry.js, calibration.js, gesture-engine.js, command-controller.js.
 Adaptadores: simulation-adapter.js, api-client.js, ws-client.js.
 Interfaz: index.html, ui.js, canvas-renderer.js, camera.js, hand-tracker.js.
-MediaPipe Tasks Vision 0.10.21 vendorificado; modelo hand_landmarker.task float16 v1; WASM local con hashes verificados.
+MediaPipe Tasks Vision 0.10.21 vendorificado; modelo y WASM locales con hashes verificados.
 Tres modos: A simulacion local (por defecto), B diagnostico remoto de solo lectura, C pruebas remotas sin hardware (bloqueado).
 
-3. INTERFAZ
-Encabezado con estado de modo, autenticacion, vehiculo y maquina de estados.
-Panel de camara con video y canvas superpuesto, 21 landmarks por mano, conexiones, etiquetas izquierda/derecha y vector 0-9.
-Paneles de interpretacion, conectividad API/RDS/WSS/dispositivo, parametros, tabla de gestos y consola acotada a 200 eventos.
-Boton DETENER visible, accesible por teclado (Escape) y prioritario.
-Estados con simbolo y texto, no solo color.
+3. REDISENO CV-06.2.1
+Tabla canónica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5 ACTIVAR_RUIDO; 6 VELOCIDAD; 8 LUZ; 9 GIRAR_PALA_IZQUIERDA; 10 GIRAR_PALA_DERECHA; 12 MIRAR_ARRIBA; 13 MIRAR_ABAJO.
+El código 7 permanece reservado. El código 11 APAGAR requiere Spider-Man en ambas manos y solo existe en simulacion local; nunca se transmite por REST/WSS.
+La lateralidad anatómica no se invierte por el espejo. La orientación usa normal 3D y referencia neutral. Un puño exige cinco dedos flexionados. Una mano válida basta para un comando individual; puño, ausencia o conflicto priorizan DETENER.
 
-4. TABLA DE GESTOS
-Izquierda: palma adelante=AVANZAR(1), izquierda=GIRAR_IZQUIERDA(2), atras=RETROCEDER(3), derecha=GIRAR_DERECHA(4), neutral=sin candidato.
-Derecha: pinza=ACTIVAR_RUIDO(5), pulgar=VELOCIDAD(6), cinco dedos=LUZ(8), indice izq/der/arriba/abajo=9/10/12/13, puño=neutral.
-Prioridad: ambos puños, conflicto, ambiguedad, perdida de seguimiento y boton => DETENER(0). Codigos 7 y 11 nunca se producen.
+4. INTERFAZ Y CALIBRACION
+Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Canvas/video confirmados por el usuario en local.
+La calibracion automatica con ambas manos fue confirmada por el usuario. La accion manual permite capturar una mano visible y completar la otra despues. No se almacenan imagenes, video ni landmarks.
 
-5. PRUEBAS EJECUTADAS
-npm test: 66 pruebas, 66 aprobadas, 0 fallidas.
-npm run verify:assets: 5 hashes correctos (modelo y WASM).
-npm run check:secrets: sin patrones de secretos.
-node --check: scripts, módulos y pruebas sin errores de sintaxis.
-Navegador local: el usuario confirmó video, una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo y alineación Canvas/video.
-Calibración, gestos físicos, responsividad, cierre/foco y FPS: pendientes; no se marcan como aprobados.
+5. PRUEBAS AUTOMATIZADAS
+npm test: 67 pruebas, 67 aprobadas, 0 fallidas.
+La regresion incluye tres intentos sintéticos por gesto habilitado, negativos de 7/11, puños, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos local/remoto, controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.
+node --check: OK para los modulos y pruebas modificados.
+Las pruebas sintéticas no prueban precisión física, iluminacion, distancia, accesibilidad en dispositivo real ni FPS sostenido.
 
-6. RESULTADOS REST/WSS (SIN HARDWARE)
-Contratos verificados por codigo fuente: POST /vehiculos/{id}/comando con {id_comando, conectado, origen}, renovacion con origen RENOVACION_MANUAL e id_ejecucion emitido por el servidor, DETENER sin token.
-WSS /ws/vehiculo/{id}?token=<JWT>; eventos estado_actual, nuevo_movimiento, device_connected/disconnected/ready, estado_ack, telemetria_dispositivo, auto_stop, demo_stop, error.
-entregado indica suscriptor de hardware, no ACK ni movimiento fisico.
-NO se ejecutaron login real, escrituras REST ni sesiones WSS autenticadas en producción: no hubo autorización y la integridad externa actual permanece desconocida.
+6. REST/WSS Y AUTORIZACION
+Los contratos se revisaron mediante codigo fuente y adaptadores simulados. Las consultas publicas de documentación/OpenAPI no son validación autenticada de REST/WSS.
+No se realizaron login real, sesiones WSS autenticadas, comandos remotos ni conexión de producción. La autorización efectiva ADMIN/USUARIO y la integridad actual de CONTROL/FastAPI permanecen desconocidas; se conserva la evidencia histórica.
 
-7. EVIDENCIAS SANITIZADAS
-Cliente: HTTP 201 {message, id_vehiculo, id_comando, conectado, origen, entregado, id_ejecucion}. Sin credenciales ni tokens reales en evidencias.
-URLs verificables: http://127.0.0.1:4173/ (local), https://api-iot-26.duckdns.org/docs y /openapi.json (no verificados en vivo).
-Commit histórico de implementación: 2b9ac2dfd3e2b0f0fe075922640ed5905c42f2f4 (fases CV-01 a CV-05). El cierre local de CV-06.1 se registrará en un commit posterior, sin push.
+7. LIMITACIONES Y PENDIENTES
+Validación física de los gestos CV-06.2.1, pérdida de seguimiento, foco, cierre, responsividad, accesibilidad y FPS: pendientes de guía y confirmación del usuario.
+Hardware, COM, movimiento físico, producción, GitHub Pages y Vercel: no realizados y bloqueados por autorización.
 
-8. LIMITACIONES Y PENDIENTES
-- Calibracion, gestos reales, responsividad, perdida de seguimiento, foco, cierre y FPS: pendientes de prueba guiada con el usuario.
-- API/RDS en vivo: bloqueado por falta de conectividad; no se inventaron respuestas.
-- CORS para dominio Vercel: no autorizado; requiere cambio explicito en CORS_ORIGINS.
-- Concurrencia multi-worker del backend: pendiente externo.
-- GitHub Pages y Vercel: no publicados; requieren autorizacion CV-07.1.
-- Movimiento fisico: fuera de alcance y no confirmable por WSS.
-
-9. CONCLUSIONES
-El laboratorio queda funcional en simulacion local, con motor reutilizable, estados de autorización visibles y renovación JWT simulada de forma serializada. No se afirma integración autenticada remota ni ejecución física. La integridad actual de CONTROL y backend es desconocida; se conserva la evidencia histórica disponible.
+8. CONCLUSION
+El laboratorio queda preparado para la validación guiada CV-06.2.1 en simulación local. No se declara validada integración autenticada remota ni ejecución física.

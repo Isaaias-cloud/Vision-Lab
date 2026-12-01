@@ -18,7 +18,7 @@ export function simulatedCatalog() {
       id_vehiculo: PROJECT_CONFIG.vehicleId,
       nombre: entry.nombre,
       codigo: entry.code,
-      activo: entry.code !== 7 && entry.code !== 11,
+      activo: entry.code !== 7,
       origen: 'SIMULADO',
     })),
   };
@@ -38,7 +38,8 @@ export function createCatalog(payload, { simulated = false } = {}) {
     const name = typeof raw.nombre === 'string' ? raw.nombre.trim().toUpperCase() : '';
     if (id === null || code === null || !name) continue;
     if (raw.activo === false) continue;
-    if (PROJECT_CONFIG.reservedCodes.includes(code) || PROJECT_CONFIG.excludedCodes.includes(code)) continue;
+    if (PROJECT_CONFIG.reservedCodes.includes(code)) continue;
+    if (!simulated && PROJECT_CONFIG.excludedCodes.includes(code)) continue;
     if (code < 0 || code > 13) continue;
     const command = Object.freeze({
       id_comando: id,
@@ -74,11 +75,11 @@ export function createCatalog(payload, { simulated = false } = {}) {
 }
 
 /** Valida que un comando del catálogo sea utilizable para el vehículo. */
-export function assertUsableCommand(command, vehicleId) {
+export function assertUsableCommand(command, vehicleId, { simulated = false } = {}) {
   if (!command) throw new Error('Comando no presente en el catálogo autorizado.');
   if (command.activo !== true) throw new Error('El comando no está activo.');
   if (PROJECT_CONFIG.reservedCodes.includes(command.codigo)) throw new Error('Código reservado: 7.');
-  if (PROJECT_CONFIG.excludedCodes.includes(command.codigo)) throw new Error('Código excluido en la primera versión: 11.');
+  if (!simulated && PROJECT_CONFIG.excludedCodes.includes(command.codigo)) throw new Error('Código local no permitido por el canal remoto: 11.');
   if (command.id_vehiculo !== null && Number(command.id_vehiculo) !== Number(vehicleId)) {
     throw new Error('El comando pertenece a otro vehículo.');
   }

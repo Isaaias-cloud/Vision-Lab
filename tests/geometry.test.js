@@ -65,7 +65,7 @@ test('índice direccional hacia abajo sigue considerado extendido', () => {
   assert.equal(indexDirectionDegrees(points), 90);
 });
 
-test('señal de profundidad: adelante positiva, atrás negativa', () => {
+test('señal de profundidad: acercar positiva, alejar negativa', () => {
   const neutralPalmSize = palmSize(baseLandmarks());
   const forward = makeHand({ pattern: 'palmForward' });
   const back = makeHand({ pattern: 'palmBack' });

@@ -76,18 +76,40 @@ export function dot2d(a, b) {
   return a.x * b.x + a.y * b.y;
 }
 
+export function dot3d(a, b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
 export function cross2d(a, b) {
   return a.x * b.y - a.y * b.x;
+}
+
+export function cross3d(a, b) {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
 }
 
 export function norm2d(v) {
   return Math.hypot(v.x, v.y);
 }
 
+export function norm3d(v) {
+  return Math.hypot(v.x, v.y, v.z);
+}
+
 export function normalize2d(v) {
   const n = norm2d(v);
   if (!Number.isFinite(n) || n < 1e-12) return null;
   return { x: v.x / n, y: v.y / n };
+}
+
+export function normalize3d(v) {
+  const n = norm3d(v);
+  if (!Number.isFinite(n) || n < 1e-12) return null;
+  return { x: v.x / n, y: v.y / n, z: v.z / n };
 }
 
 export function angleBetween2d(a, b) {
@@ -132,6 +154,16 @@ export function palmWidth(landmarks) {
   const valid = validateLandmarks(landmarks);
   if (!valid) return Number.NaN;
   return distance2d(valid[5], valid[17]);
+}
+
+/** Normal de la palma usando muñeca, MCP índice y MCP meñique. */
+export function palmNormal(landmarks) {
+  const valid = validateLandmarks(landmarks);
+  if (!valid) return null;
+  const wrist = valid[LANDMARK_INDEX.WRIST];
+  const index = valid[LANDMARK_INDEX.INDEX_MCP];
+  const pinky = valid[LANDMARK_INDEX.PINKY_MCP];
+  return normalize3d(cross3d(sub3d(wrist, index), sub3d(wrist, pinky)));
 }
 
 /** Realce 3D opcional. MediaPipe world landmarks usan z relativo a la muñeca. */
@@ -187,9 +219,9 @@ export function extendedFingerCount(landmarks, ratio = 0.88) {
   return ['index', 'middle', 'ring', 'pinky'].filter((key) => isFingerExtended(landmarks, key, ratio)).length;
 }
 
-/** Puño: cuatro dedos flexionados. El pulgar no es decisivo. */
+/** Puño completo: los cinco dedos deben estar flexionados. */
 export function isFist(landmarks, curlRatio = 0.72) {
-  return ['index', 'middle', 'ring', 'pinky'].every((key) => isFingerCurled(landmarks, key, curlRatio));
+  return ['thumb', 'index', 'middle', 'ring', 'pinky'].every((key) => isFingerCurled(landmarks, key, curlRatio));
 }
 
 /** Cinco dedos extendidos (palma abierta). */
@@ -219,14 +251,15 @@ export function palmOrientationDegrees(landmarks) {
 /**
  * Señal de profundidad heurística. Combina world landmarks (cuando existen)
  * y cambio aparente de escala. NO es profundidad absoluta: cámara monocular.
- * Valor > 0 sugiere alejar la palma; < 0 sugiere acercarla.
+ * Valor > 0 sugiere acercar la palma; < 0 sugiere alejarla.
  */
 export function depthSignal(landmarks, neutralPalmSize, options = {}) {
   const valid = validateLandmarks(landmarks);
   if (!valid || !isFiniteNumber(neutralPalmSize) || neutralPalmSize <= 0) return { value: Number.NaN, confidence: 0 };
   const size = palmSize(valid);
   if (!Number.isFinite(size)) return { value: Number.NaN, confidence: 0 };
-  const scalePart = 1 - (size / neutralPalmSize);
+  // Una palma más grande en la imagen está más cerca de la cámara.
+  const scalePart = (size / neutralPalmSize) - 1;
   const worldSource = options.worldLandmarks ?? valid;
   const worldPart = palmDepthDelta(worldSource);
   const worldWeight = options.worldWeight ?? 0.6;

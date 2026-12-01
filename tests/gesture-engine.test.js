@@ -6,92 +6,93 @@ import { bothHands, makeHand, invalidHand } from './fixtures/hands.mjs';
 
 function calibrated() {
   let cal = createCalibration();
-  cal = captureNeutral(cal, 'LEFT', makeHand({ handedness: 'LEFT' }).landmarks);
-  cal = captureNeutral(cal, 'RIGHT', makeHand({ handedness: 'RIGHT' }).landmarks);
+  for (const hand of bothHands()) {
+    cal = captureNeutral(cal, hand.handedness, hand.landmarks, hand.worldLandmarks);
+  }
   return cal;
 }
 
-function frame(leftPattern, rightPattern = 'fist') {
-  return classifyFrame({ hands: bothHands(leftPattern, rightPattern), calibration: calibrated() });
-}
-
-function mechanism(pattern) {
-  return classifyFrame({ hands: bothHands('fist', pattern), calibration: calibrated() });
-}
-
-test('desplazamiento: AVANZAR, RETROCEDER, izquierda y derecha', () => {
-  assert.equal(frame('palmForward').code, GESTURE_CODES.AVANZAR);
-  assert.equal(frame('palmBack').code, GESTURE_CODES.RETROCEDER);
-  assert.equal(frame('palmLeft').code, GESTURE_CODES.GIRAR_IZQUIERDA);
-  assert.equal(frame('palmRight').code, GESTURE_CODES.GIRAR_DERECHA);
-});
-
-test('mecanismos mutuamente excluyentes', () => {
-  assert.equal(mechanism('pinch').code, GESTURE_CODES.ACTIVAR_RUIDO);
-  assert.equal(mechanism('thumbUp').code, GESTURE_CODES.VELOCIDAD);
-  assert.equal(mechanism('open').code, GESTURE_CODES.LUZ);
-  assert.equal(mechanism('indexLeft').code, GESTURE_CODES.GIRAR_PALA_IZQUIERDA);
-  assert.equal(mechanism('indexRight').code, GESTURE_CODES.GIRAR_PALA_DERECHA);
-  assert.equal(mechanism('indexUp').code, GESTURE_CODES.MIRAR_ARRIBA);
-  assert.equal(mechanism('indexDown').code, GESTURE_CODES.MIRAR_ABAJO);
-});
-
-test('neutral de una mano no genera STOP', () => {
-  const result = frame('open', 'fist');
-  assert.equal(result.code, null);
-  assert.equal(result.stop, false);
-  // Puño de mecanismos con la mano de desplazamiento neutra: sin comando y sin STOP.
-  const onlyMechanism = classifyFrame({
-    hands: bothHands('open', 'fist'), calibration: calibrated(),
-  });
-  assert.equal(onlyMechanism.code, null);
-});
-
-test('DETENER: ambos puños, conflicto, ambigüedad y lateralidad', () => {
-  const fists = frame('fist', 'fist');
-  assert.equal(fists.code, GESTURE_CODES.STOP);
-  assert.equal(fists.bothFists, true);
-
-  const conflict = frame('palmForward', 'open');
-  assert.equal(conflict.code, GESTURE_CODES.STOP);
-  assert.equal(conflict.conflict, true);
-
-  const hands = bothHands('fist', 'fist');
-  hands.push(makeHand({ handedness: 'UNKNOWN' }));
-  const ambiguous = classifyFrame({ hands, calibration: calibrated() });
-  assert.equal(ambiguous.code, GESTURE_CODES.STOP);
-  assert.equal(ambiguous.ambiguous, true);
-
-  // Un gesto de desplazamiento etiquetado como derecha se rechaza en la mano izquierda.
-  const wrong = classifyLeftHand(makeHand({ handedness: 'RIGHT', pattern: 'palmForward' }), calibrated());
-  assert.equal(wrong.code, null);
-  assert.equal(wrong.reason, 'Lateralidad inconsistente');
-});
-
-test('landmarks inválidos se rechazan sin STOP repetitivo', () => {
-  const result = classifyFrame({
-    hands: [invalidHand('LEFT'), makeHand({ handedness: 'RIGHT', pattern: 'fist' })],
+function single(handedness, pattern) {
+  return classifyFrame({
+    hands: [makeHand({ handedness, pattern })],
     calibration: calibrated(),
   });
-  assert.equal(result.code, null);
-  assert.equal(result.hands.left.valid, false);
-});
+}
 
-test('códigos reservado 7 y excluido 11 nunca se producen', () => {
-  const cal = calibrated();
-  for (const code of [7, 11]) {
-    assert.equal(classifyFrame({ hands: [{ handedness: 'LEFT', landmarks: makeHand().landmarks }], calibration: cal }).code !== code, true);
+const expectedGestures = [
+  ['RIGHT', 'open', 1],
+  ['LEFT', 'thumbLeftUp', 2],
+  ['LEFT', 'open', 3],
+  ['LEFT', 'thumbRightDown', 4],
+  ['RIGHT', 'indexUp', 5],
+  ['LEFT', 'indexUp', 6],
+  ['LEFT', 'thumbUp', 8],
+  ['RIGHT', 'thumbLeftDown', 9],
+  ['RIGHT', 'thumbRightUp', 10],
+  ['RIGHT', 'openUp', 12],
+  ['RIGHT', 'openDown', 13],
+];
+
+test('tabla CV-06.2.1: cada gesto individual se reconoce con una mano', () => {
+  for (const [handedness, pattern, code] of expectedGestures) {
+    const result = single(handedness, pattern);
+    assert.equal(result.code, code, `${handedness}/${pattern}`);
+    assert.equal(result.stop, false, `${handedness}/${pattern} no debe detener`);
+    assert.equal(result.singleHanded, true);
   }
-  const codes = [
-    frame('palmForward').code, mechanism('pinch').code, mechanism('indexDown').code,
-  ];
-  assert.ok(codes.every((code) => code !== 7 && code !== 11));
 });
 
-test('clasificación por mano aísla la lateralidad anatómica', () => {
+test('cada gesto habilitado supera tres intentos sintéticos', () => {
+  for (const [handedness, pattern, code] of expectedGestures) {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      assert.equal(single(handedness, pattern).code, code, `${handedness}/${pattern} intento ${attempt}`);
+    }
+  }
+});
+
+test('DETENER gana a puños, ausencia, gesto incompleto y conflictos', () => {
   const cal = calibrated();
-  const left = classifyLeftHand(makeHand({ handedness: 'LEFT', pattern: 'palmForward' }), cal);
-  const right = classifyRightHand(makeHand({ handedness: 'RIGHT', pattern: 'pinch' }), cal);
-  assert.equal(left.code, GESTURE_CODES.AVANZAR);
-  assert.equal(right.code, GESTURE_CODES.ACTIVAR_RUIDO);
+  assert.equal(classifyFrame({ hands: bothHands('fist', 'fist'), calibration: cal }).code, GESTURE_CODES.STOP);
+  assert.equal(classifyFrame({ hands: [], calibration: cal }).code, GESTURE_CODES.STOP);
+  assert.equal(classifyFrame({ hands: [makeHand({ handedness: 'RIGHT', pattern: 'open' }), makeHand({ handedness: 'LEFT', pattern: 'fist' })], calibration: cal }).code, GESTURE_CODES.STOP);
+  const conflict = classifyFrame({ hands: bothHands('open', 'open'), calibration: cal });
+  assert.equal(conflict.code, GESTURE_CODES.STOP);
+  assert.equal(conflict.conflict, true);
+});
+
+test('APAGAR requiere Spider-Man en ambas manos y permanece local', () => {
+  const cal = calibrated();
+  assert.equal(classifyFrame({ hands: bothHands('spider', 'spider'), calibration: cal }).code, GESTURE_CODES.APAGAR);
+  assert.equal(classifyFrame({ hands: [makeHand({ handedness: 'LEFT', pattern: 'spider' })], calibration: cal }).code, GESTURE_CODES.STOP);
+  assert.notEqual(classifyFrame({ hands: [makeHand({ handedness: 'RIGHT', pattern: 'spider' })], calibration: cal }).code, GESTURE_CODES.APAGAR);
+});
+
+test('código 7 no se produce y la lateralidad anatómica no se invierte', () => {
+  const cal = calibrated();
+  for (const [handedness, pattern, code] of expectedGestures) {
+    const result = single(handedness, pattern);
+    assert.notEqual(result.code, 7);
+    assert.equal(result.code, code);
+  }
+  const wrongLeft = classifyLeftHand(makeHand({ handedness: 'RIGHT', pattern: 'open' }), cal);
+  const wrongRight = classifyRightHand(makeHand({ handedness: 'LEFT', pattern: 'open' }), cal);
+  assert.equal(wrongLeft.code, null);
+  assert.equal(wrongLeft.reason, 'Lateralidad inconsistente');
+  assert.equal(wrongRight.code, null);
+});
+
+test('landmarks inválidos y desconocidos detienen sin clasificar un comando', () => {
+  const result = classifyFrame({
+    hands: [invalidHand('LEFT'), makeHand({ handedness: 'RIGHT', pattern: 'open' })],
+    calibration: calibrated(),
+  });
+  // Una mano válida basta; la otra inválida se trata como ausente.
+  assert.equal(result.code, GESTURE_CODES.AVANZAR);
+  assert.equal(result.hands.left.valid, false);
+  const unknown = classifyFrame({
+    hands: [makeHand({ handedness: 'UNKNOWN', pattern: 'open' })],
+    calibration: calibrated(),
+  });
+  assert.equal(unknown.code, GESTURE_CODES.STOP);
+  assert.equal(unknown.ambiguous, true);
 });

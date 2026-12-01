@@ -29,6 +29,7 @@ export const PROJECT_CONFIG = Object.freeze({
   stopCode: 0,
   reservedCodes: Object.freeze([7]),
   excludedCodes: Object.freeze([11]),
+  localOnlyCodes: Object.freeze([11]),
 
   gestureStableMs: 250,
   trackingLostMs: 200,

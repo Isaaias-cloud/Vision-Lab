@@ -1,7 +1,7 @@
 /** Composición y coordinación de módulos del laboratorio. */
 
 import {
-  LIMITS, MEDIAPIPE, MODES, PROJECT_CONFIG,
+  CONTROL_STATES, LIMITS, MEDIAPIPE, MODES, PROJECT_CONFIG,
 } from './config.js';
 import { EventLog, sanitizeObject } from './event-log.js';
 import { LabUI } from './ui.js';
@@ -9,7 +9,14 @@ import { ApiClient, RemoteCommandAdapter } from './api-client.js';
 import { AuthSession } from './auth-session.js';
 import { Connectivity, STATUS } from './connectivity.js';
 import { createCatalog, simulatedCatalog } from './command-catalog.js';
-import { createCalibration, captureNeutral, resetCalibration, isCalibrated, setParam } from './calibration.js';
+import {
+  calibrationHoldReady,
+  createCalibration,
+  captureNeutral,
+  resetCalibration,
+  isCalibrated,
+  setParam,
+} from './calibration.js';
 import { classifyFrame } from './gesture-engine.js';
 import { CommandController } from './command-controller.js';
 import { SimulationAdapter } from './simulation-adapter.js';
@@ -69,6 +76,8 @@ let calibration = createCalibration();
 let catalog = createCatalog(simulatedCatalog(), { simulated: true });
 let interpretation = null;
 let latestHands = [];
+let autoCalibrationSince = null;
+let autoCalibrationAttempted = false;
 let frameHandle = null;
 let lastInferenceAt = 0;
 let lastUiAt = 0;
@@ -270,6 +279,8 @@ function cerrarCamara() {
   renderer.clear();
   interpretation = null;
   latestHands = [];
+  autoCalibrationSince = null;
+  autoCalibrationAttempted = false;
   ui.setReadout('left', {});
   ui.setReadout('right', {});
   ui.setInterpretation(null);
@@ -292,6 +303,7 @@ function loop() {
   if (result) {
     inferenceFrames += 1;
     latestHands = result.hands;
+    maybeAutoCalibrate(now);
     interpretation = classifyFrame({
       hands: latestHands,
       calibration,
@@ -322,23 +334,77 @@ function loop() {
 let previousInterpretation = null;
 const startTime = performance.now();
 
-function calibrar() {
+function attemptCalibration(source = 'manual') {
   if (controller.state === 'EJECUTANDO' || controller.state === 'PENDIENTE') {
-    log.add('warn', 'No se puede calibrar durante una ejecución', null, 'cv');
+    log.add('warn', 'No se puede calibrar durante una ejecución', { source }, 'cv');
     return;
   }
   controller.disarm('calibración');
   controller.setState('CALIBRANDO', 'captura neutral');
   const left = latestHands.find((h) => h.handedness === 'LEFT');
   const right = latestHands.find((h) => h.handedness === 'RIGHT');
-  if (!left || !right) {
-    log.add('warn', 'La calibración requiere seguimiento válido de ambas manos', null, 'cv');
+  if (!left && !right) {
+    log.add('warn', 'La calibración requiere seguimiento válido de al menos una mano', {
+      manosDetectadas: latestHands.length,
+      lateralidades: latestHands.map((hand) => hand.handedness),
+      source,
+    }, 'cv');
+    controller.disarm('calibración incompleta');
     return;
   }
-  calibration = captureNeutral(calibration, 'LEFT', left.landmarks);
-  calibration = captureNeutral(calibration, 'RIGHT', right.landmarks);
-  ui.setCalibration(calibration, isCalibratedBoth());
-  log.add('info', 'Calibración capturada: referencia neutral, escala de palma y orientación', null, 'cv');
+  let nextCalibration = calibration;
+  for (const hand of [left, right].filter(Boolean)) {
+    nextCalibration = captureNeutral(nextCalibration, hand.handedness, hand.landmarks, hand.worldLandmarks);
+  }
+  if (!isCalibrated(nextCalibration, [left ? 'LEFT' : null, right ? 'RIGHT' : null].filter(Boolean))) {
+    log.add('warn', 'La calibración no pudo extraer una referencia geométrica válida', {
+      source,
+      manosDetectadas: latestHands.length,
+      lateralidades: latestHands.map((hand) => hand.handedness),
+    }, 'cv');
+    controller.disarm('calibración inválida');
+    return;
+  }
+  calibration = nextCalibration;
+  ui.setCalibration(calibration, true);
+  controller.disarm('calibración completada');
+  log.add('info', `Calibración ${source}: referencia neutral, escala de palma y orientación`, {
+    manosCalibradas: Object.keys(nextCalibration.neutral).filter((key) => nextCalibration.neutral[key]),
+  }, 'cv');
+}
+
+function maybeAutoCalibrate(now) {
+  if (mode !== MODES.LOCAL_SIMULATION || isCalibratedBoth() || autoCalibrationAttempted) return;
+  if (![CONTROL_STATES.DISARMED, CONTROL_STATES.CALIBRATING].includes(controller.state)) {
+    autoCalibrationSince = null;
+    return;
+  }
+  const left = latestHands.find((hand) => hand.handedness === 'LEFT');
+  const right = latestHands.find((hand) => hand.handedness === 'RIGHT');
+  if (!left || !right) {
+    autoCalibrationSince = null;
+    autoCalibrationAttempted = false;
+    if (controller.state === CONTROL_STATES.CALIBRATING) controller.disarm('calibración automática cancelada');
+    return;
+  }
+  if (autoCalibrationSince === null) {
+    autoCalibrationSince = now;
+    controller.setState(CONTROL_STATES.CALIBRATING, 'esperando neutral');
+    log.add('info', 'Calibración automática iniciada: mantén ambas manos neutrales', {
+      esperaMs: calibration.params.stableMs,
+    }, 'cv');
+    return;
+  }
+  if (!calibrationHoldReady(autoCalibrationSince, now, calibration.params.stableMs)) return;
+  autoCalibrationAttempted = true;
+  autoCalibrationSince = null;
+  attemptCalibration('automática');
+}
+
+function calibrar() {
+  autoCalibrationAttempted = true;
+  autoCalibrationSince = null;
+  attemptCalibration('manual');
 }
 
 function aplicarParametros(event) {
@@ -365,10 +431,18 @@ document.getElementById('btn-camara-cerrar').addEventListener('click', cerrarCam
 document.getElementById('btn-calibrar').addEventListener('click', calibrar);
 document.getElementById('btn-calibrar-reset').addEventListener('click', () => {
   calibration = resetCalibration(calibration);
+  autoCalibrationSince = null;
+  autoCalibrationAttempted = false;
   ui.setCalibration(calibration, false);
   log.add('info', 'Calibración eliminada', null, 'ui');
 });
 document.getElementById('form-parametros').addEventListener('submit', aplicarParametros);
+document.addEventListener('keydown', (event) => {
+  const tag = event.target?.tagName;
+  if (event.key.toLowerCase() !== 'c' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+  event.preventDefault();
+  calibrar();
+});
 document.getElementById('sel-modo').addEventListener('change', (event) => changeMode(event.target.value));
 document.getElementById('btn-armar').addEventListener('click', () => {
   const ok = controller.arm();

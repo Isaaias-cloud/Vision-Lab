@@ -1,33 +1,42 @@
-# Estado actual — CV-06.1
+# Estado actual — CV-06.2.1
 
 **Fecha:** 2026-12-01
 **Repositorio:** `IoT_Vision_Lab`  
 **Rama:** `main`  
-**HEAD de cierre CV-06.1:** commit local creado; consultar con `git rev-parse HEAD`.
+**HEAD de cierre CV-06.1:** `088939f14ad687cd7aed07b52d8ee127f671df69`.
+**Commit local CV-06.2.1:** creado; consultar con `git rev-parse HEAD` (sin push).
 
 ## Punto de continuación
 
-La recuperación terminó y CV-06.1 continúa desde el punto autorizado. Se implementaron ajustes locales de autenticación/autorización y se mantienen bloqueadas la autenticación real, la publicación y cualquier conexión a producción.
+CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.1 rediseña el reconocimiento de gestos exclusivamente local; se mantienen bloqueadas la autenticación real, la publicación y cualquier conexión a producción.
 
 ## Preparación autorizada
 
 - Código existente y los dos documentos modificados conservados.
 - Dependencias npm fijadas en `package-lock.json`; la aplicación usa assets vendorificados y no importa directamente los paquetes, por lo que `npm ci` no es necesario para esta prueba.
 - El usuario inició el servidor existente con `npm run dev` en `http://127.0.0.1:4173/`.
+- Se intentó iniciar `npm run dev` en `http://127.0.0.1:4173/`, escuchando exclusivamente en `127.0.0.1`; el proceso de la herramienta informa inicio, pero el listener no es visible fuera de su aislamiento de red.
 - `npm ci` no fue necesario: las dependencias están fijadas y el laboratorio usa assets vendorificados sin importarlas directamente en ejecución.
 - No se realizaron login, REST/WSS autenticados, publicación ni conexión de hardware.
 - No se realizarán sesiones autenticadas ni comandos remotos.
 
 ## Resultados ya verificables
 
-- `npm test`: 66/66 aprobadas.
+- `npm test`: 67/67 aprobadas, 0 fallidas, tras corregir la prueba histórica incompatible con la nueva tabla.
 - `npm run verify:assets`: 5/5 hashes correctos.
 - `npm run check:secrets`: sin patrones detectados.
 - Sintaxis JavaScript y `git diff --check`: correctos.
 - Renovación JWT automática serializada, expiración, estados 401/403/409 y WSS 4401/4403/4409: cubiertos por regresión simulada.
 - Rutas relativas de modelo/WASM y `.nojekyll`: preparados por inspección; no publicados.
 - El usuario confirmó video, una/dos manos, 42 landmarks, lateralidad, vista espejo y alineación Canvas/video.
-- Calibración, gestos físicos, pérdida de seguimiento, foco, cierre, responsividad y FPS: pendientes.
+- Calibración automática con ambas manos: aprobada por confirmación del usuario; la implementación ahora también permite capturar una mano visible mediante «Calibrar». Gestos físicos, pérdida de seguimiento, foco, cierre, responsividad y FPS: pendientes.
+- Neutral y seguridad básica: ausencia de manos y palma izquierda abierta sin inclinación fueron confirmadas como neutral; ambos puños cerrados fueron confirmados como `DETENER`. La mano derecha abierta se había reconocido correctamente como código 8, sin candidato por estar desarmado.
+- Primer intento de comandos: un puño derecho aislado fue clasificado de forma inestable como pulgar arriba/pinza; no se marca como fallo definitivo porque ambos puños sí confirmaron `DETENER`. Se corrigió el signo de profundidad: acercar corresponde a `AVANZAR` y alejar a `RETROCEDER`; pendiente repetir en navegador. El control local se arma con `Habilitar envío`.
+- CV-06.2: se corrigió el estado atascado en `CALIBRANDO`; la captura de ambas manos es atómica, vuelve a `DESARMADO` y ahora inicia automáticamente tras detectar `LEFT`/`RIGHT` durante los 250 ms de `stableMs`. Calibración confirmada por el usuario.
+- CV-06.2.1: reemplazada la tabla antigua de profundidad/pinza por 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12 y 13; 7 queda reservado y 11 se limita al catálogo local. Añadidas normales 3D de palma, orientación relativa a la calibración, puño de cinco dedos, arbitraje de Spider-Man y negativos/conflictos.
+- CV-06.2.1: la regresión sintética cubre tres intentos por gesto habilitado, ausencia, puño, conflicto, Spider-Man aislado/dual, lateralidad e invalidación. La validación física de la nueva tabla todavía no ha sido realizada.
+- Documentación reconciliada: tabla canónica, informe, pruebas, arquitectura, rendimiento, autorizaciones y fuente del PDF ya describen el código 11 como local-only y no presentan consultas públicas de API como REST/WSS autenticado.
+- `npm run verify:assets`: OK, 5/5 hashes. `npm run check:secrets`: OK, sin patrones. `node --check`: OK en 33 archivos. `git diff --check`: sin errores tras corregir el formato. El PDF se regeneró y se revisó visualmente en una página A4; se corrigió el paginado para evitar una línea aislada.
 - El usuario confirmó que `npm run dev` está activo en `http://127.0.0.1:4173/`.
 - Chrome mostró la aplicación con título `IoT Vision Lab — Control gestual de excavadora`.
 - El usuario confirmó que el video de cámara aparece; inicialización visual de cámara: observada, sin marcar aún detección de manos.
@@ -37,7 +46,7 @@ La recuperación terminó y CV-06.1 continúa desde el punto autorizado. Se impl
 
 ## Siguiente acción exacta
 
-Continuar con CV-06.2: calibración guiada, comandos físicos, STOP, pérdida/foco/cierre, responsividad en 360/390/768/1024 px y FPS. Registrar cada resultado como aprobado solo con evidencia o confirmación; mantener CV-07.1 bloqueada.
+Revisar el diff final y crear el commit local. Después, iniciar la validación guiada del usuario para los códigos 1, 2, 3, 4, 5, 6, 8, 9, 10, 12 y 13, registrando tres intentos por gesto sin marcar ninguno como aprobado antes de su confirmación.
 
 ## Integridad externa
 

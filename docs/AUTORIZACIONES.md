@@ -1,14 +1,16 @@
 # Autorizaciones y restricciones
 
-## Autorizado en esta continuación
+## Autorizado en CV-06.2.1
 
-- Continuar CV-06.1 exclusivamente dentro de `IoT_Vision_Lab`.
+- Implementar el rediseño de reconocimiento de gestos exclusivamente dentro de `IoT_Vision_Lab`, conservando las modificaciones CV-06.2 existentes.
 - Instalar dependencias fijadas con `npm ci` únicamente si fueran necesarias.
-- Iniciar el servidor local en `localhost:5500`.
-- Realizar pruebas de cámara y responsividad con participación del usuario.
+- Iniciar el servidor local ya autorizado y realizar pruebas guiadas exclusivamente en simulación local.
+- Realizar pruebas sintéticas de los códigos 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12 y 13; mantener 7 deshabilitado y 11 solo local.
+- Añadir regresiones para cada defecto reproducible sin alterar los contratos REST/WSS ni las protecciones de CV-06.1.
 - Corregir defectos dentro de este repositorio y añadir regresiones.
 - Reconciliar documentación, actualizar evidencias, regenerar el PDF y crear un commit local cuando las pruebas estén verificadas.
 - Mantener la sesión de autenticación únicamente simulada en pruebas; no introducir credenciales, JWT ni sesiones autenticadas reales.
+- Actualizar `AGENTS.md`, `docs/ESTADO_ACTUAL.md`, este archivo, pruebas, informe y evidencias antes de esperar intervención del usuario.
 
 ## No autorizado
 

@@ -52,6 +52,23 @@ function pointIndex(points, { dx, dy }, length = 0.10) {
   points[8] = { x: mcp.x + dx * length * 3, y: mcp.y + dy * length * 3, z: 0 };
 }
 
+function extendThumb(points, { dx = 0, dy = -1 } = {}) {
+  const mcp = points[1];
+  const magnitude = Math.hypot(dx, dy) || 1;
+  const ux = dx / magnitude;
+  const uy = dy / magnitude;
+  points[2] = { x: mcp.x + ux * 0.10, y: mcp.y + uy * 0.10, z: 0 };
+  points[3] = { x: mcp.x + ux * 0.20, y: mcp.y + uy * 0.20, z: 0 };
+  points[4] = { x: mcp.x + ux * 0.30, y: mcp.y + uy * 0.30, z: 0 };
+}
+
+function setPalmOrientation(world, orientation) {
+  const z = orientation === 'up' ? -0.5 : orientation === 'down' ? 0.5 : 0;
+  world[5] = { ...world[5], z };
+  world[17] = { ...world[17], z };
+  return world;
+}
+
 function scaleAround(points, center, factor) {
   return points.map((p) => ({
     x: center.x + (p.x - center.x) * factor,
@@ -72,8 +89,9 @@ function rotateAround(points, center, degrees) {
 }
 
 /**
- * pattern: open | fist | pinch | thumbUp | indexOnly | indexUp | indexLeft |
- *          indexRight | indexDown | palmForward | palmBack | palmLeft | palmRight | neutral
+ * pattern: open | fist | thumbUp | thumbLeftUp | thumbRightDown |
+ *          thumbLeftDown | thumbRightUp | indexUp | spider | openUp | openDown
+ *          | además de aliases históricos para pruebas de regresión.
  */
 export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 } = {}) {
   const points = baseLandmarks();
@@ -91,9 +109,17 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
   }
   if (pattern === 'thumbUp') {
     curlAll(points);
-    points[2] = { x: 0.26, y: 0.68, z: 0 };
-    points[3] = { x: 0.20, y: 0.63, z: 0 };
-    points[4] = { x: 0.14, y: 0.58, z: 0 };
+    extendThumb(points, { dx: 0, dy: -1 });
+  }
+  if (pattern === 'thumbLeftUp' || pattern === 'thumbLeftDown') {
+    curlAll(points);
+    extendThumb(points, { dx: 1, dy: pattern === 'thumbLeftUp' ? -0.2 : 0.2 });
+    world = setPalmOrientation(copy(points), pattern === 'thumbLeftUp' ? 'up' : 'down');
+  }
+  if (pattern === 'thumbRightUp' || pattern === 'thumbRightDown') {
+    curlAll(points);
+    extendThumb(points, { dx: -1, dy: pattern === 'thumbRightUp' ? -0.2 : 0.2 });
+    world = setPalmOrientation(copy(points), pattern === 'thumbRightUp' ? 'up' : 'down');
   }
   if (pattern.startsWith('index')) {
     curlAll(points);
@@ -103,8 +129,19 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
           : { dx: 0, dy: -1 };
     pointIndex(points, direction);
   }
+  if (pattern === 'spider') {
+    curlAll(points);
+    extendThumb(points, { dx: 0, dy: -1 });
+    pointIndex(points, { dx: 0, dy: -1 });
+    points[18] = { x: points[17].x, y: points[17].y - 0.10, z: 0 };
+    points[19] = { x: points[17].x, y: points[17].y - 0.20, z: 0 };
+    points[20] = { x: points[17].x, y: points[17].y - 0.30, z: 0 };
+  }
+  if (pattern === 'openUp' || pattern === 'openDown') {
+    world = setPalmOrientation(copy(points), pattern === 'openUp' ? 'up' : 'down');
+  }
   if (pattern === 'palmForward' || pattern === 'palmBack') {
-    const factor = pattern === 'palmForward' ? 0.65 : 1.35;
+    const factor = pattern === 'palmForward' ? 1.35 : 0.65;
     const scaled = scaleAround(points, { x: 0.5, y: 0.92 }, factor);
     world = copy(scaled);
     world[0].z = 0;

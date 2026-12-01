@@ -13,7 +13,7 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - `assets/js/authorization.js` concentra estados de autorización; el rol de `/auth/me` nunca es una concesión suficiente por sí mismo.
 - La renovación JWT es automática, en memoria y serializada; cualquier pérdida de autenticación desarma y bloquea el modo remoto.
 - Las rutas del modelo/WASM deben permanecer relativas y `.nojekyll` debe conservarse para compatibilidad con GitHub Pages bajo subdirectorio.
-- El catálogo de comandos se resuelve dinámicamente. Los códigos 7 y 11 están excluidos del laboratorio.
+- El catálogo de comandos se resuelve dinámicamente. El código 7 está reservado/deshabilitado; el 11 solo existe en el catálogo de simulación local y nunca puede viajar por REST/WSS.
 
 ## Reglas funcionales
 
@@ -22,6 +22,8 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Un solo movimiento activo, estabilidad temporal, zona muerta e histéresis.
 - No emitir solicitudes por fotograma ni reproducir comandos tras reconexión.
 - No almacenar ni transmitir video, imágenes ni landmarks.
+- La tabla canónica de gestos es `docs/tabla-gestos.md`; la lateralidad anatómica no se invierte por el espejo.
+- Un puño completo exige los cinco dedos flexionados; cualquier puño, ausencia válida o conflicto debe priorizar DETENER.
 
 ## Restricciones operativas
 
@@ -38,3 +40,4 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Mantener las pruebas físicas separadas de las pruebas sintéticas y no marcarlas aprobadas sin evidencia o confirmación del usuario.
 - Actualizar `docs/ESTADO_ACTUAL.md` después de cada bloque significativo y antes de esperar intervención.
 - Conservar la evidencia histórica y registrar resultados nuevos cronológicamente.
+- Las pruebas sintéticas no sustituyen las pruebas físicas guiadas; cada gesto físico requiere confirmación explícita del usuario.

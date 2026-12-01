@@ -3,7 +3,7 @@
 ## Estado de las mediciones
 
 - **Mediciones reales de cámara/inferencia:** pendientes; la confirmación local de video/manos no constituye una medición FPS.
-- **Pruebas unitarias:** evidencia histórica CV-01 a CV-05 con 56/56; regresión CV-06.1 actualizada a 66/66, duración aproximada ~0.29 s.
+- **Pruebas unitarias:** evidencia histórica CV-01 a CV-05 y CV-06.1 conservada; CV-06.2.1 registra la última ejecución real en `docs/evidencias/resultados-pruebas.md`.
 - **Cualquier cifra de FPS que no aparezca aquí es una estimación, no un resultado.**
 
 ## Estrategia implementada

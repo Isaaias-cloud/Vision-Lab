@@ -14,6 +14,7 @@ import {
   indexDirectionDegrees,
   normalizeAngleDegrees,
   isFiniteNumber,
+  palmNormal,
 } from './geometry.js';
 
 export const NUMERIC_PARAMS = Object.freeze(Object.keys(GESTURE_DEFAULTS));
@@ -67,12 +68,13 @@ export function setParam(calibration, key, value) {
 }
 
 /** Captura la referencia neutral de una mano concreta. */
-export function captureNeutral(calibration, handedness, landmarks) {
+export function captureNeutral(calibration, handedness, landmarks, worldLandmarks = null) {
   const orient = palmOrientationDegrees(landmarks);
   const size = palmSize(landmarks);
   const width = palmWidth(landmarks);
   const indexAngle = indexDirectionDegrees(landmarks);
-  if (![orient, size, width, indexAngle].every(isFiniteNumber)) return calibration;
+  const normal = palmNormal(worldLandmarks ?? landmarks);
+  if (![orient, size, width, indexAngle].every(isFiniteNumber) || !normal) return calibration;
   const hand = handedness === 'LEFT' || handedness === 'RIGHT' ? handedness : null;
   if (!hand) return calibration;
   return {
@@ -84,6 +86,7 @@ export function captureNeutral(calibration, handedness, landmarks) {
         indexAngleDeg: indexAngle,
         palmSize: size,
         palmWidth: width,
+        palmNormal: normal,
       },
     },
     calibratedAt: Date.now(),
@@ -96,6 +99,31 @@ export function resetCalibration(calibration) {
 
 export function isCalibrated(calibration, hands = ['LEFT', 'RIGHT']) {
   return hands.every((hand) => Boolean(calibration?.neutral?.[hand]));
+}
+
+/**
+ * Captura ambas referencias como una operación atómica.
+ * Devuelve null si no hay una captura geométricamente válida para las dos manos.
+ */
+export function captureNeutralPair(calibration, hands = []) {
+  const detected = Array.isArray(hands) ? hands : [];
+  if (!['LEFT', 'RIGHT'].every((hand) => detected.some((item) => item?.handedness === hand))) {
+    return null;
+  }
+  let next = resetCalibration(calibration);
+  for (const hand of ['LEFT', 'RIGHT']) {
+    const item = detected.find((candidate) => candidate?.handedness === hand);
+    next = captureNeutral(next, hand, item.landmarks, item.worldLandmarks);
+  }
+  return isCalibrated(next, ['LEFT', 'RIGHT']) ? next : null;
+}
+
+export function calibrationHoldReady(startedAt, now, holdMs) {
+  return isFiniteNumber(startedAt)
+    && isFiniteNumber(now)
+    && isFiniteNumber(holdMs)
+    && holdMs >= 0
+    && now - startedAt >= holdMs;
 }
 
 /** Desplazamiento angular respecto a la referencia, en [-180, 180). */

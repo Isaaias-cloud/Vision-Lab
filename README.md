@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-01 a CV-05 y los ajustes de seguridad CV-06.1 implementados localmente; 66/66 pruebas aprobadas. Cámara local parcialmente validada por confirmación del usuario; autenticación REST/WSS real, GitHub Pages y Vercel permanecen sin probar/publicar. Modo local por defecto.
+> **Estado actual:** CV-06.2.1 en implementación y regresión local; la tabla de gestos rediseñada está cubierta por pruebas sintéticas. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación y calibración automática fueron confirmados por el usuario; la validación física de cada gesto, rendimiento y responsividad permanece pendiente.
 
 ## Objetivo y alcance
 
@@ -49,7 +49,7 @@ IoT_Vision_Lab/
 
 ```bash
 npm ci                # opcional; dependencias fijadas, assets vendorificados
-npm test              # 66 pruebas
+npm test              # regresión completa
 npm run dev           # http://127.0.0.1:4173/
 npm run verify:assets # hashes del modelo y WASM
 npm run check:secrets # patrones de secretos
@@ -68,7 +68,7 @@ Node v24.13.1 y npm 11.8.0 verificados. La cámara requiere HTTPS o localhost.
 ## Uso de cámara y calibración
 
 1. «Iniciar cámara» (permiso explícito; nunca automático).
-2. Mostrar ambas manos y pulsar «Calibrar» con el control desarmado.
+2. La calibración automática comienza con ambas manos neutrales; «Calibrar» también captura una mano visible por vez con el control desarmado.
 3. Ajustar parámetros si hace falta; cualquier cambio desarma y cancela.
 4. «Habilitar envío» solo cuando exista una intención confirmada de controlar.
 5. «DETENER» (o Escape) siempre disponible y prioritario.
@@ -77,7 +77,7 @@ La calibración guarda **solo números**; se puede eliminar. No se guardan imág
 
 ## Gestos
 
-Ver `docs/tabla-gestos.md`. Resumen: izquierda = desplazamiento (1–4), derecha = mecanismos (5,6,8,9,10,12,13), ambos puños/conflicto/pérdida/botón = DETENER (0). Códigos 7 y 11 nunca se producen.
+Ver `docs/tabla-gestos.md`. La tabla CV-06.2.1 asigna 1–4 a patrones específicos de ambas manos, 5–6 y 8–10 a índice/pulgar, 12–13 a la palma derecha y 11 a Spider-Man con ambas manos únicamente en simulación local. El código 7 permanece reservado. Puño, ausencia, conflicto, pérdida y botón producen DETENER (0).
 
 ## Seguridad, REST y WSS
 

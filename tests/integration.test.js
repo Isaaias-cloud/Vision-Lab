@@ -28,14 +28,15 @@ async function flush() {
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
 }
 
-test('catálogo simulado explícitamente marcado y sin códigos 7/11', () => {
+test('catálogo local incluye 11 y el catálogo no simulado lo excluye', () => {
   const raw = simulatedCatalog();
   assert.equal(raw.simulated, true);
   const catalog = createCatalog(raw, { simulated: true });
   assert.equal(catalog.resolveByCode(7), null);
-  assert.equal(catalog.resolveByCode(11), null);
+  assert.equal(catalog.resolveByCode(11).nombre, 'APAGAR');
   assert.equal(catalog.resolveByCode(0).nombre, 'DETENER');
   assert.equal(catalog.simulated, true);
+  assert.equal(createCatalog(raw).resolveByCode(11), null);
 });
 
 test('flujo local completo: calibrar → gesto → comando simulado', async () => {
@@ -56,7 +57,7 @@ test('flujo local completo: calibrar → gesto → comando simulado', async () =
   controller.setCatalog(catalog, true);
   controller.arm();
 
-  const hands = bothHands('palmForward', 'fist');
+  const hands = [makeHand({ handedness: 'RIGHT', pattern: 'open' })];
   const interpretation = classifyFrame({ hands, calibration });
   assert.equal(interpretation.code, 1);
   controller.onInterpretation(interpretation, 1000);
@@ -96,7 +97,7 @@ test('conflicto entre manos produce STOP antes de cualquier solicitud', async ()
   });
   controller.setCatalog(controller.catalog, true);
   controller.arm();
-  const interpretation = classifyFrame({ hands: bothHands('palmForward', 'open'), calibration });
+  const interpretation = classifyFrame({ hands: bothHands('open', 'open'), calibration });
   assert.equal(interpretation.code, 0);
   controller.onInterpretation(interpretation, 1000);
   await flush();

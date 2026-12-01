@@ -213,7 +213,9 @@ export class CommandController {
 
   resolveCommand(code) {
     if (!this.catalog?.resolveByCode) throw new Error('Catálogo no disponible');
-    const command = assertUsableCommand(this.catalog.resolveByCode(code), this.vehicleId);
+    const command = assertUsableCommand(this.catalog.resolveByCode(code), this.vehicleId, {
+      simulated: this.mode === MODES.LOCAL_SIMULATION,
+    });
     if (command.codigo === 0) throw new Error('DETENER se resuelve por separado');
     return command;
   }

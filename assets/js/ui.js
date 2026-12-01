@@ -168,14 +168,19 @@ export class LabUI {
     body.textContent = '';
     if (!catalog) return;
     const rows = [
-      ['Izquierda', 'Palma adelante / atrás / izq. / der.', 'AVANZAR · RETROCEDER · GIRAR_*', '1–4'],
-      ['Izquierda', 'Neutral', 'Sin movimiento candidato', '—'],
-      ['Derecha', 'Pinza', 'ACTIVAR_RUIDO', catalog.resolveByCode(5)?.codigo ?? 5],
-      ['Derecha', 'Pulgar levantado', 'VELOCIDAD', catalog.resolveByCode(6)?.codigo ?? 6],
-      ['Derecha', 'Cinco dedos', 'LUZ', catalog.resolveByCode(8)?.codigo ?? 8],
-      ['Derecha', 'Índice direccional', 'PALA / MIRAR', '9, 10, 12, 13'],
-      ['Ambas', 'Puños cerrados', 'DETENER prioritario', 0],
-      ['Sistema', 'Pérdida / conflicto / botón', 'DETENER', 0],
+      ['Derecha', 'Cinco dedos, palma hacia cámara', 'AVANZAR', 1],
+      ['Izquierda', 'Pulgar user-left, palma arriba', 'GIRAR_IZQUIERDA', 2],
+      ['Izquierda', 'Cinco dedos, palma hacia cámara', 'RETROCEDER', 3],
+      ['Izquierda', 'Pulgar user-right, palma abajo', 'GIRAR_DERECHA', 4],
+      ['Derecha', 'Índice arriba', 'ACTIVAR_RUIDO', 5],
+      ['Izquierda', 'Índice arriba', 'VELOCIDAD', 6],
+      ['Izquierda', 'Pulgar arriba', 'LUZ', 8],
+      ['Derecha', 'Pulgar user-left, palma abajo', 'GIRAR_PALA_IZQUIERDA', 9],
+      ['Derecha', 'Pulgar user-right, palma arriba', 'GIRAR_PALA_DERECHA', 10],
+      ['Ambas', 'Señal Spider-Man en ambas manos', 'APAGAR (solo local)', 11],
+      ['Derecha', 'Palma abierta hacia techo / suelo', 'MIRAR_ARRIBA / MIRAR_ABAJO', '12 / 13'],
+      ['Sistema', 'Puño, ausencia, pérdida, conflicto o botón', 'DETENER', 0],
+      ['Sistema', 'DEMO', 'Deshabilitado', 7],
     ];
     for (const [hand, gesture, command, code] of rows) {
       const tr = document.createElement('tr');

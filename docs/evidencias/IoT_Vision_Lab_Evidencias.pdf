@@ -3,7 +3,7 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
@@ -12,7 +12,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 3500 >>
+<< /Length 3755 >>
 stream
 BT
 /F1 10 Tf
@@ -31,100 +31,66 @@ BT
 (Nucleo puro: geometry.js, calibration.js, gesture-engine.js, command-controller.js.) Tj T*
 (Adaptadores: simulation-adapter.js, api-client.js, ws-client.js.) Tj T*
 (Interfaz: index.html, ui.js, canvas-renderer.js, camera.js, hand-tracker.js.) Tj T*
-(MediaPipe Tasks Vision 0.10.21 vendorificado; modelo hand_landmarker.task float16 v1; WASM) Tj T*
-(local con hashes verificados.) Tj T*
+(MediaPipe Tasks Vision 0.10.21 vendorificado; modelo y WASM locales con hashes verificados.) Tj T*
 (Tres modos: A simulacion local \(por defecto\), B diagnostico remoto de solo lectura, C) Tj T*
 (pruebas remotas sin hardware \(bloqueado\).) Tj T*
 () Tj T*
-(3. INTERFAZ) Tj T*
-(Encabezado con estado de modo, autenticacion, vehiculo y maquina de estados.) Tj T*
-(Panel de camara con video y canvas superpuesto, 21 landmarks por mano, conexiones, etiquetas) Tj T*
-(izquierda/derecha y vector 0-9.) Tj T*
-(Paneles de interpretacion, conectividad API/RDS/WSS/dispositivo, parametros, tabla de gestos) Tj T*
-(y consola acotada a 200 eventos.) Tj T*
-(Boton DETENER visible, accesible por teclado \(Escape\) y prioritario.) Tj T*
-(Estados con simbolo y texto, no solo color.) Tj T*
+(3. REDISENO CV-06.2.1) Tj T*
+(Tabla canonica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5) Tj T*
+(ACTIVAR_RUIDO; 6 VELOCIDAD; 8 LUZ; 9 GIRAR_PALA_IZQUIERDA; 10 GIRAR_PALA_DERECHA; 12) Tj T*
+(MIRAR_ARRIBA; 13 MIRAR_ABAJO.) Tj T*
+(El codigo 7 permanece reservado. El codigo 11 APAGAR requiere Spider-Man en ambas manos y) Tj T*
+(solo existe en simulacion local; nunca se transmite por REST/WSS.) Tj T*
+(La lateralidad anatomica no se invierte por el espejo. La orientacion usa normal 3D y) Tj T*
+(referencia neutral. Un puno exige cinco dedos flexionados. Una mano valida basta para un) Tj T*
+(comando individual; puno, ausencia o conflicto priorizan DETENER.) Tj T*
 () Tj T*
-(4. TABLA DE GESTOS) Tj T*
-(Izquierda: palma adelante=AVANZAR\(1\), izquierda=GIRAR_IZQUIERDA\(2\), atras=RETROCEDER\(3\),) Tj T*
-(derecha=GIRAR_DERECHA\(4\), neutral=sin candidato.) Tj T*
-(Derecha: pinza=ACTIVAR_RUIDO\(5\), pulgar=VELOCIDAD\(6\), cinco dedos=LUZ\(8\), indice) Tj T*
-(izq/der/arriba/abajo=9/10/12/13, puno=neutral.) Tj T*
-(Prioridad: ambos punos, conflicto, ambiguedad, perdida de seguimiento y boton => DETENER\(0\).) Tj T*
-(Codigos 7 y 11 nunca se producen.) Tj T*
+(4. INTERFAZ Y CALIBRACION) Tj T*
+(Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Canvas/video) Tj T*
+(confirmados por el usuario en local.) Tj T*
+(La calibracion automatica con ambas manos fue confirmada por el usuario. La accion manual) Tj T*
+(permite capturar una mano visible y completar la otra despues. No se almacenan imagenes,) Tj T*
+(video ni landmarks.) Tj T*
 () Tj T*
-(5. PRUEBAS EJECUTADAS) Tj T*
-(npm test: 66 pruebas, 66 aprobadas, 0 fallidas.) Tj T*
-(npm run verify:assets: 5 hashes correctos \(modelo y WASM\).) Tj T*
-(npm run check:secrets: sin patrones de secretos.) Tj T*
-(node --check: scripts, modulos y pruebas sin errores de sintaxis.) Tj T*
-(Navegador local: el usuario confirmo video, una y dos manos, 42 landmarks, lateralidad) Tj T*
-(anatomica, vista espejo y alineacion Canvas/video.) Tj T*
-(Calibracion, gestos fisicos, responsividad, cierre/foco y FPS: pendientes; no se marcan como) Tj T*
-(aprobados.) Tj T*
+(5. PRUEBAS AUTOMATIZADAS) Tj T*
+(npm test: 67 pruebas, 67 aprobadas, 0 fallidas.) Tj T*
+(La regresion incluye tres intentos sinteticos por gesto habilitado, negativos de 7/11,) Tj T*
+(punos, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos local/remoto,) Tj T*
+(controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.) Tj T*
+(node --check: OK para los modulos y pruebas modificados.) Tj T*
+(Las pruebas sinteticas no prueban precision fisica, iluminacion, distancia, accesibilidad en) Tj T*
+(dispositivo real ni FPS sostenido.) Tj T*
 () Tj T*
-(6. RESULTADOS REST/WSS \(SIN HARDWARE\)) Tj T*
-(Contratos verificados por codigo fuente: POST /vehiculos/{id}/comando con {id_comando,) Tj T*
-(conectado, origen}, renovacion con origen RENOVACION_MANUAL e id_ejecucion emitido por el) Tj T*
-(servidor, DETENER sin token.) Tj T*
-(WSS /ws/vehiculo/{id}?token=<JWT>; eventos estado_actual, nuevo_movimiento,) Tj T*
-(device_connected/disconnected/ready, estado_ack, telemetria_dispositivo, auto_stop,) Tj T*
-(demo_stop, error.) Tj T*
-(entregado indica suscriptor de hardware, no ACK ni movimiento fisico.) Tj T*
-(NO se ejecutaron login real, escrituras REST ni sesiones WSS autenticadas en produccion: no) Tj T*
-(hubo autorizacion y la integridad externa actual permanece desconocida.) Tj T*
+(6. REST/WSS Y AUTORIZACION) Tj T*
+(Los contratos se revisaron mediante codigo fuente y adaptadores simulados. Las consultas) Tj T*
+(publicas de documentacion/OpenAPI no son validacion autenticada de REST/WSS.) Tj T*
+(No se realizaron login real, sesiones WSS autenticadas, comandos remotos ni conexion de) Tj T*
+(produccion. La autorizacion efectiva ADMIN/USUARIO y la integridad actual de CONTROL/FastAPI) Tj T*
+(permanecen desconocidas; se conserva la evidencia historica.) Tj T*
 () Tj T*
-(7. EVIDENCIAS SANITIZADAS) Tj T*
-(Cliente: HTTP 201 {message, id_vehiculo, id_comando, conectado, origen, entregado,) Tj T*
-ET
-endstream
-endobj
-6 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
-endobj
-7 0 obj
-<< /Length 1449 >>
-stream
-BT
-/F1 10 Tf
-11 TL
-40 805 Td
-(id_ejecucion}. Sin credenciales ni tokens reales en evidencias.) Tj T*
-(URLs verificables: http://127.0.0.1:4173/ \(local\), https://api-iot-26.duckdns.org/docs y) Tj T*
-(/openapi.json \(no verificados en vivo\).) Tj T*
-(Commit historico de implementacion: 2b9ac2dfd3e2b0f0fe075922640ed5905c42f2f4 \(fases CV-01 a) Tj T*
-(CV-05\). El cierre local de CV-06.1 se registrara en un commit posterior, sin push.) Tj T*
+(7. LIMITACIONES Y PENDIENTES) Tj T*
+(Validacion fisica de los gestos CV-06.2.1, perdida de seguimiento, foco, cierre,) Tj T*
+(responsividad, accesibilidad y FPS: pendientes de guia y confirmacion del usuario.) Tj T*
+(Hardware, COM, movimiento fisico, produccion, GitHub Pages y Vercel: no realizados y) Tj T*
+(bloqueados por autorizacion.) Tj T*
 () Tj T*
-(8. LIMITACIONES Y PENDIENTES) Tj T*
-(- Calibracion, gestos reales, responsividad, perdida de seguimiento, foco, cierre y FPS:) Tj T*
-(pendientes de prueba guiada con el usuario.) Tj T*
-(- API/RDS en vivo: bloqueado por falta de conectividad; no se inventaron respuestas.) Tj T*
-(- CORS para dominio Vercel: no autorizado; requiere cambio explicito en CORS_ORIGINS.) Tj T*
-(- Concurrencia multi-worker del backend: pendiente externo.) Tj T*
-(- GitHub Pages y Vercel: no publicados; requieren autorizacion CV-07.1.) Tj T*
-(- Movimiento fisico: fuera de alcance y no confirmable por WSS.) Tj T*
-() Tj T*
-(9. CONCLUSIONES) Tj T*
-(El laboratorio queda funcional en simulacion local, con motor reutilizable, estados de) Tj T*
-(autorizacion visibles y renovacion JWT simulada de forma serializada. No se afirma) Tj T*
-(integracion autenticada remota ni ejecucion fisica. La integridad actual de CONTROL y) Tj T*
-(backend es desconocida; se conserva la evidencia historica disponible.) Tj T*
+(8. CONCLUSION) Tj T*
+(El laboratorio queda preparado para la validacion guiada CV-06.2.1 en simulacion local. No) Tj T*
+(se declara validada integracion autenticada remota ni ejecucion fisica.) Tj T*
 () Tj T*
 ET
 endstream
 endobj
 xref
-0 8
+0 6
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000121 00000 n 
-0000000218 00000 n 
-0000000344 00000 n 
-0000003895 00000 n 
-0000004021 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
 trailer
-<< /Size 8 /Root 1 0 R >>
+<< /Size 6 /Root 1 0 R >>
 startxref
-5521
+4144
 %%EOF

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createCalibration, validateThresholds, setParam, captureNeutral, resetCalibration,
+  createCalibration, validateThresholds, setParam, captureNeutral, captureNeutralPair, calibrationHoldReady, resetCalibration,
   isCalibrated, angleOffset, tiltDirection, pinchState, serializeCalibration, deserializeCalibration,
 } from '../assets/js/calibration.js';
 import { makeHand } from './fixtures/hands.mjs';
@@ -44,6 +44,27 @@ test('captura neutral, offset angular y calibración incompleta', () => {
   assert.equal(isCalibrated(cal), true);
   assert.ok(Math.abs(angleOffset(cal, 'LEFT', makeHand().landmarks)) < 1e-6);
   assert.equal(angleOffset(cal, 'LEFT', null), null);
+});
+
+test('captura neutral de ambas manos es atómica y no deja calibración parcial', () => {
+  const initial = createCalibration();
+  const captured = captureNeutralPair(initial, [
+    makeHand({ handedness: 'LEFT' }),
+    makeHand({ handedness: 'RIGHT' }),
+  ]);
+  assert.equal(isCalibrated(captured), true);
+  assert.equal(captureNeutralPair(initial, [makeHand({ handedness: 'LEFT' })]), null);
+  assert.equal(captureNeutralPair(initial, [
+    makeHand({ handedness: 'LEFT' }),
+    { handedness: 'RIGHT', landmarks: [] },
+  ]), null);
+  assert.equal(isCalibrated(initial), false);
+});
+
+test('la calibración automática espera la estabilidad configurada', () => {
+  assert.equal(calibrationHoldReady(1000, 1249, 250), false);
+  assert.equal(calibrationHoldReady(1000, 1250, 250), true);
+  assert.equal(calibrationHoldReady(null, 1250, 250), false);
 });
 
 test('setParam y persistencia solo numérica', () => {

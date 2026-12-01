@@ -93,8 +93,8 @@ stateDiagram-v2
 | `camera.js` | getUserMedia (solo video), tracks, cierre, errores |
 | `hand-tracker.js` | MediaPipe VIDEO, 2 manos, timestamps monotónicos, `close()` |
 | `canvas-renderer.js` | 21 landmarks, conexiones, etiquetas, vector 0→9, espejo |
-| `geometry.js` | Matemática pura, validación, depth heurístico |
-| `calibration.js` | Neutral, escala, umbrales, zona muerta/histéresis |
+| `geometry.js` | Matemática pura, validación, dedos, normal 3D de palma |
+| `calibration.js` | Neutral, referencia de orientación, umbrales, zona muerta/histéresis |
 | `gesture-engine.js` | Clasificación determinista y arbitraje |
 | `command-controller.js` | Estados, seguridad, arbitraje, renovación, generaciones |
 | `command-catalog.js` | Catálogo dinámico y validación de códigos |
@@ -111,7 +111,7 @@ stateDiagram-v2
 
 1. **MediaPipe vendorificado:** bundle `0.10.21`, WASM y modelo locales; evita dependencias de CDN en tiempo de ejecución y es compatible con CSP (`wasm-unsafe-eval`). Versiones e hashes verificados por `scripts/verify-assets.mjs`.
 2. **Sin Worker inicialmente:** límite configurable de 20 FPS; se mide FPS real antes de decidir. No se envía una solicitud por fotograma.
-3. **Profundidad:** señal heurística que combina `worldLandmarks.z` y escala aparente; cámara monocular **no** da profundidad absoluta. Si ambos ejes son ambiguos, se exige DETENER.
+3. **Orientación:** la tabla CV-06.2.1 usa la normal 3D de la palma y una referencia neutral calibrada para distinguir cámara, techo y suelo. La utilidad histórica de profundidad se conserva para regresión, pero ya no decide la tabla de gestos.
 4. **Handedness:** no se invierte etiquetas; la confianza de handedness no es confianza del gesto.
 5. **Canvas alineado:** se dimensiona con `video.videoWidth/videoHeight`; la vista espejo se aplica solo al dibujo, no a la interpretación anatómica.
 6. **Token en WSS:** se usa el contrato existente (`?token=`), con opción de subprotocolo; la URL autenticada nunca se registra.

@@ -1,41 +1,39 @@
-# Evidencia — resultados de pruebas
+# Evidencia — resultados CV-06.2.1
 
-**Comando ejecutado:** `npm test` (`node --test tests/*.test.js`)
 **Fecha:** 2026-12-01
-**Salida completa:** `docs/evidencias/salida-pruebas.txt`
+**Comando:** `npm test` (`node --test tests/*.test.js`)
 
-## Resumen observado
+## Regresión observada
 
 ```text
-ℹ tests 66
+ℹ tests 67
 ℹ suites 0
-ℹ pass 66
+ℹ pass 67
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms ~290
 ```
 
-## Verificaciones adicionales ejecutadas
+La duración observada fue aproximadamente 1.05 s. Se conservan `salida-pruebas.txt` y `salida-pruebas-cv061.txt` como evidencia histórica; no se sobrescriben.
+
+## Cobertura añadida
+
+- Tabla CV-06.2.1: códigos 1, 2, 3, 4, 5, 6, 8, 9, 10, 12 y 13.
+- Tres intentos sintéticos por cada gesto habilitado.
+- Código 0 por ausencia, puño completo, gesto incompleto, conflicto y pérdida/seguridad.
+- Código 11 únicamente con Spider-Man en ambas manos; Spider-Man aislado no activa APAGAR.
+- Código 7 nunca se produce; catálogo local incluye 11 y catálogo no simulado lo excluye.
+- Lateralidad anatómica, clasificación individual, desconocidos y landmarks inválidos.
+- Normales de palma 3D, orientación calibrada, puño de cinco dedos y catálogo local/remoto.
+- Regresión completa de autenticación/autorización simuladas, REST/WSS, controlador, renovación y respuestas tardías.
+
+## Verificaciones adicionales
 
 ```text
-$ npm run verify:assets
-OK assets/models/hand_landmarker.task sha256:fbc2a30080c3c557
-OK assets/wasm/vision_wasm_internal.js sha256:4a97e2520ba506c6
-OK assets/wasm/vision_wasm_internal.wasm sha256:f00ec4731faa23b3
-OK assets/wasm/vision_wasm_nosimd_internal.js sha256:927def7b465c51b8
-OK assets/wasm/vision_wasm_nosimd_internal.wasm sha256:3821ea9b1f7fb8c5
-
-$ npm run check:secrets
-OK: no se detectaron patrones de secretos.
+npm run verify:assets  -> OK, 5/5 hashes correctos
+npm run check:secrets  -> OK, sin patrones de secretos
+node --check            -> OK para módulos y pruebas modificados
+git diff --check        -> sin errores; solo advertencias de conversión CRLF de Git
 ```
 
-No se ejecutaron pruebas REST/WSS en vivo ni pruebas de cámara física; ver `docs/pruebas.md`.
-
-## Cobertura CV-06.1
-
-- `auth-session.test.js`: perfil/login simulado, renovación automática antes de expirar, serialización de refresh, respuestas tardías y expiración.
-- `authorization.test.js`: ADMIN con inventario, ADMIN sin soporte, ADMIN con soporte, USUARIO asignado, sin asignación y asignación terminada; estados 401/403/409 y requisitos del modo remoto.
-- `ws-client.test.js`: cierres WSS 4401, 4403 y 4409 sin reintentos indebidos.
-- Rutas relativas del modelo/WASM y `.nojekyll`: inspección estática; no se publicó GitHub Pages.
+No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. Las pruebas físicas de gestos, responsividad y FPS no se deducen de esta regresión.

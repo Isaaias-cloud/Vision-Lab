@@ -1,53 +1,44 @@
-# Tabla de gestos y justificación
+# Tabla de gestos CV-06.2.1
 
-## Mano izquierda anatómica — desplazamiento
+La clasificación usa la lateralidad anatómica entregada por MediaPipe. La vista espejo solo modifica el dibujo y la lectura de izquierda/derecha del usuario; no invierte `LEFT`/`RIGHT` ni el código. Una mano válida basta para un comando individual.
 
-| Gesto | Código | Comando | Señal utilizada |
-|---|---:|---|---|
-| Palma inclinada hacia adelante | 1 | AVANZAR | `world.z` negativo + palma aparente menor |
-| Palma inclinada hacia la izquierda | 2 | GIRAR_IZQUIERDA | Ángulo 0→9 respecto al neutral, giro antihorario |
-| Palma inclinada hacia atrás | 3 | RETROCEDER | `world.z` positivo + palma aparente mayor |
-| Palma inclinada hacia la derecha | 4 | GIRAR_DERECHA | Ángulo 0→9 respecto al neutral, giro horario |
-| Posición neutral | — | Sin candidato | Dentro de zona muerta + histéresis |
+| Código | Mano | Gesto | Comando | Estado |
+|---:|---|---|---|---|
+| 0 | Cualquiera | Puño completo, ausencia de gesto, pérdida o conflicto | DETENER | Seguridad; inmediato |
+| 1 | Derecha | Cinco dedos extendidos, palma hacia la cámara | AVANZAR | Individual |
+| 2 | Izquierda | Cuatro dedos cerrados, pulgar user-left, palma arriba | GIRAR_IZQUIERDA | Individual |
+| 3 | Izquierda | Cinco dedos extendidos, palma hacia la cámara | RETROCEDER | Individual |
+| 4 | Izquierda | Cuatro dedos cerrados, pulgar user-right, palma abajo | GIRAR_DERECHA | Individual |
+| 5 | Derecha | Índice arriba; demás dedos cerrados | ACTIVAR_RUIDO | Individual |
+| 6 | Izquierda | Índice arriba; demás dedos cerrados | VELOCIDAD | Individual |
+| 7 | - | DEMO | - | Reservado y deshabilitado |
+| 8 | Izquierda | Pulgar arriba; demás dedos cerrados | LUZ | Individual |
+| 9 | Derecha | Cuatro dedos cerrados, pulgar user-left, palma abajo | GIRAR_PALA_IZQUIERDA | Individual |
+| 10 | Derecha | Cuatro dedos cerrados, pulgar user-right, palma arriba | GIRAR_PALA_DERECHA | Individual |
+| 11 | Ambas | Señal Spider-Man en ambas manos: pulgar, índice y meñique extendidos; medio y anular cerrados; palmas hacia la cámara | APAGAR | Solo simulación local; nunca remoto |
+| 12 | Derecha | Cinco dedos extendidos, palma hacia el techo | MIRAR_ARRIBA | Individual |
+| 13 | Derecha | Cinco dedos extendidos, palma hacia el suelo | MIRAR_ABAJO | Individual |
 
-## Mano derecha anatómica — mecanismos (mutuamente excluyentes)
+## Arbitraje y seguridad
 
-| Gesto | Código | Comando | Condición |
-|---|---:|---|---|
-| Pinza pulgar–índice | 5 | ACTIVAR_RUIDO | `dist(4,8)/palma < 0.25`, índice no extendido, no puño |
-| Pulgar levantado | 6 | VELOCIDAD | Pulgar extendido, otros cuatro flexionados |
-| Cinco dedos extendidos | 8 | LUZ | Los cinco dedos superan el umbral de rectitud |
-| Índice a la izquierda | 9 | GIRAR_PALA_IZQUIERDA | Solo índice extendido, dirección ≈ −45°…−145° |
-| Índice a la derecha | 10 | GIRAR_PALA_DERECHA | Solo índice extendido, dirección ≈ +45°…+145° |
-| Índice arriba | 12 | MIRAR_ARRIBA | Solo índice extendido, |Δ| ≤ 35° |
-| Índice abajo | 13 | MIRAR_ABAJO | Solo índice extendido, |Δ| ≥ 145° |
-| Puño / mano neutra | — | Sin candidato | Cuatro dedos flexionados (pulgar no decisivo) |
+La prioridad de interpretación es: botón o seguridad, puño completo, ambigüedad/lateralidad desconocida, Spider-Man en ambas manos (11 local), conflicto entre comandos y comando individual. Un Spider-Man aislado no activa 11. Un comando válido junto a un puño completo produce 0. Dos palmas abiertas hacia la cámara, dos comandos incompatibles o ausencia de gesto válido producen 0.
 
-## Prioridad y arbitraje
+La estabilidad de una intención individual se mantiene en 250 ms; una pérdida de seguimiento persistente se evalúa con 200 ms. El controlador no reproduce comandos ni reanuda automáticamente una ejecución tras una interrupción.
 
-| Situación | Resultado |
-|---|---|
-| Ambos puños cerrados | DETENER inmediato (code 0), sin esperar 250 ms |
-| Botón DETENER / Escape | DETENER inmediato, incluso sin seguimiento ni ejecución activa |
-| Dos comandos incompatibles simultáneos | DETENER |
-| Clasificación ambigua persistente | DETENER |
-| Pérdida de seguimiento > 200 ms | Cancelación y DETENER si había ejecución |
-| Cámara cerrada / track finalizado / página oculta | Cancelación y DETENER si había ejecución |
-| HTTP/WSS/sesión/catálogo fallidos | Cancelación y desarme |
-| Dispositivo detectado en modo C | Cancelación inmediata |
+## Geometría
 
-## Cambios respecto a la propuesta inicial y justificación
+- La extensión se calcula mediante rectitud `dist(MCP,punta) / suma de segmentos`, no por distancia absoluta a la muñeca.
+- La orientación de palma usa una normal 3D y la referencia neutral capturada; no depende del espejo.
+- Pulgar e índice se evalúan por dirección en la vista del usuario, invirtiendo X únicamente para presentación espejo.
+- Un puño exige los cinco dedos flexionados; un pulgar extendido no puede clasificarse como puño.
+- La calibración guarda solo parámetros numéricos y referencias geométricas resumidas; no almacena imágenes, video ni listas de landmarks.
 
-1. **Extensión de dedos por rectitud, no por distancia a la muñeca.** La propuesta inicial no fijaba la métrica. Se usa `dist(MCP,punta) / suma de segmentos`, invariante a la dirección; permite que el índice apunte hacia abajo sin dejar de considerarse extendido (prueba `índice direccional hacia abajo sigue considerado extendido`).
-2. **Profundidad combinada y ambigüedad explícita.** Se mantiene adelante/atrás porque la tabla inicial lo exige, pero se combina `world.z` con escala aparente. Si ambos ejes compiten, se clasifica como ambiguo → DETENER. Se documenta que la cámara monocular no estima profundidad absoluta fiable.
-3. **Pinza excluida del puño.** El puño se evalúa primero y la pinza exige dedos no implicados extendidos; evita que un puño se confunda con ACTIVAR_RUIDO (prueba `neutral de una mano no genera STOP`).
-4. **Pulgar levantado antes que puño.** Un puño con pulgar extendido es VELOCIDAD, no neutral; se hace explícito en el orden de clasificación.
-5. **Códigos 7 y 11 nunca se producen.** El motor los filtra; el catálogo los elimina. 11 queda excluido en la primera versión por decisión de alcance, no por restricción del backend.
-6. **Sin STOP repetitivo por mano neutral.** Una mano neutra devuelve `code: null`; el STOP automático solo se envía si hubo trabajo que cancelar. El STOP explícito sí se envía siempre.
+## Calibración
 
-### Umbrales iniciales (experimentales, no garantías)
+La calibración automática se inicia al detectar ambas manos en posición neutral durante `stableMs` (250 ms). La acción «Calibrar» también permite capturar una mano visible y completar la otra después; no obliga a mantener ambas manos permanentemente en pantalla. La captura se realiza desarmada y deja el control en `DESARMADO`.
 
-Ver `GESTURE_DEFAULTS` en `assets/js/config.js`. Zona muerta 15°, histéresis 7°, pinza entrada 0.25 / salida 0.35, estabilidad 250 ms, pérdida 200 ms.
+Los valores iniciales permanecen centralizados en `assets/js/config.js`. No se cambian umbrales por intuición: cualquier ajuste requiere evidencia reproducible y una prueba de regresión.
 
-- **Zona muerta:** ancho de la banda neutral alrededor de la referencia.
-- **Histéresis:** margen adicional para *entrar* en un estado; para *salir* basta cruzar la zona muerta. Aplicado en `calibration.js::tiltDirection` y `pinchState`.
+## Alcance de evidencia
+
+Las pruebas sintéticas automatizadas verifican la tabla, geometría, negativos y arbitraje. No sustituyen la validación física de cámara, distancia, iluminación, lateralidad ni precisión temporal, que deben quedar confirmadas por el usuario en la interfaz local.
