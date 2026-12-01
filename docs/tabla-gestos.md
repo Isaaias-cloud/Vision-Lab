@@ -16,8 +16,8 @@ La clasificación usa la lateralidad anatómica entregada por MediaPipe. La vist
 | 9 | Derecha | Cuatro dedos cerrados, pulgar exterior user-left, palma hacia la cámara | GIRAR_PALA_IZQUIERDA | Individual |
 | 10 | Derecha | Cuatro dedos cerrados, pulgar interior user-right, dorso hacia la cámara | GIRAR_PALA_DERECHA | Individual |
 | 11 | Ambas | Señal Spider-Man en ambas manos: pulgar, índice y meñique extendidos; medio y anular cerrados; palmas hacia la cámara | APAGAR | Solo simulación local; nunca remoto |
-| 12 | Derecha | Cinco dedos extendidos, palma hacia el techo | MIRAR_ARRIBA | Individual |
-| 13 | Derecha | Cinco dedos extendidos, palma hacia el suelo | MIRAR_ABAJO | Individual |
+| 12 | Derecha | Pulgar arriba, cuatro dedos flexionados | MIRAR_ARRIBA | Individual |
+| 13 | Derecha | Pulgar abajo, cuatro dedos flexionados | MIRAR_ABAJO | Individual |
 
 ## Arbitraje y seguridad
 
@@ -66,6 +66,12 @@ La orientación `DORSO` se obtiene por similitud negativa con la referencia fron
 La clasificación convencional 2D permanece sin cambios para todos los gestos. Solo en `DORSO` con pulgar exterior de los códigos 2 y 10, cada uno de índice, medio, anular y meñique puede acreditarse por flexión 2D o por evidencia 3D independiente: ratio de extensión `≤ 0.78` y ambos ángulos articulares `≤ 150°`. No se flexionan dedos automáticamente, no se acepta una mano dorsal abierta y la ambigüedad conserva DETENER.
 
 La dirección exterior dorsal usa coordenadas locales de la mano, con magnitud lateral mínima `0.08` y tolerancia de componente longitudinal de `0.45` (aprox. `65.8°` desde el eje lateral). Los códigos 4, 9 y 8 conservan sus reglas anteriores.
+
+## CV-06.2.6 — pulgar vertical derecho
+
+Los códigos 12 y 13 sustituyen las palmas abiertas hacia techo/suelo por un pulgar derecho arriba/abajo con índice, medio, anular y meñique flexionados. No se exige orientación de la palma ni una muñeca perfectamente recta; se admite inclinación moderada.
+
+La zona vertical exige una razón lateral/vertical máxima de `0.65`. La zona lateral de 9/10 conserva la razón mínima anterior `0.8`, dejando una franja ambigua entre ambas; las direcciones que caen en esa franja producen DETENER. El pulgar izquierdo vertical hacia arriba continúa siendo código 8; un pulgar izquierdo hacia abajo no activa 13. Las palmas abiertas hacia techo/suelo quedan rechazadas.
 
 ## Alcance de evidencia
 

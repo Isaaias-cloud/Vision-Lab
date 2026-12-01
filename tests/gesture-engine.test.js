@@ -99,8 +99,8 @@ const expectedGestures = [
   ['LEFT', 'thumbUp', 8],
   ['RIGHT', 'thumbLeftCamera', 9],
   ['RIGHT', 'thumbRightBack', 10],
-  ['RIGHT', 'openUp', 12],
-  ['RIGHT', 'openDown', 13],
+  ['RIGHT', 'thumbRightUp', 12],
+  ['RIGHT', 'thumbRightDown', 13],
 ];
 
 test('tabla CV-06.2.1: cada gesto individual se reconoce con una mano', () => {
@@ -192,7 +192,7 @@ test('pulgares laterales toleran diagonal natural y rechazan posturas obsoletas'
 
   for (const [handedness, pattern] of [
     ['LEFT', 'thumbLeftUp'], ['LEFT', 'thumbRightDown'],
-    ['RIGHT', 'thumbLeftDown'], ['RIGHT', 'thumbRightUp'],
+    ['RIGHT', 'thumbLeftDown'],
   ]) {
     const result = single(handedness, pattern);
     assert.equal(result.code, GESTURE_CODES.STOP);
@@ -205,6 +205,33 @@ test('pulgar hacia arriba conserva LUZ y orientación ambigua se rechaza', () =>
   const ambiguous = single('LEFT', 'thumbLeftAmbiguous');
   assert.equal(ambiguous.code, GESTURE_CODES.STOP);
   assert.equal(ambiguous.hands.left.orientation, 'LATERAL');
+});
+
+test('pulgar derecho vertical sustituye las palmas techo/suelo y tolera inclinación moderada', () => {
+  assert.equal(single('RIGHT', 'thumbRightUp').code, GESTURE_CODES.MIRAR_ARRIBA);
+  assert.equal(single('RIGHT', 'thumbRightDown').code, GESTURE_CODES.MIRAR_ABAJO);
+  for (const degrees of [-18, 15]) {
+    assert.equal(
+      classifyFrame({
+        hands: [rotateAroundWrist(makeHand({ handedness: 'RIGHT', pattern: 'thumbRightUp' }), degrees)],
+        calibration: calibrated(),
+      }).code,
+      GESTURE_CODES.MIRAR_ARRIBA,
+      `arriba ${degrees}°`,
+    );
+  }
+});
+
+test('las zonas vertical y lateral del pulgar derecho no se solapan', () => {
+  assert.equal(single('RIGHT', 'thumbLeftCamera').code, GESTURE_CODES.GIRAR_PALA_IZQUIERDA);
+  assert.equal(single('RIGHT', 'thumbRightBack').code, GESTURE_CODES.GIRAR_PALA_DERECHA);
+  assert.equal(single('RIGHT', 'thumbRightUp').diagnostic.hands.right.thumbVerticalDirection, 'ARRIBA');
+  assert.equal(single('RIGHT', 'thumbRightDown').diagnostic.hands.right.thumbVerticalDirection, 'ABAJO');
+  assert.equal(single('RIGHT', 'thumbRightGap').code, GESTURE_CODES.STOP);
+  assert.equal(single('RIGHT', 'thumbRightAmbiguous').code, GESTURE_CODES.STOP);
+  assert.equal(single('LEFT', 'thumbRightDown').code, GESTURE_CODES.STOP);
+  assert.equal(single('RIGHT', 'openUp').code, GESTURE_CODES.STOP);
+  assert.equal(single('RIGHT', 'openDown').code, GESTURE_CODES.STOP);
 });
 
 test('el complemento 3D rescata flexión dorsal con proyección 2D ocluida', () => {
@@ -230,11 +257,11 @@ test('mano dorsal completamente abierta no activa 2 ni 10', () => {
   }
 });
 
-test('palma derecha conserva la separación entre cámara, techo y suelo', () => {
+test('palmas derechas techo/suelo obsoletas son rechazadas', () => {
   const cal = calibrated();
   assert.equal(single('RIGHT', 'open').code, GESTURE_CODES.AVANZAR);
-  assert.equal(single('RIGHT', 'openUp').code, GESTURE_CODES.MIRAR_ARRIBA);
-  assert.equal(single('RIGHT', 'openDown').code, GESTURE_CODES.MIRAR_ABAJO);
+  assert.equal(single('RIGHT', 'openUp').code, GESTURE_CODES.STOP);
+  assert.equal(single('RIGHT', 'openDown').code, GESTURE_CODES.STOP);
   assert.equal(single('LEFT', 'open').code, GESTURE_CODES.RETROCEDER);
   assert.equal(classifyFrame({ hands: [makeHand({ handedness: 'RIGHT', pattern: 'fist' })], calibration: cal }).code, GESTURE_CODES.STOP);
 });

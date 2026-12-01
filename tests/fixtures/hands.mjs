@@ -149,7 +149,8 @@ function rotateAround(points, center, degrees) {
 }
 
 /**
- * pattern: open | fist | thumbUp | thumbLeftBack | thumbRightCamera |
+ * pattern: open | fist | thumbUp | thumbRightUp | thumbRightDown |
+ *          thumbLeftBack | thumbRightCamera |
  *          thumbLeftCamera | thumbRightBack | indexUp | spider | openUp | openDown
  *          old thumbLeftUp/thumbRightDown/thumbLeftDown/thumbRightUp remain
  *          available as obsolete negative postures.
@@ -204,8 +205,13 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
   }
   if (pattern === 'thumbRightUp' || pattern === 'thumbRightDown') {
     curlAll(points);
-    extendThumb(points, { dx: -1, dy: pattern === 'thumbRightUp' ? -0.2 : 0.2 });
+    extendThumb(points, { dx: 0, dy: pattern === 'thumbRightUp' ? -1 : 1 });
     world = setPalmOrientation(copy(points), pattern === 'thumbRightUp' ? 'up' : 'down', handedness);
+  }
+  if (pattern === 'thumbRightGap') {
+    curlAll(points);
+    extendThumb(points, { dx: 0.7, dy: -1 });
+    world = setPalmFace(copy(points), handedness, 'front');
   }
   if (pattern.startsWith('index')) {
     curlAll(points);

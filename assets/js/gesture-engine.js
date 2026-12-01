@@ -1,5 +1,5 @@
 /**
- * Motor de gestos CV-06.2.1: interpretación pura y determinista de landmarks.
+ * Motor de gestos CV-06.2.6: interpretación pura y determinista de landmarks.
  * La clasificación usa lateralidad anatómica de MediaPipe; el espejo solo
  * afecta la presentación. No depende de DOM, cámara, red ni autenticación.
  */
@@ -192,6 +192,23 @@ function isVerticalUp(vector) {
   return Boolean(vector && vector.y < -Math.abs(vector.x) * 0.8);
 }
 
+function verticalThumbDetails(vector, params) {
+  if (!vector || !Number.isFinite(vector.x) || !Number.isFinite(vector.y)) {
+    return { direction: 'AMBIGUO', angleDegrees: Number.NaN, lateralRatio: Number.POSITIVE_INFINITY };
+  }
+  const verticalMagnitude = Math.abs(vector.y);
+  const lateralRatio = verticalMagnitude > 1e-9
+    ? Math.abs(vector.x) / verticalMagnitude
+    : Number.POSITIVE_INFINITY;
+  const angleDegrees = vectorAngleDegrees(vector);
+  if (lateralRatio > params.verticalThumbMaxLateralRatio) {
+    return { direction: 'AMBIGUO', angleDegrees, lateralRatio };
+  }
+  if (vector.y < 0) return { direction: 'ARRIBA', angleDegrees, lateralRatio };
+  if (vector.y > 0) return { direction: 'ABAJO', angleDegrees, lateralRatio };
+  return { direction: 'AMBIGUO', angleDegrees, lateralRatio };
+}
+
 function isSpider(hand, calibration) {
   return Boolean(hand.valid && hand.ext
     && hand.ext.thumb && hand.ext.index && hand.ext.pinky
@@ -339,12 +356,6 @@ export function classifyRightHand(raw, calibration, previous = null) {
     if (orientation === 'CAMARA') {
       return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_CAMARA', ...resultCode(GESTURE_CODES.AVANZAR, 'Palma derecha abierta hacia la cámara', 0.9) };
     }
-    if (orientation === 'ARRIBA') {
-      return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_TECHO', ...resultCode(GESTURE_CODES.MIRAR_ARRIBA, 'Palma derecha abierta hacia el techo', 0.9) };
-    }
-    if (orientation === 'ABAJO') {
-      return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_SUELO', ...resultCode(GESTURE_CODES.MIRAR_ABAJO, 'Palma derecha abierta hacia el suelo', 0.9) };
-    }
   }
 
   if (dorsalExteriorThumbOnly(hand, params) && orientation === 'DORSO') {
@@ -359,6 +370,13 @@ export function classifyRightHand(raw, calibration, previous = null) {
     const horizontal = directionLabel(direction);
     if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'CAMARA') {
       return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'Pulgar exterior user-left + palma hacia la cámara', 0.9) };
+    }
+    const vertical = verticalThumbDetails(direction, params);
+    if (vertical.direction === 'ARRIBA') {
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHO_ARRIBA', ...resultCode(GESTURE_CODES.MIRAR_ARRIBA, 'Pulgar derecho arriba; cuatro dedos flexionados', 0.88) };
+    }
+    if (vertical.direction === 'ABAJO') {
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHO_ABAJO', ...resultCode(GESTURE_CODES.MIRAR_ABAJO, 'Pulgar derecho abajo; cuatro dedos flexionados', 0.88) };
     }
   }
 
@@ -394,6 +412,7 @@ function stopResult(reason, flags = {}) {
 function diagnosticHand(hand) {
   const thumbVector = hand.valid && hand.landmarks ? displayVector(hand.landmarks, 1, 4) : null;
   const thumbLocalVector = hand.valid && hand.landmarks ? localThumbVector(hand.landmarks) : null;
+  const thumbVertical = verticalThumbDetails(thumbVector, GESTURE_DEFAULTS);
   return {
     detected: Boolean(hand.valid),
     handedness: hand.handedness,
@@ -401,6 +420,10 @@ function diagnosticHand(hand) {
     thumbVector,
     thumbDirection: directionLabel(thumbVector) ?? 'NO_HORIZONTAL',
     thumbAngleDegrees: vectorAngleDegrees(thumbVector),
+    thumbVerticalDirection: thumbVertical.direction,
+    thumbVerticalAngleDegrees: thumbVertical.angleDegrees,
+    thumbVerticalLateralRatio: thumbVertical.lateralRatio,
+    thumbVerticalMaxLateralRatio: GESTURE_DEFAULTS.verticalThumbMaxLateralRatio,
     thumbLocalVector,
     thumbLocalDirection: thumbLocalVector
       ? (thumbLocalVector.x < 0 ? 'LOCAL_IZQUIERDA' : 'LOCAL_DERECHA') : 'NO_LOCAL',

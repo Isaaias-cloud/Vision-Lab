@@ -12,7 +12,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 4818 >>
+<< /Length 4935 >>
 stream
 BT
 /F1 10 Tf
@@ -35,7 +35,7 @@ BT
 (Tres modos: A simulacion local \(por defecto\), B diagnostico remoto de solo lectura, C) Tj T*
 (pruebas remotas sin hardware \(bloqueado\).) Tj T*
 () Tj T*
-(3. REDISENO CV-06.2.5) Tj T*
+(3. REDISENO CV-06.2.6) Tj T*
 (Tabla canonica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5) Tj T*
 (ACTIVAR_RUIDO; 6 VELOCIDAD; 8 LUZ; 9 GIRAR_PALA_IZQUIERDA; 10 GIRAR_PALA_DERECHA; 12) Tj T*
 (MIRAR_ARRIBA; 13 MIRAR_ABAJO.) Tj T*
@@ -65,6 +65,11 @@ BT
 (grados. La direccion usa coordenadas locales con lateral >= 0.08 y tolerancia longitudinal) Tj T*
 (0.45. Mano dorsal abierta y ambiguedad conservan DETENER. 4/9/8 y los umbrales globales no) Tj T*
 (cambian.) Tj T*
+(CV-06.2.6 sustituye los codigos 12/13: se rechazan las palmas abiertas hacia techo/suelo y) Tj T*
+(se usa pulgar derecho arriba/abajo con cuatro dedos flexionados. No se exige orientacion de) Tj T*
+(palma. La razon lateral/vertical maxima es 0.65; la zona lateral de 9/10 conserva 0.8 y la) Tj T*
+(franja intermedia produce DETENER. El pulgar izquierdo arriba conserva 8; el izquierdo abajo) Tj T*
+(no activa 13.) Tj T*
 () Tj T*
 (4. INTERFAZ Y CALIBRACION) Tj T*
 (Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Canvas/video) Tj T*
@@ -74,17 +79,12 @@ BT
 (video ni landmarks.) Tj T*
 () Tj T*
 (5. PRUEBAS AUTOMATIZADAS) Tj T*
-(npm test: 80 pruebas, 80 aprobadas, 0 fallidas.) Tj T*
+(npm test: 82 pruebas, 82 aprobadas, 0 fallidas.) Tj T*
 (La regresion incluye tres intentos sinteticos por gesto habilitado, pulgares laterales) Tj T*
-(ergonomicos, diagonales, evidencia 3D de oclusion dorsal, rechazo de mano dorsal abierta,) Tj T*
-(rechazo de posturas obsoletas, espejo de presentacion, palma natural, rotacion/escalado,) Tj T*
-(normal cruda/corregida por lateralidad, codigos 2/4/9/10, diferenciacion 1/12/13, negativos) Tj T*
-(de 7/11, punos, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos) Tj T*
-(local/remoto, controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.) Tj T*
-(node --check: OK para 35 archivos JS/MJS del proyecto.) Tj T*
-(Las pruebas sinteticas no prueban precision fisica, iluminacion, distancia, accesibilidad en) Tj T*
-(dispositivo real ni FPS sostenido.) Tj T*
-() Tj T*
+(ergonomicos, diagonales, evidencia 3D de oclusion dorsal, pulgar vertical 12/13, inclinacion) Tj T*
+(moderada, zonas no solapadas, rechazo de mano dorsal abierta y palmas techo/suelo obsoletas,) Tj T*
+(espejo de presentacion, palma natural, rotacion/escalado, normal cruda/corregida por) Tj T*
+(lateralidad, codigos 2/4/9/10, diferenciacion 1/8/12/13, negativos de 7/11, punos, ausencia,) Tj T*
 ET
 endstream
 endobj
@@ -92,12 +92,18 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
 endobj
 7 0 obj
-<< /Length 1205 >>
+<< /Length 1594 >>
 stream
 BT
 /F1 10 Tf
 11 TL
 40 805 Td
+(conflictos, lateralidad, Spider-Man aislado/dual, catalogos local/remoto, controlador,) Tj T*
+(auth/autorizacion simuladas, REST/WSS y respuestas tardias.) Tj T*
+(node --check: OK para 35 archivos JS/MJS del proyecto.) Tj T*
+(Las pruebas sinteticas no prueban precision fisica, iluminacion, distancia, accesibilidad en) Tj T*
+(dispositivo real ni FPS sostenido.) Tj T*
+() Tj T*
 (6. REST/WSS Y AUTORIZACION) Tj T*
 (Los contratos se revisaron mediante codigo fuente y adaptadores simulados. Las consultas) Tj T*
 (publicas de documentacion/OpenAPI no son validacion autenticada de REST/WSS.) Tj T*
@@ -107,13 +113,13 @@ BT
 () Tj T*
 (7. LIMITACIONES Y PENDIENTES) Tj T*
 (CV-06.2.3 fue confirmada por el usuario con camara real. Validacion fisica de las nuevas) Tj T*
-(posturas CV-06.2.4/CV-06.2.5, perdida de seguimiento, foco, cierre, responsividad,) Tj T*
+(posturas CV-06.2.4/CV-06.2.5/CV-06.2.6, perdida de seguimiento, foco, cierre, responsividad,) Tj T*
 (accesibilidad y FPS: pendientes de guia y confirmacion del usuario.) Tj T*
 (Hardware, COM, movimiento fisico, produccion, GitHub Pages y Vercel: no realizados y) Tj T*
 (bloqueados por autorizacion.) Tj T*
 () Tj T*
 (8. CONCLUSION) Tj T*
-(El laboratorio queda preparado para la validacion guiada CV-06.2.5 en simulacion local. No) Tj T*
+(El laboratorio queda preparado para la validacion guiada CV-06.2.6 en simulacion local. No) Tj T*
 (se declara validada integracion autenticada remota ni ejecucion fisica de las nuevas) Tj T*
 (posturas.) Tj T*
 () Tj T*
@@ -128,10 +134,10 @@ xref
 0000000121 00000 n 
 0000000218 00000 n 
 0000000344 00000 n 
-0000005213 00000 n 
-0000005339 00000 n 
+0000005330 00000 n 
+0000005456 00000 n 
 trailer
 << /Size 8 /Root 1 0 R >>
 startxref
-6595
+7101
 %%EOF

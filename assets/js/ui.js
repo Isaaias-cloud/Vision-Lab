@@ -167,7 +167,13 @@ export class LabUI {
         ? `(${hand.thumbLocalVector.x.toFixed(2)}, ${hand.thumbLocalVector.y.toFixed(2)})` : '—';
       const tolerance = Number.isFinite(hand.thumbDorsumToleranceDegrees)
         ? ` · tolerancia dorsal=${hand.thumbDorsumToleranceDegrees.toFixed(1)}°` : '';
-      return `vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
+      const verticalAngle = Number.isFinite(hand.thumbVerticalAngleDegrees)
+        ? `${hand.thumbVerticalAngleDegrees.toFixed(1)}°` : '—';
+      const verticalRatio = Number.isFinite(hand.thumbVerticalLateralRatio)
+        ? `r=${hand.thumbVerticalLateralRatio.toFixed(2)}` : 'r=—';
+      const verticalZone = Number.isFinite(hand.thumbVerticalMaxLateralRatio)
+        ? `zona≤${hand.thumbVerticalMaxLateralRatio.toFixed(2)}` : 'zona=—';
+      return `vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · vertical=${hand.thumbVerticalDirection ?? '—'} ${verticalAngle} ${verticalRatio} ${verticalZone} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
     };
     const left = diagnostic.hands?.left;
     const right = diagnostic.hands?.right;
@@ -255,7 +261,7 @@ export class LabUI {
       ['Derecha', 'Pulgar exterior user-left, palma hacia cámara', 'GIRAR_PALA_IZQUIERDA', 9],
       ['Derecha', 'Pulgar interior user-right, dorso hacia cámara', 'GIRAR_PALA_DERECHA', 10],
       ['Ambas', 'Señal Spider-Man en ambas manos', 'APAGAR (solo local)', 11],
-      ['Derecha', 'Palma abierta hacia techo / suelo', 'MIRAR_ARRIBA / MIRAR_ABAJO', '12 / 13'],
+      ['Derecha', 'Pulgar arriba / abajo, cuatro dedos flexionados', 'MIRAR_ARRIBA / MIRAR_ABAJO', '12 / 13'],
       ['Sistema', 'Puño, ausencia, pérdida, conflicto o botón', 'DETENER', 0],
       ['Sistema', 'DEMO', 'Deshabilitado', 7],
     ];

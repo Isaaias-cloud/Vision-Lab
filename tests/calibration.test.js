@@ -13,6 +13,7 @@ test('valores iniciales y validación de umbrales inconsistentes', () => {
   assert.equal(validateThresholds(cal.params), true);
   assert.throws(() => createCalibration({ pinchEnterRatio: 0.4, pinchExitRatio: 0.3 }), RangeError);
   assert.throws(() => createCalibration({ depthEnter: 0.2, depthExit: 0.3 }), RangeError);
+  assert.throws(() => createCalibration({ verticalThumbMaxLateralRatio: 0.8 }), RangeError);
   assert.throws(() => createCalibration({ stableMs: Number.NaN }), TypeError);
 });
 

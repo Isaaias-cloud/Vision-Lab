@@ -40,6 +40,13 @@
 - Añadir regresiones sintéticas, diagnóstico opcional, documentación, evidencias y PDF; crear únicamente un commit local verificado.
 - Mantener pendientes las pruebas físicas hasta confirmación del usuario; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
 
+## Continuación autorizada CV-06.2.6
+
+- Sustituir exclusivamente los gestos de códigos 12 y 13 por pulgar derecho arriba/abajo con cuatro dedos flexionados.
+- Conservar sin cambios los demás códigos, catálogo, autenticación, autorización, estabilidad y protecciones REST/WSS.
+- Añadir regresiones sintéticas, diagnóstico, documentación, evidencias y PDF; crear únicamente un commit local verificado.
+- Mantener simulación local; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.
