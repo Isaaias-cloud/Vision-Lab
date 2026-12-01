@@ -1,0 +1,91 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 4414 >>
+stream
+BT
+/F1 10 Tf
+11 TL
+40 805 Td
+(IOT VISION LAB - INFORME DE EVIDENCIAS) Tj T*
+(Laboratorio independiente de vision por computadora - excavadora IoT) Tj T*
+(Fecha: 2026-11-30) Tj T*
+() Tj T*
+(1. OBJETIVO) Tj T*
+(Construir un laboratorio modular, seguro y documentado para reconocer hasta dos manos, interpretar gestos y traducirlos en comandos compatibles con la plataforma IoT existente, sin modificar CONTROL, backend, RDS ni firmware.) Tj T*
+() Tj T*
+(2. ARQUITECTURA) Tj T*
+(Nucleo puro: geometry.js, calibration.js, gesture-engine.js, command-controller.js.) Tj T*
+(Adaptadores: simulation-adapter.js, api-client.js, ws-client.js.) Tj T*
+(Interfaz: index.html, ui.js, canvas-renderer.js, camera.js, hand-tracker.js.) Tj T*
+(MediaPipe Tasks Vision 0.10.21 vendorificado; modelo hand_landmarker.task float16 v1; WASM local con hashes verificados.) Tj T*
+(Tres modos: A simulacion local \(por defecto\), B diagnostico remoto de solo lectura, C pruebas remotas sin hardware \(bloqueado\).) Tj T*
+() Tj T*
+(3. INTERFAZ) Tj T*
+(Encabezado con estado de modo, autenticacion, vehiculo y maquina de estados.) Tj T*
+(Panel de camara con video y canvas superpuesto, 21 landmarks por mano, conexiones, etiquetas izquierda/derecha y vector 0-9.) Tj T*
+(Paneles de interpretacion, conectividad API/RDS/WSS/dispositivo, parametros, tabla de gestos y consola acotada a 200 eventos.) Tj T*
+(Boton DETENER visible, accesible por teclado \(Escape\) y prioritario.) Tj T*
+(Estados con simbolo y texto, no solo color.) Tj T*
+() Tj T*
+(4. TABLA DE GESTOS) Tj T*
+(Izquierda: palma adelante=AVANZAR\(1\), izquierda=GIRAR_IZQUIERDA\(2\), atras=RETROCEDER\(3\), derecha=GIRAR_DERECHA\(4\), neutral=sin candidato.) Tj T*
+(Derecha: pinza=ACTIVAR_RUIDO\(5\), pulgar=VELOCIDAD\(6\), cinco dedos=LUZ\(8\), indice izq/der/arriba/abajo=9/10/12/13, puno=neutral.) Tj T*
+(Prioridad: ambos punos, conflicto, ambiguedad, perdida de seguimiento y boton => DETENER\(0\). Codigos 7 y 11 nunca se producen.) Tj T*
+() Tj T*
+(5. PRUEBAS EJECUTADAS) Tj T*
+(npm test: 56 pruebas, 56 aprobadas, 0 fallidas.) Tj T*
+(npm run verify:assets: 5 hashes correctos \(modelo y WASM\).) Tj T*
+(npm run check:secrets: sin patrones de secretos.) Tj T*
+(Navegador Chromium local: sin errores JS, modo local inicial, 8 filas de gestos, modo C bloqueado, armado explicito y DETENER correctos, parametros inconsistentes rechazados.) Tj T*
+(Lighthouse: accesibilidad 1.00, buenas practicas 1.00, SEO 1.00.) Tj T*
+() Tj T*
+(6. RESULTADOS REST/WSS \(SIN HARDWARE\)) Tj T*
+(Contratos verificados por codigo fuente: POST /vehiculos/{id}/comando con {id_comando, conectado, origen}, renovacion con origen RENOVACION_MANUAL e id_ejecucion emitido por el servidor, DETENER sin token.) Tj T*
+(WSS /ws/vehiculo/{id}?token=<JWT>; eventos estado_actual, nuevo_movimiento, device_connected/disconnected/ready, estado_ack, telemetria_dispositivo, auto_stop, demo_stop, error.) Tj T*
+(entregado indica suscriptor de hardware, no ACK ni movimiento fisico.) Tj T*
+(NO se ejecutaron escrituras REST ni sesiones WSS en produccion: API remota no respondio desde este entorno y no hubo autorizacion.) Tj T*
+() Tj T*
+(7. EVIDENCIAS SANITIZADAS) Tj T*
+(Cliente: HTTP 201 {message, id_vehiculo, id_comando, conectado, origen, entregado, id_ejecucion}. Sin credenciales ni tokens reales en evidencias.) Tj T*
+(URLs verificables: http://127.0.0.1:4173/ \(local\), https://api-iot-26.duckdns.org/docs y /openapi.json \(no verificados en vivo\).) Tj T*
+(Commit final: ver git log -1 en el repositorio del laboratorio.) Tj T*
+() Tj T*
+(8. LIMITACIONES Y PENDIENTES) Tj T*
+(- Camara fisica, 42 landmarks, lateralidad y gestos reales: pendientes de prueba guiada con el usuario.) Tj T*
+(- API/RDS en vivo: bloqueado por falta de conectividad; no se inventaron respuestas.) Tj T*
+(- CORS para dominio Vercel: no autorizado; requiere cambio explicito en CORS_ORIGINS.) Tj T*
+(- Concurrencia multi-worker del backend: pendiente externo.) Tj T*
+(- GitHub y Vercel: no publicados; requieren autorizacion.) Tj T*
+(- Movimiento fisico: fuera de alcance y no confirmable por WSS.) Tj T*
+() Tj T*
+(9. CONCLUSIONES) Tj T*
+(El laboratorio queda funcional en simulacion local, con motor reutilizable y contratos documentados. CONTROL, backend, RDS y firmware permanecen sin modificaciones \(hashes y HEAD verificados antes y despues\). No se afirma integracion remota completa ni ejecucion fisica.) Tj T*
+() Tj T*
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+4803
+%%EOF

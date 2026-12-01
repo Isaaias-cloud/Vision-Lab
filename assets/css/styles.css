@@ -1,0 +1,78 @@
+:root {
+  --lab-bg: #070c16;
+  --lab-card: #111a2b;
+  --lab-border: #23324c;
+  --lab-text: #e6edf7;
+  --lab-muted: #9fb0c9;
+  --lab-accent: #22d3ee;
+  --lab-ok: #34d399;
+  --lab-warn: #fbbf24;
+  --lab-error: #f87171;
+}
+
+html { color-scheme: dark; }
+body {
+  background: radial-gradient(circle at 15% 0%, #12203a 0%, var(--lab-bg) 55%) fixed;
+  color: var(--lab-text);
+  min-height: 100vh;
+}
+.app-header { background: rgba(8, 14, 25, .92); border-bottom: 1px solid var(--lab-border); }
+.app-footer { border-top: 1px solid var(--lab-border); background: rgba(8, 14, 25, .75); }
+.card, .card-header, .card-body { background: var(--lab-card) !important; border-color: var(--lab-border) !important; color: var(--lab-text); }
+.text-muted { color: var(--lab-muted) !important; }
+.form-control, .form-select { background: #0b1424; color: var(--lab-text); border-color: var(--lab-border); }
+.form-control:focus, .form-select:focus { background: #0e1a2e; color: #fff; border-color: var(--lab-accent); box-shadow: 0 0 0 .2rem rgba(34,211,238,.22); }
+:focus-visible { outline: 3px solid var(--lab-warn); outline-offset: 2px; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: #fff; color: #000; padding: .5rem 1rem; z-index: 100; }
+.skip-link:focus { left: 1rem; top: 1rem; }
+
+.status-badge {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .3rem .6rem; border-radius: 999px;
+  font-size: .8rem; border: 1px solid var(--lab-border); background: #0c1526;
+}
+.status-badge[data-status="ok"] { border-color: var(--lab-ok); }
+.status-badge[data-status="warn"] { border-color: var(--lab-warn); }
+.status-badge[data-status="error"] { border-color: var(--lab-error); }
+.status-badge[data-status="off"] { border-color: #52627d; }
+
+.video-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05080f; border-radius: .6rem; overflow: hidden; border: 1px solid var(--lab-border); }
+.video-stage video, .video-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.video-stage video { transform: scaleX(-1); }
+.video-stage canvas { pointer-events: none; }
+.video-overlay { position: absolute; left: .6rem; bottom: .6rem; display: flex; gap: .4rem; flex-wrap: wrap; }
+.pill { background: rgba(6, 12, 22, .82); border: 1px solid var(--lab-border); border-radius: 999px; padding: .2rem .6rem; font-size: .78rem; }
+
+.btn-stop { font-weight: 700; letter-spacing: .03em; border-width: 2px; }
+.readout { border: 1px solid var(--lab-border); border-radius: .5rem; padding: .55rem .7rem; display: flex; flex-wrap: wrap; gap: .35rem .8rem; align-items: baseline; background: #0b1424; }
+.readout span { color: var(--lab-accent); }
+.readout small { color: var(--lab-muted); }
+.estado-lista { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: .35rem .8rem; font-size: .9rem; }
+.estado-lista dt { color: var(--lab-muted); }
+.estado-lista dd { margin: 0; overflow-wrap: anywhere; }
+.indicadores li { display: flex; align-items: center; gap: .4rem; padding: .15rem 0; }
+.dot { font-size: 1.1rem; color: var(--lab-muted); }
+.dot[data-status="ok"], .dot[data-status="connected"], .dot[data-status="authenticated"] { color: var(--lab-ok); }
+.dot[data-status="error"], .dot[data-status="disconnected"] { color: var(--lab-error); }
+.dot[data-status="unknown"] { color: var(--lab-warn); }
+
+.consa, .consola { max-height: 20rem; overflow-y: auto; padding-left: 1.4rem; margin-bottom: 0; font-size: .82rem; }
+.consola li { padding: .12rem 0; border-bottom: 1px dashed rgba(255,255,255,.06); overflow-wrap: anywhere; }
+.consola time { color: var(--lab-muted); margin-right: .4rem; }
+.consola [data-level="error"], .consola [data-level="warn"] { color: var(--lab-error); }
+.consola [data-level="info"] { color: var(--lab-ok); }
+.table { color: var(--lab-text); --bs-table-bg: transparent; --bs-table-color: var(--lab-text); --bs-table-striped-bg: rgba(255,255,255,.03); }
+.table th, .table td { color: var(--lab-text) !important; }
+/* Variantes outline de Bootstrap con contraste insuficiente sobre fondo oscuro. */
+.btn-outline-primary { color: #7dd3fc !important; border-color: #7dd3fc !important; }
+.btn-outline-secondary { color: #cbd5e1 !important; border-color: #94a3b8 !important; }
+.btn-outline-success { color: #6ee7b7 !important; border-color: #6ee7b7 !important; }
+.btn-outline-info { color: #67e8f9 !important; border-color: #67e8f9 !important; }
+.btn-outline-danger { color: #fca5a5 !important; border-color: #fca5a5 !important; }
+
+@media (max-width: 575.98px) {
+  .video-stage { aspect-ratio: 4 / 3; }
+  .estado-lista { grid-template-columns: 1fr; gap: .1rem; }
+  .estado-lista dd { margin-bottom: .35rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

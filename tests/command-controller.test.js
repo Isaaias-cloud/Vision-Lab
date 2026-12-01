@@ -1,0 +1,338 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CommandController } from '../assets/js/command-controller.js';
+import { createCatalog, simulatedCatalog } from '../assets/js/command-catalog.js';
+import { CONTROL_STATES, MODES } from '../assets/js/config.js';
+
+function clock() {
+  let now = 1000;
+  let seq = 0;
+  const timers = new Map();
+  return {
+    now: () => now,
+    advance(ms) {
+      now += ms;
+      const due = [...timers.entries()]
+        .filter(([, timer]) => timer.at <= now)
+        .sort((a, b) => a[1].at - b[1].at);
+      for (const [id, timer] of due) {
+        timers.delete(id);
+        timer.fn();
+      }
+    },
+    schedule(fn, ms) { const id = ++seq; timers.set(id, { at: now + ms, fn }); return id; },
+    cancel(id) { timers.delete(id); },
+    pending: () => timers.size,
+  };
+}
+
+function adapter(options = {}) {
+  const state = {
+    counts: { initial: 0, renewal: 0, stop: 0 },
+    inFlight: false,
+    initialResolver: null,
+    rejectRenewal: Boolean(options.rejectRenewal),
+    initialId: options.initialId !== undefined ? options.initialId : 'TOKEN-SERVIDOR',
+    entregado: options.entregado ?? true,
+    stopError: Boolean(options.stopError),
+  };
+  const perform = async (kind, payload, result) => {
+    if (state.inFlight) throw new Error('solicitudes superpuestas');
+    state.inFlight = true;
+    state.counts[kind] += 1;
+    try {
+      await Promise.resolve();
+      return { ok: true, id_comando: payload.command.id_comando, entregado: state.entregado, ...result };
+    } finally {
+      state.inFlight = false;
+    }
+  };
+  return {
+    state,
+    sendInitial(payload) {
+      if (options.holdInitial) {
+        state.counts.initial += 1;
+        return new Promise((resolve) => { state.initialResolver = resolve; });
+      }
+      return perform('initial', payload, { idEjecucion: state.initialId });
+    },
+    sendRenewal(payload) {
+      if (state.rejectRenewal) {
+        state.counts.renewal += 1;
+        return Promise.resolve({ ok: false, status: 409 });
+      }
+      return perform('renewal', payload, {});
+    },
+    sendStop(payload) {
+      if (state.stopError) return Promise.reject(new Error('STOP falló'));
+      return perform('stop', payload, {});
+    },
+  };
+}
+
+function makeController({ adapter: ad = adapter(), mode = MODES.LOCAL_SIMULATION, clock: c = clock() } = {}) {
+  const catalog = createCatalog(simulatedCatalog());
+  const controller = new CommandController({
+    clock: c.now, schedule: c.schedule, cancelSchedule: c.cancel,
+    adapter: ad, catalog, mode, vehicleId: 1,
+    log: { add() {} },
+  });
+  // En modo local el catálogo simulado es válido por diseño.
+  controller.setCatalog(catalog, true);
+  if (mode === MODES.REMOTE_COMMANDS) {
+    controller.setRequirements({
+      catalogValid: true, api: true, ws: true, deviceConfirmed: true,
+      noOtherControllers: true, noActiveDemo: true, userConsent: true, bothHands: true,
+    });
+  }
+  return { controller, catalog, ad, c };
+}
+
+function interpretation(code, extra = {}) {
+  return {
+    code,
+    name: code === 0 ? 'DETENER' : `CMD${code}`,
+    reason: extra.reason ?? 'gesto',
+    stop: Boolean(extra.stop),
+    ambiguous: Boolean(extra.ambiguous),
+    conflict: Boolean(extra.conflict),
+    hands: { left: { valid: true }, right: { valid: true } },
+    nextPrevious: { left: { tilt: 0, depthActive: false }, right: { pinch: false } },
+  };
+}
+
+async function flush() {
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
+test('inicia desarmado y no envía nada automáticamente', async () => {
+  const { controller, ad } = makeController();
+  assert.equal(controller.state, CONTROL_STATES.DISARMED);
+  assert.equal(controller.armed, false);
+  assert.equal(ad.state.counts.initial, 0);
+  assert.equal(ad.state.counts.stop, 0);
+});
+
+test('armado explícito y confirmación de estabilidad de 250 ms', async () => {
+  const { controller, ad, c } = makeController();
+  assert.equal(controller.arm(), true);
+  controller.onInterpretation(interpretation(1), 1000);
+  assert.equal(controller.state, CONTROL_STATES.CONFIRMING);
+  c.advance(249);
+  controller.onInterpretation(interpretation(1), 1249);
+  assert.equal(ad.state.counts.initial, 0);
+  c.advance(1);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(controller.state, CONTROL_STATES.EXECUTING);
+  assert.equal(controller.active.command.codigo, 1);
+});
+
+test('un único movimiento activo, sin ráfagas ni colas', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  for (let i = 0; i < 10; i += 1) {
+    controller.onInterpretation(interpretation(1), 1000 + i * 50);
+  }
+  c.advance(500);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(controller.active.command.codigo, 1);
+});
+
+test('DETENER es inmediato y no espera estabilidad', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  assert.equal(controller.state, CONTROL_STATES.EXECUTING);
+  controller.onInterpretation(interpretation(0, { stop: true, reason: 'ambos puños' }), 1300);
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.armed, false);
+  assert.equal(controller.state, CONTROL_STATES.DISARMED);
+});
+
+test('STOP automático se deduplica; el STOP explícito conserva prioridad', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(0, { stop: true }), 1300);
+  controller.onInterpretation(interpretation(0, { stop: true }), 1310);
+  controller.onInterpretation(interpretation(0, { stop: true }), 1320);
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  controller.explicitStop();
+  await flush();
+  assert.equal(ad.state.counts.stop, 2);
+});
+
+test('renovación secuencial y cancelación al perder el gesto', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
+  controller.arm();
+  controller.onInterpretation(interpretation(6), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(6), 1250);
+  await flush();
+  assert.equal(controller.active.renewable, true);
+  c.advance(500);
+  await flush();
+  assert.equal(ad.state.counts.renewal, 1);
+  assert.equal(c.pending(), 1);
+  controller.onInterpretation(interpretation(null), 1751);
+  await flush();
+  assert.equal(controller.active, null);
+  assert.equal(c.pending(), 0);
+  assert.equal(ad.state.counts.stop, 1);
+});
+
+test('sin id_ejecucion emitido no se renueva', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS, adapter: adapter({ initialId: null, entregado: false }) });
+  controller.arm();
+  controller.onInterpretation(interpretation(8), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(8), 1250);
+  await flush();
+  assert.equal(controller.active.renewable, false);
+  c.advance(1500);
+  await flush();
+  assert.equal(ad.state.counts.renewal, 0);
+});
+
+test('renovación rechazada cancela la ejecución', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS, adapter: adapter({ rejectRenewal: true }) });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  c.advance(500);
+  await flush();
+  assert.equal(ad.state.counts.renewal, 1);
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.active, null);
+});
+
+test('respuesta tardía no reactiva una ejecución cancelada', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS, adapter: adapter({ holdInitial: true }) });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.explicitStop();
+  await flush();
+  ad.state.initialResolver({ ok: true, id_comando: 9001, idEjecucion: 'TARDIO' });
+  await flush();
+  assert.equal(controller.active, null);
+  assert.equal(controller.armed, false);
+});
+
+test('cambio de dirección y conflictos cancelan la ejecución', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(3), 1300);
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.armed, false);
+
+  const second = makeController();
+  second.controller.arm();
+  second.controller.onInterpretation(interpretation(1, { conflict: true }), 1000);
+  await flush();
+  assert.equal(second.ad.state.counts.initial, 0);
+  // Sin ejecución iniciada no se envía un STOP remoto redundante.
+  assert.equal(second.ad.state.counts.stop, 0);
+});
+
+test('pérdida de seguimiento persistente y supervisión independiente', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  c.advance(201);
+  controller.onSupervisionTick(1451);
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.armed, false);
+});
+
+test('inferencia detenida desarma aunque no lleguen nuevos resultados', async () => {
+  const { controller, ad } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(null), 1000);
+  controller.onSupervisionTick(3000);
+  await flush();
+  assert.equal(controller.armed, false);
+  assert.equal(ad.state.counts.stop, 0);
+});
+
+test('cámara, página, HTTP, WSS, sesión, catálogo y dispositivo cancelan', async () => {
+  for (const event of ['onCameraClosed', 'onVisibilityHidden', 'onHttpError', 'onWsError', 'onSessionExpired', 'onCatalogInvalid', 'onDeviceDetected']) {
+    const { controller } = makeController();
+    controller.arm();
+    if (event === 'onHttpError' || event === 'onWsError') controller[event](401);
+    else controller[event]();
+    assert.equal(controller.armed, false, event);
+    assert.equal(controller.state, CONTROL_STATES.DISARMED, event);
+  }
+});
+
+test('reconexión WSS no reproduce comandos', async () => {
+  const { controller, ad } = makeController({ mode: MODES.REMOTE_COMMANDS });
+  controller.arm();
+  controller.onWsEvent({ event: 'device_disconnected', id_vehiculo: 1 });
+  controller.onWsEvent({ event: 'estado_actual', id_vehiculo: 1, device_conectado: false });
+  await flush();
+  assert.equal(ad.state.counts.initial, 0);
+  assert.equal(ad.state.counts.stop, 0);
+});
+
+test('dispositivo detectado durante la prueba cancela inmediatamente', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onWsEvent({ event: 'device_connected', id_vehiculo: 1 });
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.active, null);
+});
+
+test('modo diagnóstico nunca arma ni envía', async () => {
+  const { controller, ad } = makeController({ mode: MODES.REMOTE_DIAGNOSTIC });
+  assert.equal(controller.arm(), false);
+  assert.equal(ad.state.counts.initial, 0);
+});
+
+test('cierre de cámara pide DETENER solo si existía ejecución remota', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
+  controller.arm();
+  controller.onCameraClosed();
+  await flush();
+  assert.equal(ad.state.counts.stop, 0);
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onCameraClosed();
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+});

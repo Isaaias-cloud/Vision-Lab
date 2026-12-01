@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Laboratorio independiente de visión por computadora para control gestual experimental de una excavadora IoT.">
+  <meta name="theme-color" content="#0b1220">
+  <title>IoT Vision Lab — Control gestual de excavadora</title>
+  <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/css/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#panel-camara">Saltar al contenido principal</a>
+
+  <header class="app-header">
+    <div class="container-xxl py-3">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <img src="./assets/icons/favicon.svg" alt="" width="42" height="42" aria-hidden="true">
+          <div>
+            <h1 class="h4 mb-0">IoT Vision Lab</h1>
+            <p class="small text-muted mb-0">Control gestual de excavadora · laboratorio experimental</p>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Estado general">
+          <span class="status-badge" id="badge-modo" data-status="info"><span aria-hidden="true">◆</span> Modo: <strong>Simulación local</strong></span>
+          <span class="status-badge" id="badge-auth" data-status="off"><span aria-hidden="true">◇</span> Autenticación: <strong>Sin sesión</strong></span>
+          <span class="status-badge" id="badge-vehiculo" data-status="info"><span aria-hidden="true">▣</span> Vehículo: <strong>1</strong></span>
+          <span class="status-badge" id="badge-estado" data-status="off"><span aria-hidden="true">■</span> Estado: <strong>DESARMADO</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-xxl py-3" id="contenido">
+    <section class="row g-3" aria-label="Panel principal">
+      <div class="col-12 col-xl-8">
+        <section class="card shadow-sm h-100" id="panel-camara" aria-labelledby="titulo-camara">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h6 mb-0" id="titulo-camara">Cámara y seguimiento</h2>
+            <span class="small text-muted" id="rendimiento">FPS cámara: — · FPS inferencia: — · latencia: —</span>
+          </div>
+          <div class="card-body">
+            <div class="video-stage">
+              <video id="video" playsinline muted autoplay aria-label="Vista previa de la cámara"></video>
+              <canvas id="canvas" aria-label="Landmarks superpuestos de hasta dos manos" role="img"></canvas>
+              <div class="video-overlay" id="video-overlay" aria-live="polite">
+                <span class="pill" id="overlay-estado">Cámara apagada</span>
+              </div>
+            </div>
+            <p class="small text-muted mt-2 mb-0">El procesamiento ocurre localmente en el navegador. No se graba, almacena ni transmite video, imágenes ni landmarks.</p>
+
+            <div class="row g-2 mt-3" aria-label="Controles de cámara y calibración">
+              <div class="col-6 col-md-3"><button class="btn btn-primary w-100" id="btn-camara-iniciar" type="button">Iniciar cámara</button></div>
+              <div class="col-6 col-md-3"><button class="btn btn-outline-primary w-100" id="btn-camara-cerrar" type="button">Cerrar cámara</button></div>
+              <div class="col-6 col-md-3"><button class="btn btn-outline-info w-100" id="btn-calibrar" type="button">Calibrar</button></div>
+              <div class="col-6 col-md-3"><button class="btn btn-outline-secondary w-100" id="btn-calibrar-reset" type="button">Restablecer calibración</button></div>
+            </div>
+
+            <div class="row g-2 mt-2" aria-label="Controles de control">
+              <div class="col-12 col-md-4">
+                <label class="form-label small mb-1" for="sel-modo">Modo de operación</label>
+                <select class="form-select" id="sel-modo">
+                  <option value="LOCAL_SIMULATION" selected>A — Simulación local</option>
+                  <option value="REMOTE_DIAGNOSTIC">B — Diagnóstico remoto (solo lectura)</option>
+                  <option value="REMOTE_COMMANDS" disabled>C — Pruebas remotas (bloqueado)</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-2"><button class="btn btn-success w-100" id="btn-armar" type="button">Habilitar envío</button></div>
+              <div class="col-6 col-md-2"><button class="btn btn-outline-success w-100" id="btn-desarmar" type="button">Deshabilitar envío</button></div>
+              <div class="col-12 col-md-4"><button class="btn btn-danger w-100 btn-stop" id="btn-stop" type="button" aria-keyshortcuts="Space">■ DETENER (prioritario)</button></div>
+            </div>
+
+            <div class="row g-2 mt-2" aria-label="Seguimiento por mano">
+              <div class="col-12 col-md-6">
+                <div class="readout" id="readout-izquierda"><strong>Izquierda</strong><span>Sin seguimiento</span><small>Gesto: —</small></div>
+              </div>
+              <div class="col-12 col-md-6">
+                <div class="readout" id="readout-derecha"><strong>Derecha</strong><span>Sin seguimiento</span><small>Gesto: —</small></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-12 col-xl-4">
+        <section class="card shadow-sm mb-3" aria-labelledby="titulo-estado">
+          <div class="card-header h6 mb-0" id="titulo-estado">Interpretación y comandos</div>
+          <div class="card-body">
+            <dl class="mb-0 estado-lista">
+              <dt>Calibración</dt><dd id="valor-calibracion">Sin calibrar</dd>
+              <dt>Gesto detectado</dt><dd id="valor-gesto">—</dd>
+              <dt>Comando candidato</dt><dd id="valor-candidato">—</dd>
+              <dt>Comando solicitado</dt><dd id="valor-solicitado">—</dd>
+              <dt>Resultado HTTP</dt><dd id="valor-http">—</dd>
+              <dt>Último evento WSS</dt><dd id="valor-wss">—</dd>
+              <dt>Entrega al dispositivo</dt><dd id="valor-entrega">Sin verificar</dd>
+              <dt>Ejecución física</dt><dd>No confirmada por este laboratorio</dd>
+            </dl>
+          </div>
+        </section>
+
+        <section class="card shadow-sm mb-3" aria-labelledby="titulo-conectividad">
+          <div class="card-header h6 mb-0" id="titulo-conectividad">Conectividad (independiente)</div>
+          <div class="card-body">
+            <ul class="list-unstyled mb-0 indicadores" id="indicadores">
+              <li><span class="dot" id="ind-api" data-status="unknown">○</span> API: <strong id="txt-api">Sin verificar</strong></li>
+              <li><span class="dot" id="ind-rds" data-status="unknown">○</span> RDS: <strong id="txt-rds">Sin verificar</strong></li>
+              <li><span class="dot" id="ind-wss" data-status="unknown">○</span> WSS: <strong id="txt-wss">Sin verificar</strong></li>
+              <li><span class="dot" id="ind-device" data-status="unknown">○</span> Dispositivo: <strong id="txt-device">Sin verificar</strong></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card shadow-sm" aria-labelledby="titulo-parametros">
+          <div class="card-header h6 mb-0" id="titulo-parametros">Parámetros ajustables</div>
+          <div class="card-body">
+            <form id="form-parametros">
+              <div class="mb-2"><label class="form-label small" for="p-stable">Estabilidad (ms)</label><input class="form-control form-control-sm" type="number" id="p-stable" min="50" max="5000" step="10" value="250"></div>
+              <div class="mb-2"><label class="form-label small" for="p-track">Pérdida seguimiento (ms)</label><input class="form-control form-control-sm" type="number" id="p-track" min="50" max="5000" step="10" value="200"></div>
+              <div class="mb-2"><label class="form-label small" for="p-dead">Zona muerta (°)</label><input class="form-control form-control-sm" type="number" id="p-dead" min="0" max="90" step="1" value="15"></div>
+              <div class="mb-2"><label class="form-label small" for="p-hyst">Histéresis (°)</label><input class="form-control form-control-sm" type="number" id="p-hyst" min="0" max="90" step="1" value="7"></div>
+              <div class="mb-2"><label class="form-label small" for="p-pinch-enter">Pinza entrada</label><input class="form-control form-control-sm" type="number" id="p-pinch-enter" min="0.05" max="0.9" step="0.01" value="0.25"></div>
+              <div class="mb-2"><label class="form-label small" for="p-pinch-exit">Pinza salida</label><input class="form-control form-control-sm" type="number" id="p-pinch-exit" min="0.06" max="0.95" step="0.01" value="0.35"></div>
+              <button class="btn btn-sm btn-outline-primary w-100" type="submit">Aplicar parámetros</button>
+              <p class="small text-muted mt-2 mb-0">Cambiar parámetros cancela la ejecución activa y desarma el control.</p>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="row g-3 mt-1" aria-label="Panel remoto y diagnóstico">
+      <div class="col-12 col-lg-6">
+        <section class="card shadow-sm h-100" aria-labelledby="titulo-remoto">
+          <div class="card-header h6 mb-0" id="titulo-remoto">Diagnóstico remoto y autenticación</div>
+          <div class="card-body">
+            <form id="form-login" class="row g-2">
+              <div class="col-12 col-sm-6"><label class="form-label small" for="input-email">Correo autorizado</label><input class="form-control form-control-sm" id="input-email" type="email" autocomplete="username" required></div>
+              <div class="col-12 col-sm-6"><label class="form-label small" for="input-password">Contraseña</label><input class="form-control form-control-sm" id="input-password" type="password" autocomplete="current-password" required></div>
+              <div class="col-6"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Iniciar sesión</button></div>
+              <div class="col-6"><button class="btn btn-sm btn-outline-secondary w-100" id="btn-logout" type="button">Cerrar sesión</button></div>
+            </form>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <button class="btn btn-sm btn-outline-info" id="btn-verificar-api" type="button">Verificar API / RDS</button>
+              <button class="btn btn-sm btn-outline-info" id="btn-catalogo" type="button">Cargar catálogo real</button>
+              <button class="btn btn-sm btn-outline-info" id="btn-wss-conectar" type="button">Abrir WSS</button>
+              <button class="btn btn-sm btn-outline-secondary" id="btn-wss-cerrar" type="button">Cerrar WSS</button>
+            </div>
+            <details class="mt-3" id="detalle-modo-c">
+              <summary class="small">Habilitar modo C — pruebas remotas sin hardware</summary>
+              <div class="mt-2">
+                <p class="small text-muted">Requiere autorización explícita. No ejecutar si el dispositivo está conectado.</p>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-esp"><label class="form-check-label small" for="chk-c-esp">Confirmo que el ESP8266 está físicamente apagado</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-efectos"><label class="form-check-label small" for="chk-c-efectos">Acepto los efectos normales sobre historial y auditoría</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-aislado"><label class="form-check-label small" for="chk-c-aislado">Confirmo ausencia de otros controladores y demos activas</label></div>
+                <button class="btn btn-sm btn-outline-danger mt-2" id="btn-habilitar-c" type="button" disabled>Solicitar habilitación de modo C</button>
+                <p class="small text-warning-emphasis mt-2 mb-0" id="estado-modo-c">Bloqueado. Verificación de hardware pendiente; la aplicación no puede comprobar el apagado físico por sí sola.</p>
+              </div>
+            </details>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-lg-6">
+        <section class="card shadow-sm h-100" aria-labelledby="titulo-gestos">
+          <div class="card-header h6 mb-0" id="titulo-gestos">Tabla de gestos</div>
+          <div class="card-body table-responsive">
+            <table class="table table-sm table-striped align-middle" id="tabla-gestos">
+              <caption class="visually-hidden">Gestos habilitados y códigos semánticos</caption>
+              <thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th><th scope="col">Código</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="card shadow-sm mt-3" aria-labelledby="titulo-consola">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0" id="titulo-consola">Consola de eventos</h2>
+        <button class="btn btn-sm btn-outline-secondary" id="btn-limpiar-log" type="button">Limpiar consola</button>
+      </div>
+      <div class="card-body">
+        <ol class="consola" id="consola" aria-live="polite" aria-relevant="additions"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer py-3 mt-4">
+    <div class="container-xxl">
+      <p class="small mb-1">IoT Vision Lab · desarrollado por Isaaias Arrieta Prado · 2026 · proyecto independiente de CONTROL.</p>
+      <p class="small text-muted mb-0">Privacidad: video y landmarks se procesan solo en el navegador; sin grabación ni envío externo. Un HTTP 2xx o un evento WSS no prueba movimiento físico.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# Dependencias (el proyecto usa copias vendorificadas fijadas para el navegador)
+node_modules/
+
+# Secretos y entornos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+device-token*
+*-token*.txt
+secrets/
+
+# sesiones / credenciales locales
+.session/
+.playwright/
+test-results/
+playwright-report/
+
+# Capturas con posible contenido personal
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp4
+*.webm
+!docs/evidencias/*.svg
+
+# SO / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# caches
+.pytest_cache/
+__pycache__/
+*.pyc
+*.log
+
+# No se publican respaldos de CONTROL
+backups/
