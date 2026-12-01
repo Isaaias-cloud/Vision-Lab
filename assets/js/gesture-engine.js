@@ -12,11 +12,15 @@ import {
   isFist,
   isNaturallyOpenHand,
   fingerExtensionRatio,
+  fingerExtensionRatio3d,
   fingerJointAngles,
+  fingerJointAngles3d,
   palmOrientationDegrees,
   palmNormal,
   correctPalmNormal,
   dot3d,
+  dot2d,
+  normalize2d,
   sub2d,
   vectorAngleDegrees,
   handednessLabel,
@@ -61,11 +65,17 @@ function safeParams(calibration) {
   return { ...GESTURE_DEFAULTS, ...(calibration?.params ?? {}) };
 }
 
-function fingerState(landmarks, params) {
+function fingerState(landmarks, params, worldLandmarks = null) {
   const details = {};
   for (const key of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
     const ratio = fingerExtensionRatio(landmarks, key);
     const angles = fingerJointAngles(landmarks, key);
+    const worldRatio = worldLandmarks ? fingerExtensionRatio3d(worldLandmarks, key) : Number.NaN;
+    const worldAngles = worldLandmarks ? fingerJointAngles3d(worldLandmarks, key) : { proximal: Number.NaN, distal: Number.NaN };
+    const worldCurled = Number.isFinite(worldRatio)
+      && worldRatio <= params.dorsumFingerCurlRatio
+      && worldAngles.proximal <= params.dorsumFingerMaxJointAngleDegrees
+      && worldAngles.distal <= params.dorsumFingerMaxJointAngleDegrees;
     const minimum = key === 'thumb' ? params.thumbMinJointAngleDegrees : params.fingerMinJointAngleDegrees;
     const strict = isFingerExtended(landmarks, key, params.fingerExtensionRatio);
     const natural = isFingerExtended(landmarks, key, params.fingerNaturalExtensionRatio)
@@ -74,6 +84,10 @@ function fingerState(landmarks, params) {
       ratio,
       proximalAngle: angles.proximal,
       distalAngle: angles.distal,
+      worldRatio,
+      worldProximalAngle: worldAngles.proximal,
+      worldDistalAngle: worldAngles.distal,
+      worldCurled,
       strict,
       natural,
       status: natural ? 'EXTENDIDO' : ratio < params.fingerCurlRatio ? 'FLEXIONADO' : 'AMBIGUO',
@@ -93,12 +107,13 @@ function handEntry(raw, params) {
   const handedness = handednessLabel(raw?.handedness);
   const landmarks = raw?.landmarks ?? null;
   const valid = Boolean(validateLandmarks(landmarks));
-  const ext = valid ? fingerState(landmarks, params) : null;
+  const worldLandmarks = raw?.worldLandmarks ?? null;
+  const ext = valid ? fingerState(landmarks, params, worldLandmarks) : null;
   return {
     handedness,
     handednessScore: isFiniteNumber(raw?.score) ? raw.score : null,
     landmarks,
-    worldLandmarks: raw?.worldLandmarks ?? null,
+    worldLandmarks,
     valid,
     ext,
     fist: valid && isFist(landmarks, params.fingerCurlRatio),
@@ -152,6 +167,21 @@ function displayVector(landmarks, from, to) {
   return { x: -vector.x, y: vector.y };
 }
 
+function localThumbVector(landmarks) {
+  if (!landmarks || landmarks.length < 10) return null;
+  const displayPoint = (point) => ({ x: -point.x, y: point.y });
+  const wrist = displayPoint(landmarks[0]);
+  const middle = displayPoint(landmarks[9]);
+  const forward = normalize2d({ x: middle.x - wrist.x, y: middle.y - wrist.y });
+  const thumb = displayVector(landmarks, 1, 4);
+  if (!forward || !thumb) return null;
+  const lateral = { x: -forward.y, y: forward.x };
+  return {
+    x: dot2d(thumb, lateral),
+    y: dot2d(thumb, forward),
+  };
+}
+
 function directionLabel(vector) {
   if (!vector || !Number.isFinite(vector.x) || !Number.isFinite(vector.y)) return null;
   if (Math.abs(vector.x) <= Math.abs(vector.y) * 0.8) return null;
@@ -183,8 +213,45 @@ function fourCurled(hand, params) {
   ));
 }
 
+function fourCurledWithDorsumEvidence(hand, params) {
+  if (!hand.ext?.details) return false;
+  return ['index', 'middle', 'ring', 'pinky'].every((key) => {
+    const detail = hand.ext.details[key];
+    const conventional = isFingerCurled(hand.landmarks, key, params.fingerCurlRatio);
+    const world = Number.isFinite(detail.worldRatio)
+      && detail.worldRatio <= params.dorsumFingerCurlRatio
+      && Number.isFinite(detail.worldProximalAngle)
+      && Number.isFinite(detail.worldDistalAngle)
+      && detail.worldProximalAngle <= params.dorsumFingerMaxJointAngleDegrees
+      && detail.worldDistalAngle <= params.dorsumFingerMaxJointAngleDegrees;
+    return conventional || world;
+  });
+}
+
 function thumbOnly(hand, params) {
   return Boolean(hand.ext?.thumb && fourCurled(hand, params));
+}
+
+function dorsalExteriorThumbOnly(hand, params) {
+  return Boolean(hand.ext?.thumb && fourCurledWithDorsumEvidence(hand, params));
+}
+
+function dorsalThumbRejectionReason(hand, params) {
+  if (hand.orientation !== 'DORSO' || !hand.ext?.thumb) return null;
+  if (!fourCurledWithDorsumEvidence(hand, params)) return 'DORSO: flexión 3D insuficiente o ambigua';
+  if (exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness) !== 'EXTERIOR') {
+    return 'DORSO: dirección exterior del pulgar insuficiente o ambigua';
+  }
+  return null;
+}
+
+function exteriorDirectionLabel(vector, handedness) {
+  if (!vector || !Number.isFinite(vector.x) || !Number.isFinite(vector.y)) return null;
+  // Solo para el gesto dorsal exterior: permite hasta ~66° desde el eje
+  // lateral, manteniendo una componente lateral verificable y sin tocar 4/9/8.
+  if (Math.abs(vector.x) < 0.08 || Math.abs(vector.x) < Math.abs(vector.y) * 0.45) return null;
+  const exterior = handedness === 'LEFT' ? vector.x < 0 : vector.x > 0;
+  return exterior ? 'EXTERIOR' : 'INTERIOR';
 }
 
 function indexOnly(hand) {
@@ -219,12 +286,16 @@ export function classifyLeftHand(raw, calibration, previous = null) {
     return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_CAMARA', ...resultCode(GESTURE_CODES.RETROCEDER, 'Palma izquierda abierta hacia la cámara', 0.9) };
   }
 
+  if (dorsalExteriorThumbOnly(hand, params) && orientation === 'DORSO') {
+    const localDirection = exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness);
+    if (localDirection === 'EXTERIOR') {
+      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar exterior user-left + dorso hacia la cámara', 0.9) };
+    }
+  }
+
   if (thumbOnly(hand, params)) {
     const direction = displayVector(hand.landmarks, 1, 4);
     const horizontal = directionLabel(direction);
-    if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'DORSO') {
-      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar exterior user-left + dorso hacia la cámara', 0.9) };
-    }
     if (horizontal === 'USUARIO_DERECHA' && orientation === 'CAMARA') {
       return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_DERECHA, 'Pulgar interior user-right + palma hacia la cámara', 0.9) };
     }
@@ -239,9 +310,10 @@ export function classifyLeftHand(raw, calibration, previous = null) {
       return { ...diagnosticHand, gesture: 'INDICE_ARRIBA', ...resultCode(GESTURE_CODES.VELOCIDAD, 'Índice izquierdo arriba', 0.85) };
     }
   }
-  return neutralResult(diagnosticHand, naturallyOpen
+  const dorsalReason = dorsalThumbRejectionReason(diagnosticHand, params);
+  return neutralResult(diagnosticHand, dorsalReason ?? (naturallyOpen
     ? `Palma abierta rechazada: orientación ${orientation} (${orientationDetails.reason})`
-    : 'Mano izquierda sin patrón válido');
+    : 'Mano izquierda sin patrón válido'));
 }
 
 /** Clasificación de la mano derecha anatómica. */
@@ -275,14 +347,18 @@ export function classifyRightHand(raw, calibration, previous = null) {
     }
   }
 
+  if (dorsalExteriorThumbOnly(hand, params) && orientation === 'DORSO') {
+    const localDirection = exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness);
+    if (localDirection === 'EXTERIOR') {
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar interior user-right + dorso hacia la cámara', 0.9) };
+    }
+  }
+
   if (thumbOnly(hand, params)) {
     const direction = displayVector(hand.landmarks, 1, 4);
     const horizontal = directionLabel(direction);
     if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'CAMARA') {
       return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'Pulgar exterior user-left + palma hacia la cámara', 0.9) };
-    }
-    if (horizontal === 'USUARIO_DERECHA' && orientation === 'DORSO') {
-      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar interior user-right + dorso hacia la cámara', 0.9) };
     }
   }
 
@@ -292,9 +368,10 @@ export function classifyRightHand(raw, calibration, previous = null) {
       return { ...diagnosticHand, gesture: 'INDICE_ARRIBA', ...resultCode(GESTURE_CODES.ACTIVAR_RUIDO, 'Índice derecho arriba', 0.85) };
     }
   }
-  return neutralResult(diagnosticHand, naturallyOpen
+  const dorsalReason = dorsalThumbRejectionReason(diagnosticHand, params);
+  return neutralResult(diagnosticHand, dorsalReason ?? (naturallyOpen
     ? `Palma abierta rechazada: orientación ${orientation} (${orientationDetails.reason})`
-    : 'Mano derecha sin patrón válido');
+    : 'Mano derecha sin patrón válido'));
 }
 
 function absent(handedness, reason) {
@@ -316,6 +393,7 @@ function stopResult(reason, flags = {}) {
 
 function diagnosticHand(hand) {
   const thumbVector = hand.valid && hand.landmarks ? displayVector(hand.landmarks, 1, 4) : null;
+  const thumbLocalVector = hand.valid && hand.landmarks ? localThumbVector(hand.landmarks) : null;
   return {
     detected: Boolean(hand.valid),
     handedness: hand.handedness,
@@ -323,6 +401,10 @@ function diagnosticHand(hand) {
     thumbVector,
     thumbDirection: directionLabel(thumbVector) ?? 'NO_HORIZONTAL',
     thumbAngleDegrees: vectorAngleDegrees(thumbVector),
+    thumbLocalVector,
+    thumbLocalDirection: thumbLocalVector
+      ? (thumbLocalVector.x < 0 ? 'LOCAL_IZQUIERDA' : 'LOCAL_DERECHA') : 'NO_LOCAL',
+    thumbDorsumToleranceDegrees: 65.8,
     palmAngleDegrees: hand.palmAngleDegrees ?? Number.NaN,
     palmNormalRaw: hand.palmNormalRaw ?? null,
     palmNormal: hand.palmNormal ?? null,

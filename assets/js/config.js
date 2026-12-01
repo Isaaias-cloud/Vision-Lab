@@ -118,6 +118,8 @@ export const GESTURE_DEFAULTS = Object.freeze({
   fingerNaturalExtensionRatio: 0.80,
   fingerMinJointAngleDegrees: 120,
   thumbMinJointAngleDegrees: 108,
+  dorsumFingerCurlRatio: 0.78,
+  dorsumFingerMaxJointAngleDegrees: 150,
   depthWorldWeight: 0.6,
   depthScaleWeight: 0.4,
 });

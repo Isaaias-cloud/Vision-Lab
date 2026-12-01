@@ -5,7 +5,8 @@ import {
   vectorAngleDegrees, normalizeAngleDegrees, palmSize, palmWidth, pinchRatio,
   fingerExtensionRatio, isFingerExtended, isFingerCurled, isFist, isOpenHand,
   isThumbUp, palmOrientationDegrees, indexDirectionDegrees, depthSignal,
-  fingerJointAngles, isFingerNaturallyExtended, isNaturallyOpenHand, palmNormal, correctPalmNormal,
+  fingerJointAngles, fingerExtensionRatio3d, fingerJointAngles3d,
+  isFingerNaturallyExtended, isNaturallyOpenHand, palmNormal, correctPalmNormal,
   validateLandmarks, normalizeLandmarks, handednessLabel,
 } from '../assets/js/geometry.js';
 import { baseLandmarks, makeHand } from './fixtures/hands.mjs';
@@ -126,6 +127,15 @@ test('la normal de palma corrige solo el winding anatómico de LEFT', () => {
   assert.ok(right.y > 0);
   assert.equal(Math.sign(left.x), -Math.sign(raw.x));
   assert.equal(Math.sign(right.x), Math.sign(raw.x));
+});
+
+test('la evidencia 3D distingue dedos flexionados durante oclusión dorsal', () => {
+  const curled = makeHand({ handedness: 'RIGHT', pattern: 'thumbRightBack' }).worldLandmarks;
+  const open = makeHand({ handedness: 'RIGHT', pattern: 'openBack' }).worldLandmarks;
+  assert.ok(fingerExtensionRatio3d(curled, 'index') < 0.78);
+  assert.ok(fingerExtensionRatio3d(open, 'index') > 0.95);
+  assert.ok(fingerJointAngles3d(curled, 'index').proximal < 150);
+  assert.ok(fingerJointAngles3d(open, 'index').proximal > 170);
 });
 
 function scale(points, factor) {

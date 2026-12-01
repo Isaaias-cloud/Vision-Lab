@@ -61,6 +61,12 @@ Los códigos 2, 4, 9 y 10 usan ahora posturas laterales con la muñeca natural: 
 
 La orientación `DORSO` se obtiene por similitud negativa con la referencia frontal calibrada. La similitud positiva conserva `CAMARA`; no se usa valor absoluto ni se modifica nuevamente la corrección de normal de `LEFT`.
 
+## CV-06.2.5 — dorso y pulgar exterior
+
+La clasificación convencional 2D permanece sin cambios para todos los gestos. Solo en `DORSO` con pulgar exterior de los códigos 2 y 10, cada uno de índice, medio, anular y meñique puede acreditarse por flexión 2D o por evidencia 3D independiente: ratio de extensión `≤ 0.78` y ambos ángulos articulares `≤ 150°`. No se flexionan dedos automáticamente, no se acepta una mano dorsal abierta y la ambigüedad conserva DETENER.
+
+La dirección exterior dorsal usa coordenadas locales de la mano, con magnitud lateral mínima `0.08` y tolerancia de componente longitudinal de `0.45` (aprox. `65.8°` desde el eje lateral). Los códigos 4, 9 y 8 conservan sus reglas anteriores.
+
 ## Alcance de evidencia
 
 Las pruebas sintéticas automatizadas verifican la tabla, geometría, negativos y arbitraje. No sustituyen la validación física de cámara, distancia, iluminación, lateralidad ni precisión temporal, que deben quedar confirmadas por el usuario en la interfaz local.

@@ -1,4 +1,4 @@
-# Evidencia — resultados CV-06.2.4
+# Evidencia — resultados CV-06.2.5
 
 **Fecha:** 2026-12-01
 **Comando:** `npm test` (`node --test tests/*.test.js`)
@@ -6,15 +6,15 @@
 ## Regresión observada
 
 ```text
-ℹ tests 77
+ℹ tests 80
 ℹ suites 0
-ℹ pass 77
+ℹ pass 80
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ```
 
-La duración observada en la ejecución final fue aproximadamente 0.774 s. Se conservan `salida-pruebas.txt` y `salida-pruebas-cv061.txt` como evidencia histórica; no se sobrescriben.
+La duración observada en la ejecución final fue aproximadamente 0.827 s. Se conservan `salida-pruebas.txt` y `salida-pruebas-cv061.txt` como evidencia histórica; no se sobrescriben.
 
 ## Cobertura añadida
 
@@ -30,6 +30,8 @@ La duración observada en la ejecución final fue aproximadamente 0.774 s. Se co
 - CV-06.2.3: normal cruda/corregida para LEFT/RIGHT, orientación 2/4/9/10, vector/dirección/ángulo del pulgar, estabilidad con una sola mano y razón temporal de confirmación/reinicio.
 - CV-06.2.4: landmarks 3D coherentes para pulgares laterales ergonómicos, inclinaciones diagonales, distinción `CAMARA`/`DORSO`, rechazo de posturas antiguas y ambigüedad.
 - CV-06.2.4: independencia entre el espejo de presentación y el código anatómico.
+- CV-06.2.5: evidencia 3D por dedo para flexión dorsal con proyección 2D ocluida, rechazo de mano dorsal completamente abierta y dirección exterior local para 2/10.
+- CV-06.2.5: umbrales nuevos localizados: ratio 3D `≤ 0.78`, ángulos articulares `≤ 150°`, magnitud lateral local `≥ 0.08` y tolerancia longitudinal `0.45` (aprox. 65.8°). No se modificaron los umbrales globales.
 - Regresión completa de autenticación/autorización simuladas, REST/WSS, controlador, renovación y respuestas tardías.
 
 ## Verificaciones adicionales
@@ -41,4 +43,4 @@ node --check            -> OK para 35 archivos JS/MJS del proyecto
 git diff --check        -> sin errores; solo advertencias de conversión CRLF de Git
 ```
 
-No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. CV-06.2.3 fue confirmada por el usuario con cámara real; las nuevas posturas CV-06.2.4, responsividad y FPS no se deducen de esta regresión y quedan pendientes de confirmación.
+No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. CV-06.2.3 fue confirmada por el usuario con cámara real; las nuevas posturas CV-06.2.4/CV-06.2.5, responsividad y FPS no se deducen de esta regresión y quedan pendientes de confirmación.

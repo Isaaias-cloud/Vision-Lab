@@ -1,4 +1,4 @@
-# Estado actual — CV-06.2.4
+# Estado actual — CV-06.2.5
 
 **Fecha:** 2026-12-01
 **Repositorio:** `IoT_Vision_Lab`  
@@ -6,11 +6,12 @@
 **HEAD de cierre CV-06.1:** `088939f14ad687cd7aed07b52d8ee127f671df69`.
 **Commit local CV-06.2.2:** `15d8fc79fa3cfab08523aa378b6d9d4f0bd1b2c8`.
 **Commit local CV-06.2.3:** `fbe07c038b69373d9f6144449d9284ce216f3e82`.
-**Commit local CV-06.2.4:** creado; consultar `git rev-parse HEAD` (sin push).
+**Commit local CV-06.2.4:** `68f1d0f8030f77320cd0fe22568b044a15d5883b` (sin push).
+**Commit local CV-06.2.5:** creado; consultar `git rev-parse HEAD` (sin push).
 
 ## Punto de continuación
 
-CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 y CV-06.2.3 se conservan. CV-06.2.4 modifica exclusivamente la postura de los pulgares laterales 2/4/9/10; se mantienen bloqueadas la autenticación real, la publicación y cualquier conexión a producción.
+CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2, CV-06.2.3 y CV-06.2.4 se conservan. CV-06.2.5 modifica exclusivamente la evidencia complementaria para pulgar exterior con dorso visible en 2/10; se mantienen bloqueadas la autenticación real, la publicación y cualquier conexión a producción.
 
 ## Preparación autorizada
 
@@ -24,7 +25,7 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 y CV-06.2.3 se 
 
 ## Resultados ya verificables
 
-- `npm test`: 77/77 aprobadas, 0 fallidas; la nueva regresión cubre posturas ergonómicas, diagonales, rechazo de posturas obsoletas, ambigüedad y espejo de presentación.
+- `npm test`: 80/80 aprobadas, 0 fallidas; las nuevas regresiones cubren evidencia 3D durante oclusión dorsal, rechazo de mano dorsal abierta, posturas ergonómicas, diagonales, ambigüedad y espejo de presentación.
 - `npm run verify:assets`: 5/5 hashes correctos.
 - `npm run check:secrets`: sin patrones detectados.
 - Sintaxis JavaScript y `git diff --check`: correctos.
@@ -38,13 +39,14 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 y CV-06.2.3 se 
 - CV-06.2.1: reemplazada la tabla antigua de profundidad/pinza por 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12 y 13; 7 queda reservado y 11 se limita al catálogo local. Añadidas normales 3D de palma, orientación relativa a la calibración, puño de cinco dedos, arbitraje de Spider-Man y negativos/conflictos.
 - CV-06.2.1: la regresión sintética cubre tres intentos por gesto habilitado, ausencia, puño, conflicto, Spider-Man aislado/dual, lateralidad e invalidación. La validación física de la nueva tabla todavía no ha sido realizada.
 - Documentación reconciliada: tabla canónica, informe, pruebas, arquitectura, rendimiento, autorizaciones y fuente del PDF ya describen el código 11 como local-only y no presentan consultas públicas de API como REST/WSS autenticado.
-- `npm run verify:assets`: OK, 5/5 hashes. `npm run check:secrets`: OK, sin patrones. `node --check`: OK en todos los JS/MJS del proyecto. `git diff --check`: sin errores. El PDF CV-06.2.4 se regeneró en dos páginas A4 y se revisó visualmente; el paginado no deja una línea aislada.
+- `npm run verify:assets`: OK, 5/5 hashes. `npm run check:secrets`: OK, sin patrones. `node --check`: OK en todos los JS/MJS del proyecto. `git diff --check`: sin errores. El PDF CV-06.2.5 se regeneró en dos páginas A4 y se revisó visualmente; el paginado no deja una línea aislada.
 - CV-06.2.2: la causa exacta del fallo de AVANZAR era el ratio rígido `0.88` para los cinco dedos, especialmente el pulgar natural, junto con el rechazo global `normal.z >= -0.2` después de una similitud válida contra la referencia calibrada.
 - CV-06.2.2: se añadió extensión natural acotada (`0.80`, ángulos mínimos 120°/108°), comparación de normal por lateralidad calibrada y panel diagnóstico opcional oculto por defecto. La normal invertida sintética reconoce AVANZAR y las variantes conservan 1/12/13.
 - CV-06.2.3: la causa de 2/4 era el winding opuesto de `wrist→index × wrist→pinky` para `LEFT`; se añadió inversión vectorial completa solo para `LEFT`, aplicada tanto en calibración como clasificación. `RIGHT` conserva su marco. No se cambiaron umbrales ni códigos.
 - CV-06.2.3: el diagnóstico ahora muestra normal cruda/corregida, vector/dirección/ángulo del pulgar, candidato, estabilidad acumulada y razón temporal. El usuario confirmó la corrección con cámara real; la mano opuesta ausente no reinicia un comando individual de 250 ms.
 - CV-06.2.4: 2 y 10 usan dorso hacia la cámara; 4 y 9 usan palma hacia la cámara. Las posturas antiguas con pulgar lateral y palma hacia arriba/abajo se rechazan. La similitud positiva/negativa con la referencia frontal distingue `CAMARA`/`DORSO`; no se usa valor absoluto ni se modifican umbrales de extensión/flexión. El espejo de presentación conserva el código.
-- El usuario confirmó que `npm run dev` está activo en `http://127.0.0.1:4173/`; CV-06.2.3 fue confirmada con cámara real. CV-06.2.4 requiere validación física posterior.
+- CV-06.2.5: la causa reproducida fue doble: la proyección 2D dorsal puede mostrar dedos flexionados como extendidos y la dirección global rechazaba diagonales exteriores con `abs(x) <= 0.8*abs(y)`. Se añadió evidencia 3D por dedo solo para `DORSO` + pulgar exterior, con ratio `≤ 0.78` y ángulos `≤ 150°`; el pulgar usa coordenadas locales, magnitud lateral `≥ 0.08` y tolerancia longitudinal `0.45` (aprox. 65.8°). Los umbrales globales, 4/9/8 y la prioridad DETENER no cambian. La corrección física de 2/10 sigue pendiente de confirmación del usuario.
+- El usuario confirmó que `npm run dev` está activo en `http://127.0.0.1:4173/`; CV-06.2.3 fue confirmada con cámara real. CV-06.2.5 requiere validación física posterior.
 - El intento de iniciar otra instancia devolvió `EADDRINUSE` en `127.0.0.1:4173`, por lo que el puerto ya está ocupado por un servidor local existente; la verificación HTTP desde el sandbox quedó limitada por permisos de socket.
 - Chrome mostró la aplicación con título `IoT Vision Lab — Control gestual de excavadora`.
 - El usuario confirmó que el video de cámara aparece; inicialización visual de cámara: observada, sin marcar aún detección de manos.
@@ -54,7 +56,7 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 y CV-06.2.3 se 
 
 ## Siguiente acción exacta
 
-Recargar `http://127.0.0.1:4173/`, activar opcionalmente el diagnóstico y realizar tres intentos físicos de 2, 4, 9 y 10 con la nueva distribución. No marcar estas posturas como aprobadas sin confirmación del usuario. Mantener pendientes rendimiento, responsividad, foco, cierre y pérdida de seguimiento.
+Recargar `http://127.0.0.1:4173/`, activar opcionalmente el diagnóstico y realizar tres intentos físicos de 2 y 10 con dorso visible y pulgar exterior diagonal. No marcar 2/10 como aprobados sin confirmación del usuario. Mantener pendientes 4/9, rendimiento, responsividad, foco, cierre y pérdida de seguimiento. El commit local verificado se consulta con `git rev-parse HEAD`; no iniciar CV-06.2.6 ni CV-07.1 sin autorización.
 
 ## Integridad externa
 

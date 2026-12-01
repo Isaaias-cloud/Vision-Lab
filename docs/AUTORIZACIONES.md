@@ -33,6 +33,13 @@
 - Añadir regresiones sintéticas con landmarks 3D coherentes, actualizar documentación/evidencias/PDF y crear solo un commit local.
 - Mantener simulación local; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
 
+## Continuación autorizada CV-06.2.5
+
+- Corregir exclusivamente la clasificación de pulgar exterior con dorso visible para códigos 2 y 10 dentro de `IoT_Vision_Lab`.
+- Añadir evidencia 3D localizada y dirección exterior en coordenadas de la mano, sin relajar umbrales globales ni cambiar la tabla aprobada.
+- Añadir regresiones sintéticas, diagnóstico opcional, documentación, evidencias y PDF; crear únicamente un commit local verificado.
+- Mantener pendientes las pruebas físicas hasta confirmación del usuario; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.

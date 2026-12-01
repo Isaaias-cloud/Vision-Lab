@@ -70,6 +70,14 @@ function rotateAroundWrist(hand, degrees) {
   };
 }
 
+function occludedDorsumProjection(hand) {
+  const projectedOpen = makeHand({ handedness: hand.handedness, pattern: 'open' }).landmarks;
+  return {
+    ...hand,
+    landmarks: hand.landmarks.map((point, index) => index >= 5 ? { ...projectedOpen[index] } : { ...point }),
+  };
+}
+
 function reverseWorldNormal(hand) {
   const origin = hand.worldLandmarks[0];
   return {
@@ -197,6 +205,29 @@ test('pulgar hacia arriba conserva LUZ y orientación ambigua se rechaza', () =>
   const ambiguous = single('LEFT', 'thumbLeftAmbiguous');
   assert.equal(ambiguous.code, GESTURE_CODES.STOP);
   assert.equal(ambiguous.hands.left.orientation, 'LATERAL');
+});
+
+test('el complemento 3D rescata flexión dorsal con proyección 2D ocluida', () => {
+  const left = classifyFrame({
+    hands: [occludedDorsumProjection(makeHand({ handedness: 'LEFT', pattern: 'thumbLeftBack' }))],
+    calibration: calibrated(),
+  });
+  const right = classifyFrame({
+    hands: [occludedDorsumProjection(makeHand({ handedness: 'RIGHT', pattern: 'thumbRightBack' }))],
+    calibration: calibrated(),
+  });
+  assert.equal(left.code, GESTURE_CODES.GIRAR_IZQUIERDA);
+  assert.equal(right.code, GESTURE_CODES.GIRAR_PALA_DERECHA);
+  assert.ok(left.diagnostic.hands.left.fingers.index.worldRatio < 0.78);
+  assert.ok(right.diagnostic.hands.right.fingers.index.worldRatio < 0.78);
+});
+
+test('mano dorsal completamente abierta no activa 2 ni 10', () => {
+  for (const handedness of ['LEFT', 'RIGHT']) {
+    const result = single(handedness, 'openBack');
+    assert.equal(result.code, GESTURE_CODES.STOP, handedness);
+    assert.equal(result.diagnostic.hands[handedness === 'LEFT' ? 'left' : 'right'].orientation, 'DORSO');
+  }
 });
 
 test('palma derecha conserva la separación entre cámara, techo y suelo', () => {

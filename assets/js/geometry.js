@@ -217,6 +217,18 @@ export function fingerExtensionRatio(landmarks, fingerKey) {
   return distance2d(mcp, tip) / pathLength;
 }
 
+/** Rectitud 3D complementaria para oclusiones, sin sustituir el ratio 2D. */
+export function fingerExtensionRatio3d(landmarks, fingerKey) {
+  const valid = validateLandmarks(landmarks);
+  const finger = FINGERS[fingerKey];
+  if (!valid || !finger) return Number.NaN;
+  const pathLength = distance3d(valid[finger.mcp], valid[finger.pip])
+    + distance3d(valid[finger.pip], valid[finger.dip])
+    + distance3d(valid[finger.dip], valid[finger.tip]);
+  if (!Number.isFinite(pathLength) || pathLength < 1e-9) return Number.NaN;
+  return distance3d(valid[finger.mcp], valid[finger.tip]) / pathLength;
+}
+
 /** Ángulo articular interno; 180° representa un dedo extendido. */
 export function jointAngleDegrees(a, b, c) {
   if (!isValidLandmark(a) || !isValidLandmark(b) || !isValidLandmark(c)) return Number.NaN;
@@ -231,6 +243,23 @@ export function fingerJointAngles(landmarks, fingerKey) {
   return {
     proximal: jointAngleDegrees(valid[finger.mcp], valid[finger.pip], valid[finger.dip]),
     distal: jointAngleDegrees(valid[finger.pip], valid[finger.dip], valid[finger.tip]),
+  };
+}
+
+/** Ángulos articulares 3D complementarios para una mano parcialmente ocluida. */
+export function fingerJointAngles3d(landmarks, fingerKey) {
+  const valid = validateLandmarks(landmarks);
+  const finger = FINGERS[fingerKey];
+  if (!valid || !finger) return { proximal: Number.NaN, distal: Number.NaN };
+  const angle3d = (a, b, c) => {
+    const first = normalize3d(sub3d(b, a));
+    const second = normalize3d(sub3d(b, c));
+    if (!first || !second) return Number.NaN;
+    return Math.acos(Math.min(1, Math.max(-1, dot3d(first, second)))) * 180 / Math.PI;
+  };
+  return {
+    proximal: angle3d(valid[finger.mcp], valid[finger.pip], valid[finger.dip]),
+    distal: angle3d(valid[finger.pip], valid[finger.dip], valid[finger.tip]),
   };
 }
 

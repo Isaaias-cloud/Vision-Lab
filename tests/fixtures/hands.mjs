@@ -226,6 +226,9 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
   if (pattern === 'openUp' || pattern === 'openDown') {
     world = setPalmOrientation(copy(points), pattern === 'openUp' ? 'up' : 'down', handedness);
   }
+  if (pattern === 'openBack') {
+    world = setPalmFace(copy(points), handedness, 'back');
+  }
   if (pattern === 'palmForward' || pattern === 'palmBack') {
     const factor = pattern === 'palmForward' ? 1.35 : 0.65;
     const scaled = scaleAround(points, { x: 0.5, y: 0.92 }, factor);

@@ -143,7 +143,9 @@ export class LabUI {
         const ratio = Number.isFinite(value.ratio) ? value.ratio.toFixed(2) : '—';
         const angle = Number.isFinite(value.proximalAngle) && Number.isFinite(value.distalAngle)
           ? `${value.proximalAngle.toFixed(0)}/${value.distalAngle.toFixed(0)}°` : '—';
-        return `${key}:${value.status} r=${ratio} a=${angle}`;
+        const world = hand.orientation === 'DORSO' && Number.isFinite(value.worldRatio)
+          ? ` · 3D=${value.worldCurled ? 'FLEXIONADO' : 'NO FLEXIONADO'} r3=${value.worldRatio.toFixed(2)}` : '';
+        return `${key}:${value.status} r=${ratio} a=${angle}${world}`;
       }).join(' · ');
     };
     const palmText = (hand) => {
@@ -161,7 +163,11 @@ export class LabUI {
       const vector = hand.thumbVector && [hand.thumbVector.x, hand.thumbVector.y].every(Number.isFinite)
         ? `(${hand.thumbVector.x.toFixed(2)}, ${hand.thumbVector.y.toFixed(2)})` : '—';
       const angle = Number.isFinite(hand.thumbAngleDegrees) ? `${hand.thumbAngleDegrees.toFixed(1)}°` : '—';
-      return `vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle}`;
+      const local = hand.thumbLocalVector && [hand.thumbLocalVector.x, hand.thumbLocalVector.y].every(Number.isFinite)
+        ? `(${hand.thumbLocalVector.x.toFixed(2)}, ${hand.thumbLocalVector.y.toFixed(2)})` : '—';
+      const tolerance = Number.isFinite(hand.thumbDorsumToleranceDegrees)
+        ? ` · tolerancia dorsal=${hand.thumbDorsumToleranceDegrees.toFixed(1)}°` : '';
+      return `vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
     };
     const left = diagnostic.hands?.left;
     const right = diagnostic.hands?.right;

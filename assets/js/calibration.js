@@ -66,6 +66,12 @@ export function validateThresholds(params) {
   if (params.thumbMinJointAngleDegrees < 90 || params.thumbMinJointAngleDegrees > 180) {
     throw new RangeError('thumbMinJointAngleDegrees fuera de rango');
   }
+  if (params.dorsumFingerCurlRatio <= params.fingerCurlRatio || params.dorsumFingerCurlRatio >= 1) {
+    throw new RangeError('dorsumFingerCurlRatio debe estar entre curl y 1');
+  }
+  if (params.dorsumFingerMaxJointAngleDegrees < 90 || params.dorsumFingerMaxJointAngleDegrees > 180) {
+    throw new RangeError('dorsumFingerMaxJointAngleDegrees fuera de rango');
+  }
   const weightSum = params.depthWorldWeight + params.depthScaleWeight;
   if (weightSum <= 0) throw new RangeError('Los pesos de profundidad no pueden ser cero');
   return true;
