@@ -6,15 +6,15 @@ La clasificación usa la lateralidad anatómica entregada por MediaPipe. La vist
 |---:|---|---|---|---|
 | 0 | Cualquiera | Puño completo, ausencia de gesto, pérdida o conflicto | DETENER | Seguridad; inmediato |
 | 1 | Derecha | Cinco dedos extendidos, palma hacia la cámara | AVANZAR | Individual |
-| 2 | Izquierda | Cuatro dedos cerrados, pulgar user-left, palma arriba | GIRAR_IZQUIERDA | Individual |
+| 2 | Izquierda | Cuatro dedos cerrados, pulgar exterior user-left, dorso hacia la cámara | GIRAR_IZQUIERDA | Individual |
 | 3 | Izquierda | Cinco dedos extendidos, palma hacia la cámara | RETROCEDER | Individual |
-| 4 | Izquierda | Cuatro dedos cerrados, pulgar user-right, palma abajo | GIRAR_DERECHA | Individual |
+| 4 | Izquierda | Cuatro dedos cerrados, pulgar interior user-right, palma hacia la cámara | GIRAR_DERECHA | Individual |
 | 5 | Derecha | Índice arriba; demás dedos cerrados | ACTIVAR_RUIDO | Individual |
 | 6 | Izquierda | Índice arriba; demás dedos cerrados | VELOCIDAD | Individual |
 | 7 | - | DEMO | - | Reservado y deshabilitado |
 | 8 | Izquierda | Pulgar arriba; demás dedos cerrados | LUZ | Individual |
-| 9 | Derecha | Cuatro dedos cerrados, pulgar user-left, palma abajo | GIRAR_PALA_IZQUIERDA | Individual |
-| 10 | Derecha | Cuatro dedos cerrados, pulgar user-right, palma arriba | GIRAR_PALA_DERECHA | Individual |
+| 9 | Derecha | Cuatro dedos cerrados, pulgar exterior user-left, palma hacia la cámara | GIRAR_PALA_IZQUIERDA | Individual |
+| 10 | Derecha | Cuatro dedos cerrados, pulgar interior user-right, dorso hacia la cámara | GIRAR_PALA_DERECHA | Individual |
 | 11 | Ambas | Señal Spider-Man en ambas manos: pulgar, índice y meñique extendidos; medio y anular cerrados; palmas hacia la cámara | APAGAR | Solo simulación local; nunca remoto |
 | 12 | Derecha | Cinco dedos extendidos, palma hacia el techo | MIRAR_ARRIBA | Individual |
 | 13 | Derecha | Cinco dedos extendidos, palma hacia el suelo | MIRAR_ABAJO | Individual |
@@ -32,6 +32,7 @@ La estabilidad de una intención individual se mantiene en 250 ms; una pérdida 
 - La orientación de palma usa una normal 3D y la referencia neutral capturada; no depende del espejo.
 - El producto vectorial de la normal tiene winding anatómico opuesto para `LEFT`; `correctPalmNormal` invierte el vector completo únicamente para `LEFT`. La normal cruda se conserva solo como diagnóstico y la referencia neutral se guarda ya corregida. `RIGHT` no se invierte.
 - La comparación con la cámara usa el producto punto contra la referencia neutral de la misma lateralidad; no se impone un signo global de `normal.z` después de esa comparación.
+- La similitud direccional positiva identifica la palma hacia la cámara (`CAMARA`) y la negativa la orientación opuesta (`DORSO`). No se usa valor absoluto del producto punto.
 - Pulgar e índice se evalúan por dirección en la vista del usuario, invirtiendo X únicamente para presentación espejo.
 - Un puño exige los cinco dedos flexionados; un pulgar extendido no puede clasificarse como puño.
 - La calibración guarda solo parámetros numéricos y referencias geométricas resumidas; no almacena imágenes, video ni listas de landmarks.
@@ -53,6 +54,12 @@ El panel «Diagnóstico CV opcional» está oculto por defecto. Si se activa, mu
 La evidencia sintética reproducible mostró que los signos de `Y` observados para los comandos 2 y 4 de la mano izquierda eran opuestos a los de la mano derecha por el winding de la normal, no por el espejo. La corrección es específica por lateralidad y conserva 2/4 en `LEFT`, 9/10 en `RIGHT`, además de 1/12/13.
 
 El diagnóstico opcional expone normal cruda y corregida, vector/dirección/ángulo del pulgar, candidato y estado temporal. El controlador registra los milisegundos acumulados y el motivo de reinicio o confirmación. Para un comando individual, la mano opuesta ausente se informa como opcional y no reinicia la estabilidad de 250 ms.
+
+## CV-06.2.4 — distribución ergonómica de pulgares
+
+Los códigos 2, 4, 9 y 10 usan ahora posturas laterales con la muñeca natural: 2 y 10 requieren el dorso hacia la cámara; 4 y 9 requieren la palma hacia la cámara. El pulgar puede mantener una diagonal moderada mientras su componente lateral sea dominante. Las antiguas combinaciones de pulgar lateral con palma hacia arriba o abajo se rechazan; las palmas hacia techo/suelo quedan reservadas para 12/13.
+
+La orientación `DORSO` se obtiene por similitud negativa con la referencia frontal calibrada. La similitud positiva conserva `CAMARA`; no se usa valor absoluto ni se modifica nuevamente la corrección de normal de `LEFT`.
 
 ## Alcance de evidencia
 

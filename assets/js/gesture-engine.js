@@ -114,9 +114,13 @@ function palmOrientationDetails(hand, calibration) {
   // La referencia neutral usa la misma normal corregida por lateralidad. Así
   // el winding anatómico de LEFT no altera la tabla de comandos.
   const cameraSimilarity = reference ? dot3d(normal, reference) : normal.z;
-  // La referencia neutral se captura con la palma hacia la cámara.
+  // La referencia neutral se captura con la palma hacia la cámara. El signo
+  // se conserva: el valor negativo identifica el dorso, no una cámara válida.
   if (cameraSimilarity >= 0.62) {
     return { orientation: 'CAMARA', rawNormal, normal, similarity: cameraSimilarity, reason: 'Normal compatible con referencia de cámara' };
+  }
+  if (cameraSimilarity <= -0.62) {
+    return { orientation: 'DORSO', rawNormal, normal, similarity: cameraSimilarity, reason: 'Normal opuesta a la referencia: dorso hacia la cámara' };
   }
   // Convención MediaPipe: Y crece hacia abajo; la normal se interpreta
   // respecto al mundo para distinguir techo/suelo, no respecto al espejo.
@@ -218,11 +222,11 @@ export function classifyLeftHand(raw, calibration, previous = null) {
   if (thumbOnly(hand, params)) {
     const direction = displayVector(hand.landmarks, 1, 4);
     const horizontal = directionLabel(direction);
-    if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'ARRIBA') {
-      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_PALMA_ARRIBA', ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar user-left + palma hacia arriba', 0.9) };
+    if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'DORSO') {
+      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar exterior user-left + dorso hacia la cámara', 0.9) };
     }
-    if (horizontal === 'USUARIO_DERECHA' && orientation === 'ABAJO') {
-      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_PALMA_ABAJO', ...resultCode(GESTURE_CODES.GIRAR_DERECHA, 'Pulgar user-right + palma hacia abajo', 0.9) };
+    if (horizontal === 'USUARIO_DERECHA' && orientation === 'CAMARA') {
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_DERECHA, 'Pulgar interior user-right + palma hacia la cámara', 0.9) };
     }
     if (isVerticalUp(direction)) {
       return { ...diagnosticHand, gesture: 'PULGAR_ARRIBA', ...resultCode(GESTURE_CODES.LUZ, 'Pulgar izquierdo arriba', 0.85) };
@@ -274,11 +278,11 @@ export function classifyRightHand(raw, calibration, previous = null) {
   if (thumbOnly(hand, params)) {
     const direction = displayVector(hand.landmarks, 1, 4);
     const horizontal = directionLabel(direction);
-    if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'ABAJO') {
-      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_PALMA_ABAJO', ...resultCode(GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'Pulgar user-left + palma hacia abajo', 0.9) };
+    if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'CAMARA') {
+      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'Pulgar exterior user-left + palma hacia la cámara', 0.9) };
     }
-    if (horizontal === 'USUARIO_DERECHA' && orientation === 'ARRIBA') {
-      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_PALMA_ARRIBA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar user-right + palma hacia arriba', 0.9) };
+    if (horizontal === 'USUARIO_DERECHA' && orientation === 'DORSO') {
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar interior user-right + dorso hacia la cámara', 0.9) };
     }
   }
 

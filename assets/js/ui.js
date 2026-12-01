@@ -240,14 +240,14 @@ export class LabUI {
     if (!catalog) return;
     const rows = [
       ['Derecha', 'Cinco dedos, palma hacia cámara', 'AVANZAR', 1],
-      ['Izquierda', 'Pulgar user-left, palma arriba', 'GIRAR_IZQUIERDA', 2],
+      ['Izquierda', 'Pulgar exterior user-left, dorso hacia cámara', 'GIRAR_IZQUIERDA', 2],
       ['Izquierda', 'Cinco dedos, palma hacia cámara', 'RETROCEDER', 3],
-      ['Izquierda', 'Pulgar user-right, palma abajo', 'GIRAR_DERECHA', 4],
+      ['Izquierda', 'Pulgar interior user-right, palma hacia cámara', 'GIRAR_DERECHA', 4],
       ['Derecha', 'Índice arriba', 'ACTIVAR_RUIDO', 5],
       ['Izquierda', 'Índice arriba', 'VELOCIDAD', 6],
       ['Izquierda', 'Pulgar arriba', 'LUZ', 8],
-      ['Derecha', 'Pulgar user-left, palma abajo', 'GIRAR_PALA_IZQUIERDA', 9],
-      ['Derecha', 'Pulgar user-right, palma arriba', 'GIRAR_PALA_DERECHA', 10],
+      ['Derecha', 'Pulgar exterior user-left, palma hacia cámara', 'GIRAR_PALA_IZQUIERDA', 9],
+      ['Derecha', 'Pulgar interior user-right, dorso hacia cámara', 'GIRAR_PALA_DERECHA', 10],
       ['Ambas', 'Señal Spider-Man en ambas manos', 'APAGAR (solo local)', 11],
       ['Derecha', 'Palma abierta hacia techo / suelo', 'MIRAR_ARRIBA / MIRAR_ABAJO', '12 / 13'],
       ['Sistema', 'Puño, ausencia, pérdida, conflicto o botón', 'DETENER', 0],

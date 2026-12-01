@@ -72,6 +72,63 @@ function setPalmOrientation(world, orientation, handedness = 'RIGHT') {
   return world;
 }
 
+function sub3(a, b) {
+  return { x: b.x - a.x, y: b.y - a.y, z: (b.z ?? 0) - (a.z ?? 0) };
+}
+
+function cross3(a, b) {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
+}
+
+function dot3(a, b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+function normalize3(point) {
+  const length = Math.hypot(point.x, point.y, point.z);
+  return length > 1e-9 ? { x: point.x / length, y: point.y / length, z: point.z / length } : null;
+}
+
+/** Rota todos los landmarks 3D para obtener una normal objetivo coherente. */
+function setPalmFace(world, handedness, face) {
+  const corrected = face === 'front'
+    ? { x: 0, y: 0, z: handedness === 'LEFT' ? -1 : 1 }
+    : face === 'back'
+      ? { x: 0, y: 0, z: handedness === 'LEFT' ? 1 : -1 }
+      : { x: 0.62, y: 0.50, z: 0.60 };
+  const rawTarget = handedness === 'LEFT'
+    ? { x: -corrected.x, y: -corrected.y, z: -corrected.z }
+    : corrected;
+  const target = normalize3(rawTarget);
+  const current = normalize3(cross3(sub3(world[0], world[5]), sub3(world[0], world[17])));
+  if (!target || !current) return world;
+  const cosine = Math.max(-1, Math.min(1, dot3(current, target)));
+  let axis = cross3(current, target);
+  let axisLength = Math.hypot(axis.x, axis.y, axis.z);
+  if (axisLength <= 1e-9) {
+    if (cosine >= 0) return world;
+    axis = Math.abs(current.x) < 0.9 ? cross3(current, { x: 1, y: 0, z: 0 }) : cross3(current, { x: 0, y: 1, z: 0 });
+    axisLength = Math.hypot(axis.x, axis.y, axis.z);
+  }
+  axis = { x: axis.x / axisLength, y: axis.y / axisLength, z: axis.z / axisLength };
+  const sine = Math.sqrt(Math.max(0, 1 - cosine * cosine));
+  const wrist = world[0];
+  return world.map((point) => {
+    const vector = sub3(wrist, point);
+    const cross = cross3(axis, vector);
+    const projection = dot3(axis, vector);
+    return {
+      x: wrist.x + vector.x * cosine + cross.x * sine + axis.x * projection * (1 - cosine),
+      y: wrist.y + vector.y * cosine + cross.y * sine + axis.y * projection * (1 - cosine),
+      z: (wrist.z ?? 0) + vector.z * cosine + cross.z * sine + axis.z * projection * (1 - cosine),
+    };
+  });
+}
+
 function scaleAround(points, center, factor) {
   return points.map((p) => ({
     x: center.x + (p.x - center.x) * factor,
@@ -92,9 +149,10 @@ function rotateAround(points, center, degrees) {
 }
 
 /**
- * pattern: open | fist | thumbUp | thumbLeftUp | thumbRightDown |
- *          thumbLeftDown | thumbRightUp | indexUp | spider | openUp | openDown
- *          | además de aliases históricos para pruebas de regresión.
+ * pattern: open | fist | thumbUp | thumbLeftBack | thumbRightCamera |
+ *          thumbLeftCamera | thumbRightBack | indexUp | spider | openUp | openDown
+ *          old thumbLeftUp/thumbRightDown/thumbLeftDown/thumbRightUp remain
+ *          available as obsolete negative postures.
  */
 export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 } = {}) {
   const points = baseLandmarks();
@@ -113,6 +171,31 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
   if (pattern === 'thumbUp') {
     curlAll(points);
     extendThumb(points, { dx: 0, dy: -1 });
+  }
+  if (pattern === 'thumbLeftBack' || pattern === 'thumbLeftBackDiagonal') {
+    curlAll(points);
+    extendThumb(points, { dx: 1, dy: pattern.endsWith('Diagonal') ? -0.35 : 0 });
+    world = setPalmFace(copy(points), handedness, 'back');
+  }
+  if (pattern === 'thumbRightCamera' || pattern === 'thumbRightCameraDiagonal') {
+    curlAll(points);
+    extendThumb(points, { dx: -1, dy: pattern.endsWith('Diagonal') ? 0.35 : 0 });
+    world = setPalmFace(copy(points), handedness, 'front');
+  }
+  if (pattern === 'thumbLeftCamera' || pattern === 'thumbLeftCameraDiagonal') {
+    curlAll(points);
+    extendThumb(points, { dx: 1, dy: pattern.endsWith('Diagonal') ? -0.35 : 0 });
+    world = setPalmFace(copy(points), handedness, 'front');
+  }
+  if (pattern === 'thumbRightBack' || pattern === 'thumbRightBackDiagonal') {
+    curlAll(points);
+    extendThumb(points, { dx: -1, dy: pattern.endsWith('Diagonal') ? 0.35 : 0 });
+    world = setPalmFace(copy(points), handedness, 'back');
+  }
+  if (pattern === 'thumbLeftAmbiguous' || pattern === 'thumbRightAmbiguous') {
+    curlAll(points);
+    extendThumb(points, { dx: pattern === 'thumbLeftAmbiguous' ? 1 : -1, dy: 0.35 });
+    world = setPalmFace(copy(points), handedness, 'ambiguous');
   }
   if (pattern === 'thumbLeftUp' || pattern === 'thumbLeftDown') {
     curlAll(points);

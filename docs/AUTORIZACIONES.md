@@ -26,6 +26,13 @@
 - Actualizar documentación, evidencias y PDF; crear únicamente un commit local verificado.
 - Mantener simulación local, sin login, hardware, COM, REST/WSS remoto, secretos, publicación ni push.
 
+## Continuación autorizada CV-06.2.4
+
+- Modificar exclusivamente el reconocimiento ergonómico de los códigos 2, 4, 9 y 10 dentro de `IoT_Vision_Lab`.
+- Conservar sin cambios los demás códigos, el catálogo, autenticación, autorización, estabilidad, DETENER y las protecciones remotas.
+- Añadir regresiones sintéticas con landmarks 3D coherentes, actualizar documentación/evidencias/PDF y crear solo un commit local.
+- Mantener simulación local; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.

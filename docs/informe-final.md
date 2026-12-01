@@ -4,7 +4,7 @@ Fecha de actualización: 2026-12-01.
 
 ## Alcance y estado
 
-IoT Vision Lab es un laboratorio web independiente para visión por computadora y simulación local. CV-06.2.3 conserva CV-06.2.2 y corrige el marco lateral de la normal de palma sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y el envío remoto está bloqueado para esta fase.
+IoT Vision Lab es un laboratorio web independiente para visión por computadora y simulación local. CV-06.2.4 conserva CV-06.2.3 y optimiza las posturas de los pulgares laterales sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y el envío remoto está bloqueado para esta fase.
 
 El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee127f671df69`. Las modificaciones CV-06.2 existentes se conservaron antes de implementar el nuevo motor.
 
@@ -24,16 +24,18 @@ El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee1
 - Se añadió diagnóstico opcional, desactivado por defecto, con métricas efímeras y sin datos biométricos persistidos.
 - Para `LEFT`, `correctPalmNormal` invierte el vector completo de la normal cruda; `RIGHT` permanece sin inversión. La calibración captura la referencia corregida y la clasificación la compara en el mismo marco. La tabla de códigos no cambia.
 - El diagnóstico opcional añade normal cruda/corregida, vector y dirección del pulgar, ángulo, candidato, acumulación temporal y motivo de reinicio. Una mano opuesta ausente es opcional para comandos individuales y no reinicia los 250 ms.
+- CV-06.2.4 asigna 2 y 10 a pulgar exterior/interior con dorso hacia la cámara, y 4 y 9 a pulgar interior/exterior con palma hacia la cámara. Se aceptan diagonales moderadas con componente lateral dominante; las antiguas posturas laterales con palma arriba/abajo se rechazan.
+- La orientación frontal/opuesta usa similitud direccional con la referencia calibrada: positiva para `CAMARA` y negativa para `DORSO`. No se usa valor absoluto y no se vuelve a invertir la normal corregida de `LEFT`.
 
 ## Evidencia automatizada
 
-La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, palma natural, pulgar, rotación/escalado, normal lateral cruda/corregida, códigos 2/4/9/10, diferenciación 1/12/13, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. Resultado: 74/74. Los resultados se registran en `docs/evidencias/resultados-pruebas.md`.
+La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, pulgares laterales ergonómicos, diagonales, posturas obsoletas, espejo de presentación, palma natural, rotación/escalado, normal lateral cruda/corregida, códigos 2/4/9/10, diferenciación 1/12/13, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. Resultado: 77/77. Los resultados se registran en `docs/evidencias/resultados-pruebas.md`.
 
 Las pruebas sintéticas no demuestran precisión física de cámara, iluminación, distancia, lateralidad humana ni FPS sostenido.
 
 ## Evidencia de navegador local
 
-El usuario confirmó video, una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo, alineación Canvas/video, calibración automática, neutral sin manos/palma izquierda y DETENER con ambos puños. Las correcciones CV-06.2.2 y CV-06.2.3 están verificadas sintéticamente; el reconocimiento real de AVANZAR, 2/4/9/10 y cualquier gesto físico nuevo requiere confirmación del usuario.
+El usuario confirmó video, una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo, alineación Canvas/video, calibración automática, neutral sin manos/palma izquierda, DETENER con ambos puños y la corrección CV-06.2.3 con cámara real. Las nuevas posturas CV-06.2.4 requieren confirmación física posterior.
 
 Responsividad en 360, 390, 768, 1024 px y escritorio, accesibilidad de teclado, cierre de cámara, cambio de pestaña, pérdida de foco, pérdida de seguimiento, cambios rápidos y medición de 60 s permanecen pendientes. La emulación del navegador no equivale a una prueba en dispositivo físico.
 
@@ -45,7 +47,7 @@ Los contratos se revisaron por código fuente y pruebas simuladas. Las consultas
 
 | Ítem | Estado |
 |---|---|
-| Validación física de los gestos CV-06.2.1/CV-06.2.3 | Pendiente de confirmación del usuario |
+| Validación física de los gestos CV-06.2.4 | Pendiente de confirmación del usuario |
 | REST/WSS autenticados y producción | Bloqueado por restricciones de fase |
 | Hardware, COM y ejecución física | No realizado; fuera de alcance |
 | Responsividad y accesibilidad en dispositivo real | Pendiente; solo emulación cuando se ejecute |
@@ -54,4 +56,4 @@ Los contratos se revisaron por código fuente y pruebas simuladas. Las consultas
 
 ## Conclusión
 
-El laboratorio queda preparado para la validación guiada CV-06.2.3 en simulación local. No se presenta como validada ninguna integración autenticada remota ni ejecución física. El siguiente paso autorizado es repetir 2/4/9/10 y registrar cada resultado como aprobado, fallido o pendiente según evidencia.
+El laboratorio queda preparado para la validación guiada CV-06.2.4 en simulación local. No se presenta como validada ninguna integración autenticada remota ni ejecución física de las nuevas posturas. El siguiente paso autorizado es repetir 2/4/9/10 y registrar cada resultado como aprobado, fallido o pendiente según evidencia.

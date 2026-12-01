@@ -28,6 +28,7 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - El diagnóstico CV es opcional y está desactivado por defecto; solo puede exponer métricas derivadas efímeras, nunca imágenes, video o landmarks.
 - La tolerancia natural de palma abierta debe permanecer acotada por ratio y ángulos articulares; no bajar globalmente los umbrales para resolver un caso aislado.
 - El diagnóstico CV debe distinguir normal cruda/corregida, orientación, dirección del pulgar y estado temporal. La ausencia de la mano opuesta es opcional para comandos individuales y no debe reiniciar sus 250 ms; las pérdidas requeridas, neutralizaciones y ambigüedades sí deben quedar diferenciadas.
+- Para los códigos 2, 4, 9 y 10, `CAMARA` se determina con similitud positiva y `DORSO` con similitud negativa respecto de la referencia frontal calibrada; nunca usar `Math.abs(dot)` ni re-invertir LEFT. Las posturas laterales con palma arriba/abajo son obsoletas y deben rechazarse.
 
 ## Restricciones operativas
 

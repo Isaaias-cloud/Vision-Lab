@@ -83,14 +83,14 @@ function reverseWorldNormal(hand) {
 
 const expectedGestures = [
   ['RIGHT', 'open', 1],
-  ['LEFT', 'thumbLeftUp', 2],
+  ['LEFT', 'thumbLeftBack', 2],
   ['LEFT', 'open', 3],
-  ['LEFT', 'thumbRightDown', 4],
+  ['LEFT', 'thumbRightCamera', 4],
   ['RIGHT', 'indexUp', 5],
   ['LEFT', 'indexUp', 6],
   ['LEFT', 'thumbUp', 8],
-  ['RIGHT', 'thumbLeftDown', 9],
-  ['RIGHT', 'thumbRightUp', 10],
+  ['RIGHT', 'thumbLeftCamera', 9],
+  ['RIGHT', 'thumbRightBack', 10],
   ['RIGHT', 'openUp', 12],
   ['RIGHT', 'openDown', 13],
 ];
@@ -139,10 +139,10 @@ test('normal invertida por lateralidad se resuelve con la referencia neutral', (
 
 test('orientación lateral conserva 2/4 en LEFT y 9/10 en RIGHT', () => {
   const cases = [
-    ['LEFT', 'thumbLeftUp', GESTURE_CODES.GIRAR_IZQUIERDA, 'ARRIBA'],
-    ['LEFT', 'thumbRightDown', GESTURE_CODES.GIRAR_DERECHA, 'ABAJO'],
-    ['RIGHT', 'thumbLeftDown', GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'ABAJO'],
-    ['RIGHT', 'thumbRightUp', GESTURE_CODES.GIRAR_PALA_DERECHA, 'ARRIBA'],
+    ['LEFT', 'thumbLeftBack', GESTURE_CODES.GIRAR_IZQUIERDA, 'DORSO'],
+    ['LEFT', 'thumbRightCamera', GESTURE_CODES.GIRAR_DERECHA, 'CAMARA'],
+    ['RIGHT', 'thumbLeftCamera', GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'CAMARA'],
+    ['RIGHT', 'thumbRightBack', GESTURE_CODES.GIRAR_PALA_DERECHA, 'DORSO'],
   ];
   for (const [handedness, pattern, code, orientation] of cases) {
     const result = single(handedness, pattern);
@@ -152,9 +152,51 @@ test('orientación lateral conserva 2/4 en LEFT y 9/10 en RIGHT', () => {
     assert.equal(result.hands[side].orientation, orientation);
     assert.equal(diagnostic.orientation, orientation);
     assert.ok(diagnostic.palmNormalRaw && diagnostic.palmNormal);
+    assert.ok(orientation === 'CAMARA' ? diagnostic.palmNormalSimilarity > 0.99 : diagnostic.palmNormalSimilarity < -0.99);
     if (handedness === 'LEFT') assert.equal(Math.sign(diagnostic.palmNormalRaw.y), -Math.sign(diagnostic.palmNormal.y));
     else assert.equal(Math.sign(diagnostic.palmNormalRaw.y), Math.sign(diagnostic.palmNormal.y));
   }
+});
+
+test('el espejo de presentación no altera la lateralidad ni el código', () => {
+  for (const [handedness, pattern] of [
+    ['LEFT', 'thumbLeftBack'], ['LEFT', 'thumbRightCamera'],
+    ['RIGHT', 'thumbLeftCamera'], ['RIGHT', 'thumbRightBack'],
+  ]) {
+    const hand = makeHand({ handedness, pattern });
+    const mirroredPresentation = { ...hand, presentationMirrored: true };
+    assert.equal(
+      classifyFrame({ hands: [mirroredPresentation], calibration: calibrated() }).code,
+      single(handedness, pattern).code,
+      `${handedness}/${pattern}`,
+    );
+  }
+});
+
+test('pulgares laterales toleran diagonal natural y rechazan posturas obsoletas', () => {
+  const diagonal = [
+    ['LEFT', 'thumbLeftBackDiagonal', GESTURE_CODES.GIRAR_IZQUIERDA],
+    ['LEFT', 'thumbRightCameraDiagonal', GESTURE_CODES.GIRAR_DERECHA],
+    ['RIGHT', 'thumbLeftCameraDiagonal', GESTURE_CODES.GIRAR_PALA_IZQUIERDA],
+    ['RIGHT', 'thumbRightBackDiagonal', GESTURE_CODES.GIRAR_PALA_DERECHA],
+  ];
+  for (const [handedness, pattern, code] of diagonal) assert.equal(single(handedness, pattern).code, code);
+
+  for (const [handedness, pattern] of [
+    ['LEFT', 'thumbLeftUp'], ['LEFT', 'thumbRightDown'],
+    ['RIGHT', 'thumbLeftDown'], ['RIGHT', 'thumbRightUp'],
+  ]) {
+    const result = single(handedness, pattern);
+    assert.equal(result.code, GESTURE_CODES.STOP);
+    assert.equal(result.hands[handedness === 'LEFT' ? 'left' : 'right'].gesture, 'NEUTRAL');
+  }
+});
+
+test('pulgar hacia arriba conserva LUZ y orientación ambigua se rechaza', () => {
+  assert.equal(single('LEFT', 'thumbUp').code, GESTURE_CODES.LUZ);
+  const ambiguous = single('LEFT', 'thumbLeftAmbiguous');
+  assert.equal(ambiguous.code, GESTURE_CODES.STOP);
+  assert.equal(ambiguous.hands.left.orientation, 'LATERAL');
 });
 
 test('palma derecha conserva la separación entre cámara, techo y suelo', () => {
