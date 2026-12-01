@@ -25,8 +25,16 @@
 3. Formulario de parámetros con `pinchEnter=0.5`, `pinchExit=0.35`: rechazado con `pinchExitRatio debe ser mayor que pinchEnterRatio`; calificación conservada.
 4. Consola de eventos: entradas con fecha/hora y redacción; límite de 200 aplicado por código.
 
+## Prueba guiada de cámara (intento ejecutado)
+
+- Se pulsó «Iniciar cámara» en el navegador integrado.
+- Resultado observado: `NotAllowedError` / `Permission denied`. La consola registró:
+  `Permiso de cámara denegado. Habilítalo en el navegador e inténtalo de nuevo.`
+- La aplicación reaccionó correctamente: no abrió video, no inició inferencia, permaneció desarmada y no hubo errores JS no controlados.
+- **Se requiere que el usuario conceda el permiso en el navegador** y solicite un reintento. No se eludió la denegación por otra vía.
+
 ## Limitaciones
 
-- No se concedió ni simuló cámara física: **no se verificaron 21/42 landmarks, lateralidad real, calibración con manos reales ni gestos físicos**.
+- Sin permiso concedido: **no se verificaron 21/42 landmarks, lateralidad real, calibración con manos reales ni gestos físicos**.
 - No se emuló viewport móvil de 360 px: la verificación responsive se limitó a revisión de CSS y al ancho disponible.
 - No se abrió WSS ni se hicieron peticiones REST remotas desde el navegador en esta sesión.

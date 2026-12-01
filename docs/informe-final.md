@@ -25,8 +25,10 @@
 | REST/WSS en vivo con cliente independiente | API no responde desde este entorno; se requiere red y autorización de escrituras |
 | Verificación de `openapi.json` y respuestas reales | Misma limitación de red |
 | CORS para dominio Vercel | Requiere autorización y cambio en `CORS_ORIGINS` (no ejecutado) |
-| Repositorio GitHub independiente | Requiere autorización de publicación |
-| Sitio Vercel HTTPS | Requiere autorización y autenticación oficial |
+| Repositorio GitHub independiente | Autorizado; requiere `gh` autenticado o acción oficial del usuario |
+| Sitio Vercel HTTPS | Autorizado; requiere Vercel CLI autenticada o acción oficial del usuario |
+| CORS | Autorizada solo la propuesta (`docs/cors-propuesta.md`); no se modificó el backend |
+| Prueba guiada de cámara | Autorizada; primer intento denegado (`NotAllowedError`), pendiente de permiso y reintento |
 | Medición de FPS real | Sin cámara |
 
 ## Bloqueado por diseño
