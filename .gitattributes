@@ -1,0 +1,6 @@
+*.pdf binary
+*.wasm binary
+*.task binary
+*.png binary
+*.jpg binary
+*.svg text
