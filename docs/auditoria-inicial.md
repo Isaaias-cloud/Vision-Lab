@@ -70,8 +70,9 @@ Modificaciones preexistentes del backend (fase de endurecimiento de seguridad en
 
 | Ítem | Estado | Acción requerida |
 |---|---|---|
-| API pública remota | **Bloqueado en este entorno**: `curl`/`webfetch` a `https://api-iot-26.duckdns.org/health` y `/health/db` agotaron timeout (20 s); no hubo respuesta observable. | Repetir verificación desde red con acceso; no se inventaron respuestas. |
-| `openapi.json` y `/docs` en vivo | No verificado por el mismo bloqueo de red. | Verificación de solo lectura cuando haya conectividad. |
+| API pública remota | **Resuelto en CV-06.1**: el timeout inicial fue transitorio. DNS A = `3.223.103.55`, TCP/443 abierto, TLS handshake correcto. `GET /health` → 200 `{"status":"ok","version":"2.1.0","message":"IoT Car API lista"}`. | Verificado en vivo; sin sesiones autenticadas ni escrituras. |
+| `GET /health/db` | 200 `{"status":"ok","rds":"connected","database":"mysql"}`. | Verificado en vivo. |
+| `GET /openapi.json` | 200, `openapi 3.1.0`, `info.version 2.1.0`, mismo título y descripción que el código local. | Verificado en vivo; confirma versión desplegada. |
 | CORS para dominio Vercel | No autorizado según evidencia; dominio definitivo aún por determinar. | Autorización expresa y cambio mínimo en `CORS_ORIGINS` del backend (no ejecutado). |
 | Concurrencia multi-worker | Riesgo pendiente en backend. | Corrección futura fuera del alcance del laboratorio. |
 | Cámara física / lateralidad real | No ejecutado: sin participación del usuario. | Procedimiento guiado en `docs/pruebas.md`. |

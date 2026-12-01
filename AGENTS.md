@@ -1,0 +1,37 @@
+# IoT Vision Lab — instrucciones permanentes
+
+## Alcance
+
+Este repositorio es un laboratorio web independiente para reconocimiento gestual de hasta dos manos y simulación local de comandos compatibles con la excavadora IoT. El modo de simulación local es el predeterminado.
+
+## Arquitectura
+
+- Núcleo puro: `assets/js/geometry.js`, `calibration.js`, `gesture-engine.js` y `command-controller.js`.
+- Adaptadores: simulación local, REST y WSS.
+- Interfaz: cámara, seguimiento MediaPipe Tasks Vision, Canvas, controles y consola.
+- Assets de MediaPipe, modelo y WASM están vendorificados localmente; conservar sus hashes.
+- El catálogo de comandos se resuelve dinámicamente. Los códigos 7 y 11 están excluidos del laboratorio.
+
+## Reglas funcionales
+
+- Inicio desarmado y armado explícito.
+- DETENER prioritario; ambos puños, conflictos, pérdida de seguimiento y pérdida de foco cancelan.
+- Un solo movimiento activo, estabilidad temporal, zona muerta e histéresis.
+- No emitir solicitudes por fotograma ni reproducir comandos tras reconexión.
+- No almacenar ni transmitir video, imágenes ni landmarks.
+
+## Restricciones operativas
+
+- Modificar únicamente este repositorio.
+- No modificar CONTROL, FastAPI, RDS, firmware, EC2, Caddy ni CORS.
+- No usar COM, hardware, credenciales reales, sesiones autenticadas de producción ni comandos REST/WSS remotos.
+- No publicar en GitHub/Vercel sin autorización posterior.
+- No ejecutar `git reset`, `git clean`, `git restore` ni descartar cambios existentes.
+
+## Verificación y continuidad
+
+- Inspeccionar scripts antes de ejecutar tareas.
+- Preferir `npm ci` solo si las dependencias son necesarias y respetar `package-lock.json`.
+- Mantener las pruebas físicas separadas de las pruebas sintéticas y no marcarlas aprobadas sin evidencia o confirmación del usuario.
+- Actualizar `docs/ESTADO_ACTUAL.md` después de cada bloque significativo y antes de esperar intervención.
+- Conservar la evidencia histórica y registrar resultados nuevos cronológicamente.

@@ -48,7 +48,19 @@ Si la API no responde desde el entorno de validación, el resultado se documenta
 3. Repetir los preflights de CONTROL para confirmar que el origen original vuelve a funcionar.
 4. Documentar hora, motivo y resultado. El frontend del laboratorio seguirá funcionando en modo local; el diagnóstico remoto quedará no disponible.
 
-## 5. Estado
+## 5. Verificación de preflight observada (CV-06.1, solo lectura)
+
+Solicitudes `OPTIONS /health` con `Origin` y `Access-Control-Request-Headers: authorization,content-type,accept`:
+
+| Origin | Resultado |
+|---|---|
+| `http://localhost:5500` | `200 OK`, `Access-Control-Allow-Origin: http://localhost:5500`, método GET permitido |
+| `http://127.0.0.1:4173` | `400 Bad Request`, cuerpo `Disallowed CORS origin` |
+| `https://iot-vision-lab.vercel.app` (ejemplo) | `400 Bad Request`, cuerpo `Disallowed CORS origin` |
+
+Conclusión: el backend sí aplica CORS exacto; el laboratorio debe servirse desde `http://localhost:5500/` para diagnóstico local. El dominio Vercel definitivo仍需 autorización independiente.
+
+## 6. Estado
 
 | Ítem | Estado |
 |---|---|
