@@ -205,6 +205,37 @@ export function fingerExtensionRatio(landmarks, fingerKey) {
   return distance2d(mcp, tip) / pathLength;
 }
 
+/** Ángulo articular interno; 180° representa un dedo extendido. */
+export function jointAngleDegrees(a, b, c) {
+  if (!isValidLandmark(a) || !isValidLandmark(b) || !isValidLandmark(c)) return Number.NaN;
+  return angleBetween2d(sub2d(b, a), sub2d(b, c));
+}
+
+/** Ángulos de PIP y DIP (o equivalentes del pulgar). */
+export function fingerJointAngles(landmarks, fingerKey) {
+  const valid = validateLandmarks(landmarks);
+  const finger = FINGERS[fingerKey];
+  if (!valid || !finger) return { proximal: Number.NaN, distal: Number.NaN };
+  return {
+    proximal: jointAngleDegrees(valid[finger.mcp], valid[finger.pip], valid[finger.dip]),
+    distal: jointAngleDegrees(valid[finger.pip], valid[finger.dip], valid[finger.tip]),
+  };
+}
+
+/** Extensión tolerante a una curvatura natural, con ángulos como salvaguarda. */
+export function isFingerNaturallyExtended(
+  landmarks,
+  fingerKey,
+  { ratio = 0.80, minJointAngle = 132 } = {},
+) {
+  const extension = fingerExtensionRatio(landmarks, fingerKey);
+  const angles = fingerJointAngles(landmarks, fingerKey);
+  return Number.isFinite(extension)
+    && extension >= ratio
+    && angles.proximal >= minJointAngle
+    && angles.distal >= minJointAngle;
+}
+
 export function isFingerExtended(landmarks, fingerKey, ratio = 0.88) {
   const value = fingerExtensionRatio(landmarks, fingerKey);
   return Number.isFinite(value) && value >= ratio;
@@ -227,6 +258,18 @@ export function isFist(landmarks, curlRatio = 0.72) {
 /** Cinco dedos extendidos (palma abierta). */
 export function isOpenHand(landmarks, ratio = 0.88) {
   return ['thumb', 'index', 'middle', 'ring', 'pinky'].every((key) => isFingerExtended(landmarks, key, ratio));
+}
+
+/** Palma abierta con tolerancia limitada para curvatura natural de dedos/pulgar. */
+export function isNaturallyOpenHand(
+  landmarks,
+  { ratio = 0.80, fingerMinJointAngle = 120, thumbMinJointAngle = 108 } = {},
+) {
+  return ['index', 'middle', 'ring', 'pinky'].every((key) => isFingerNaturallyExtended(
+    landmarks, key, { ratio, minJointAngle: fingerMinJointAngle },
+  )) && isFingerNaturallyExtended(
+    landmarks, 'thumb', { ratio, minJointAngle: thumbMinJointAngle },
+  );
 }
 
 /** Pulgar levantado con los otros cuatro dedos flexionados. */

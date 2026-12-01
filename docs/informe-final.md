@@ -4,7 +4,7 @@ Fecha de actualización: 2026-12-01.
 
 ## Alcance y estado
 
-IoT Vision Lab es un laboratorio web independiente para visión por computadora y simulación local. CV-06.2.1 rediseña el reconocimiento gestual sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y el envío remoto está bloqueado para esta fase.
+IoT Vision Lab es un laboratorio web independiente para visión por computadora y simulación local. CV-06.2.2 corrige el reconocimiento de palma abierta sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y el envío remoto está bloqueado para esta fase.
 
 El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee127f671df69`. Las modificaciones CV-06.2 existentes se conservaron antes de implementar el nuevo motor.
 
@@ -19,16 +19,19 @@ El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee1
 - Una mano válida basta para un comando individual; un puño junto a otra mano detiene.
 - Estabilidad y supervisión conservan 250 ms y 200 ms de CV-06.1; no se emiten ráfagas ni se reanudan comandos después de interrupciones.
 - Calibración automática con ambas manos y calibración manual individual sin almacenar imágenes, video ni landmarks.
+- La palma abierta admite curvatura natural limitada: ratio 0.80, ángulos mínimos 120° para dedos y 108° para pulgar. La extensión estricta 0.88 y el umbral de curl 0.72 permanecen sin cambios.
+- La orientación calibrada compara la normal con la referencia de la misma lateralidad; se eliminó la condición global que rechazaba `normal.z` negativo después de una similitud válida.
+- Se añadió diagnóstico opcional, desactivado por defecto, con métricas efímeras y sin datos biométricos persistidos.
 
 ## Evidencia automatizada
 
-La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. Los resultados finales se registran en `docs/evidencias/resultados-pruebas.md`.
+La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, palma natural, pulgar, rotación/escalado, normal invertida por lateralidad, diferenciación 1/12/13, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. Resultado: 71/71. Los resultados se registran en `docs/evidencias/resultados-pruebas.md`.
 
 Las pruebas sintéticas no demuestran precisión física de cámara, iluminación, distancia, lateralidad humana ni FPS sostenido.
 
 ## Evidencia de navegador local
 
-El usuario confirmó video, una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo, alineación Canvas/video, calibración automática, neutral sin manos/palma izquierda y DETENER con ambos puños. La nueva tabla CV-06.2.1 aún requiere validación guiada individual por el usuario; ningún gesto físico nuevo se declara aprobado en este informe.
+El usuario confirmó video, una y dos manos, 42 landmarks, lateralidad anatómica, vista espejo, alineación Canvas/video, calibración automática, neutral sin manos/palma izquierda y DETENER con ambos puños. La corrección CV-06.2.2 está verificada sintéticamente; el reconocimiento real de AVANZAR y cualquier gesto físico nuevo requiere confirmación del usuario.
 
 Responsividad en 360, 390, 768, 1024 px y escritorio, accesibilidad de teclado, cierre de cámara, cambio de pestaña, pérdida de foco, pérdida de seguimiento, cambios rápidos y medición de 60 s permanecen pendientes. La emulación del navegador no equivale a una prueba en dispositivo físico.
 

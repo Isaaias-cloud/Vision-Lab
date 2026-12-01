@@ -131,6 +131,28 @@
             </form>
           </div>
         </section>
+        <section class="card shadow-sm mt-3" aria-labelledby="titulo-diagnostico">
+          <div class="card-header h6 mb-0" id="titulo-diagnostico">Diagnóstico CV opcional</div>
+          <div class="card-body">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="chk-diagnostico" aria-controls="panel-diagnostico">
+              <label class="form-check-label small" for="chk-diagnostico">Mostrar métricas de clasificación</label>
+            </div>
+            <section class="mt-2" id="panel-diagnostico" hidden aria-live="polite" aria-label="Métricas de diagnóstico de visión">
+              <dl class="mb-0 estado-lista small">
+                <dt>Manos</dt><dd id="diag-manos">—</dd>
+                <dt>Dedos izquierda</dt><dd id="diag-dedos-izquierda">—</dd>
+                <dt>Dedos derecha</dt><dd id="diag-dedos-derecha">—</dd>
+                <dt>Palma izquierda</dt><dd id="diag-palma-izquierda">—</dd>
+                <dt>Palma derecha</dt><dd id="diag-palma-derecha">—</dd>
+                <dt>Candidato</dt><dd id="diag-candidato">—</dd>
+                <dt>Estabilización</dt><dd id="diag-estabilidad">—</dd>
+                <dt>Rechazo</dt><dd id="diag-rechazo">—</dd>
+              </dl>
+            </section>
+            <p class="small text-muted mt-2 mb-0">Solo muestra métricas efímeras; no guarda ni transmite imágenes, video o landmarks.</p>
+          </div>
+        </section>
       </div>
     </section>
 

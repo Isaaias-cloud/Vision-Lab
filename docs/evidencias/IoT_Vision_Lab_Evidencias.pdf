@@ -12,7 +12,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 3755 >>
+<< /Length 4407 >>
 stream
 BT
 /F1 10 Tf
@@ -35,7 +35,7 @@ BT
 (Tres modos: A simulacion local \(por defecto\), B diagnostico remoto de solo lectura, C) Tj T*
 (pruebas remotas sin hardware \(bloqueado\).) Tj T*
 () Tj T*
-(3. REDISENO CV-06.2.1) Tj T*
+(3. REDISENO CV-06.2.2) Tj T*
 (Tabla canonica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5) Tj T*
 (ACTIVAR_RUIDO; 6 VELOCIDAD; 8 LUZ; 9 GIRAR_PALA_IZQUIERDA; 10 GIRAR_PALA_DERECHA; 12) Tj T*
 (MIRAR_ARRIBA; 13 MIRAR_ABAJO.) Tj T*
@@ -44,6 +44,12 @@ BT
 (La lateralidad anatomica no se invierte por el espejo. La orientacion usa normal 3D y) Tj T*
 (referencia neutral. Un puno exige cinco dedos flexionados. Una mano valida basta para un) Tj T*
 (comando individual; puno, ausencia o conflicto priorizan DETENER.) Tj T*
+(La palma abierta admite curvatura natural limitada con ratio 0.80, angulos minimos de 120) Tj T*
+(grados para dedos y 108 grados para pulgar. La extension estricta 0.88 y el curl 0.72) Tj T*
+(permanecen sin cambios. La normal se compara con la referencia calibrada de la misma) Tj T*
+(lateralidad, sin signo global posterior.) Tj T*
+(El panel de diagnostico CV es opcional y esta desactivado por defecto; solo muestra metricas) Tj T*
+(derivadas efimeras y no guarda landmarks, imagenes ni video.) Tj T*
 () Tj T*
 (4. INTERFAZ Y CALIBRACION) Tj T*
 (Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Canvas/video) Tj T*
@@ -53,10 +59,11 @@ BT
 (video ni landmarks.) Tj T*
 () Tj T*
 (5. PRUEBAS AUTOMATIZADAS) Tj T*
-(npm test: 67 pruebas, 67 aprobadas, 0 fallidas.) Tj T*
-(La regresion incluye tres intentos sinteticos por gesto habilitado, negativos de 7/11,) Tj T*
-(punos, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos local/remoto,) Tj T*
-(controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.) Tj T*
+(npm test: 71 pruebas, 71 aprobadas, 0 fallidas.) Tj T*
+(La regresion incluye tres intentos sinteticos por gesto habilitado, palma natural, pulgar,) Tj T*
+(rotacion/escalado, normal invertida por lateralidad, diferenciacion 1/12/13, negativos de) Tj T*
+(7/11, punos, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos) Tj T*
+(local/remoto, controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.) Tj T*
 (node --check: OK para los modulos y pruebas modificados.) Tj T*
 (Las pruebas sinteticas no prueban precision fisica, iluminacion, distancia, accesibilidad en) Tj T*
 (dispositivo real ni FPS sostenido.) Tj T*
@@ -69,13 +76,14 @@ BT
 (permanecen desconocidas; se conserva la evidencia historica.) Tj T*
 () Tj T*
 (7. LIMITACIONES Y PENDIENTES) Tj T*
-(Validacion fisica de los gestos CV-06.2.1, perdida de seguimiento, foco, cierre,) Tj T*
-(responsividad, accesibilidad y FPS: pendientes de guia y confirmacion del usuario.) Tj T*
+(Validacion fisica de los gestos CV-06.2.2, incluida palma derecha AVANZAR, perdida de) Tj T*
+(seguimiento, foco, cierre, responsividad, accesibilidad y FPS: pendientes de guia y) Tj T*
+(confirmacion del usuario.) Tj T*
 (Hardware, COM, movimiento fisico, produccion, GitHub Pages y Vercel: no realizados y) Tj T*
 (bloqueados por autorizacion.) Tj T*
 () Tj T*
 (8. CONCLUSION) Tj T*
-(El laboratorio queda preparado para la validacion guiada CV-06.2.1 en simulacion local. No) Tj T*
+(El laboratorio queda preparado para la validacion guiada CV-06.2.2 en simulacion local. No) Tj T*
 (se declara validada integracion autenticada remota ni ejecucion fisica.) Tj T*
 () Tj T*
 ET
@@ -92,5 +100,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-4144
+4796
 %%EOF

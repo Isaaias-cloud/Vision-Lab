@@ -19,6 +19,68 @@ function single(handedness, pattern) {
   });
 }
 
+function naturalOpen(handedness = 'RIGHT') {
+  const hand = makeHand({ handedness, pattern: 'open' });
+  const mcp = [5, 9, 13, 17];
+  const pip = [6, 10, 14, 18];
+  const dip = [7, 11, 15, 19];
+  const tip = [8, 12, 16, 20];
+  for (let i = 0; i < mcp.length; i += 1) {
+    const offset = i % 2 === 0 ? 0.075 : -0.075;
+    hand.landmarks[pip[i]] = { ...hand.landmarks[pip[i]], x: hand.landmarks[mcp[i]].x + offset };
+    hand.landmarks[dip[i]] = { ...hand.landmarks[dip[i]], x: hand.landmarks[mcp[i]].x + offset * 1.5 };
+    hand.landmarks[tip[i]] = { ...hand.landmarks[tip[i]], x: hand.landmarks[mcp[i]].x + offset * 0.8 };
+  }
+  hand.landmarks[2] = { x: hand.landmarks[1].x + 0.12, y: hand.landmarks[1].y - 0.01, z: 0 };
+  hand.landmarks[3] = { x: hand.landmarks[1].x + 0.22, y: hand.landmarks[1].y - 0.08, z: 0 };
+  hand.landmarks[4] = { x: hand.landmarks[1].x + 0.24, y: hand.landmarks[1].y - 0.18, z: 0 };
+  return hand;
+}
+
+function scaleAroundWrist(hand, factor) {
+  const origin = hand.landmarks[0];
+  return {
+    ...hand,
+    landmarks: hand.landmarks.map((point) => ({
+      ...point,
+      x: origin.x + (point.x - origin.x) * factor,
+      y: origin.y + (point.y - origin.y) * factor,
+    })),
+    worldLandmarks: hand.worldLandmarks?.map((point) => ({
+      ...point,
+      x: origin.x + (point.x - origin.x) * factor,
+      y: origin.y + (point.y - origin.y) * factor,
+      z: (point.z ?? 0) * factor,
+    })),
+  };
+}
+
+function rotateAroundWrist(hand, degrees) {
+  const center = hand.landmarks[0];
+  const radians = degrees * Math.PI / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  return {
+    ...hand,
+    landmarks: hand.landmarks.map((point) => {
+      const x = point.x - center.x;
+      const y = point.y - center.y;
+      return { ...point, x: center.x + x * cos - y * sin, y: center.y + x * sin + y * cos };
+    }),
+  };
+}
+
+function reverseWorldNormal(hand) {
+  const origin = hand.worldLandmarks[0];
+  return {
+    ...hand,
+    worldLandmarks: hand.worldLandmarks.map((point) => ({
+      ...point,
+      x: origin.x - (point.x - origin.x),
+    })),
+  };
+}
+
 const expectedGestures = [
   ['RIGHT', 'open', 1],
   ['LEFT', 'thumbLeftUp', 2],
@@ -48,6 +110,40 @@ test('cada gesto habilitado supera tres intentos sintéticos', () => {
       assert.equal(single(handedness, pattern).code, code, `${handedness}/${pattern} intento ${attempt}`);
     }
   }
+});
+
+test('palma derecha abierta tolera dedos naturales, separación, rotación y distancia', () => {
+  const cal = calibrated();
+  for (const variant of [naturalOpen('RIGHT'), scaleAroundWrist(naturalOpen('RIGHT'), 0.65), scaleAroundWrist(naturalOpen('RIGHT'), 1.45), rotateAroundWrist(naturalOpen('RIGHT'), 18)]) {
+    const result = classifyFrame({ hands: [variant], calibration: cal });
+    assert.equal(result.code, GESTURE_CODES.AVANZAR);
+    assert.equal(result.hands.right.orientation, 'CAMARA');
+    assert.equal(result.diagnostic.hands.right.fingers.thumb.status, 'EXTENDIDO');
+  }
+});
+
+test('normal invertida por lateralidad se resuelve con la referencia neutral', () => {
+  let cal = createCalibration();
+  const left = makeHand({ handedness: 'LEFT', pattern: 'open' });
+  const rightNeutral = reverseWorldNormal(makeHand({ handedness: 'RIGHT', pattern: 'open' }));
+  cal = captureNeutral(cal, 'LEFT', left.landmarks, left.worldLandmarks);
+  cal = captureNeutral(cal, 'RIGHT', rightNeutral.landmarks, rightNeutral.worldLandmarks);
+  const result = classifyFrame({
+    hands: [reverseWorldNormal(makeHand({ handedness: 'RIGHT', pattern: 'open' }))],
+    calibration: cal,
+  });
+  assert.equal(result.code, GESTURE_CODES.AVANZAR);
+  assert.ok(result.diagnostic.hands.right.palmNormal.z < 0);
+  assert.equal(result.hands.right.palmNormalSimilarity, 1);
+});
+
+test('palma derecha conserva la separación entre cámara, techo y suelo', () => {
+  const cal = calibrated();
+  assert.equal(single('RIGHT', 'open').code, GESTURE_CODES.AVANZAR);
+  assert.equal(single('RIGHT', 'openUp').code, GESTURE_CODES.MIRAR_ARRIBA);
+  assert.equal(single('RIGHT', 'openDown').code, GESTURE_CODES.MIRAR_ABAJO);
+  assert.equal(single('LEFT', 'open').code, GESTURE_CODES.RETROCEDER);
+  assert.equal(classifyFrame({ hands: [makeHand({ handedness: 'RIGHT', pattern: 'fist' })], calibration: cal }).code, GESTURE_CODES.STOP);
 });
 
 test('DETENER gana a puños, ausencia, gesto incompleto y conflictos', () => {

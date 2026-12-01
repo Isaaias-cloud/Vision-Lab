@@ -44,6 +44,11 @@ export class LabUI {
       http: el('valor-http'), wss: el('valor-wss'), entrega: el('valor-entrega'),
       izquierda: el('readout-izquierda'), derecha: el('readout-derecha'),
       consola: el('consola'), tabla: el('tabla-gestos').querySelector('tbody'),
+      diagnosticoCheck: el('chk-diagnostico'), diagnosticoPanel: el('panel-diagnostico'),
+      diagManos: el('diag-manos'), diagDedosIzquierda: el('diag-dedos-izquierda'),
+      diagDedosDerecha: el('diag-dedos-derecha'), diagPalmaIzquierda: el('diag-palma-izquierda'),
+      diagPalmaDerecha: el('diag-palma-derecha'), diagCandidato: el('diag-candidato'),
+      diagEstabilidad: el('diag-estabilidad'), diagRechazo: el('diag-rechazo'),
       selModo: el('sel-modo'), optC: el('sel-modo').querySelector('option[value="REMOTE_COMMANDS"]'),
       estadoModoC: el('estado-modo-c'), btnHabilitarC: el('btn-habilitar-c'),
     };
@@ -115,6 +120,55 @@ export class LabUI {
     this.refs.gesto.textContent = interpretation
       ? `${interpretation.interpretation ?? '—'}${interpretation.reason ? ` · ${interpretation.reason}` : ''}`
       : '—';
+  }
+
+  setDiagnosticEnabled(enabled) {
+    const value = Boolean(enabled);
+    this.refs.diagnosticoPanel.hidden = !value;
+    this.refs.diagnosticoCheck.checked = value;
+    this.refs.diagnosticoCheck.setAttribute('aria-expanded', String(value));
+  }
+
+  setDiagnostic(interpretation, controllerSnapshot = null, now = 0) {
+    const diagnostic = interpretation?.diagnostic;
+    if (!diagnostic) return;
+    const handText = (hand) => {
+      if (!hand?.detected) return 'sin seguimiento';
+      return `${hand.handedness} · ${hand.orientation} · ${hand.gesture} · código ${hand.code ?? '—'}`;
+    };
+    const fingersText = (hand) => {
+      if (!hand?.detected) return '—';
+      return Object.entries(hand.fingers ?? {}).map(([key, value]) => {
+        const ratio = Number.isFinite(value.ratio) ? value.ratio.toFixed(2) : '—';
+        const angle = Number.isFinite(value.proximalAngle) && Number.isFinite(value.distalAngle)
+          ? `${value.proximalAngle.toFixed(0)}/${value.distalAngle.toFixed(0)}°` : '—';
+        return `${key}:${value.status} r=${ratio} a=${angle}`;
+      }).join(' · ');
+    };
+    const palmText = (hand) => {
+      if (!hand?.detected) return '—';
+      const normal = hand.palmNormal;
+      const vector = normal && [normal.x, normal.y, normal.z].every(Number.isFinite)
+        ? `n=(${normal.x.toFixed(2)}, ${normal.y.toFixed(2)}, ${normal.z.toFixed(2)})` : 'n=—';
+      const angle = Number.isFinite(hand.palmAngleDegrees) ? `${hand.palmAngleDegrees.toFixed(1)}°` : '—';
+      const similarity = Number.isFinite(hand.palmNormalSimilarity) ? ` · sim=${hand.palmNormalSimilarity.toFixed(2)}` : '';
+      return `${hand.orientation} · ángulo=${angle} · ${vector}${similarity}`;
+    };
+    const left = diagnostic.hands?.left;
+    const right = diagnostic.hands?.right;
+    const candidate = diagnostic.candidate;
+    const since = controllerSnapshot?.candidate?.since;
+    const stability = Number.isFinite(since) && Number.isFinite(now) ? Math.max(0, now - since) : 0;
+    const rejection = [left?.rejectionReason, right?.rejectionReason]
+      .filter(Boolean).join(' · ') || '—';
+    this.refs.diagManos.textContent = `${handText(left)} | ${handText(right)}`;
+    this.refs.diagDedosIzquierda.textContent = fingersText(left);
+    this.refs.diagDedosDerecha.textContent = fingersText(right);
+    this.refs.diagPalmaIzquierda.textContent = palmText(left);
+    this.refs.diagPalmaDerecha.textContent = palmText(right);
+    this.refs.diagCandidato.textContent = `${candidate?.gesture ?? '—'} · código ${candidate?.code ?? '—'} · ${candidate?.reason ?? '—'}`;
+    this.refs.diagEstabilidad.textContent = `${stability.toFixed(0)} ms / objetivo 250 ms`;
+    this.refs.diagRechazo.textContent = rejection;
   }
 
   setCandidate(snapshot) {

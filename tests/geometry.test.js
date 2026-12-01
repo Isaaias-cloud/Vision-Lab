@@ -5,6 +5,7 @@ import {
   vectorAngleDegrees, normalizeAngleDegrees, palmSize, palmWidth, pinchRatio,
   fingerExtensionRatio, isFingerExtended, isFingerCurled, isFist, isOpenHand,
   isThumbUp, palmOrientationDegrees, indexDirectionDegrees, depthSignal,
+  fingerJointAngles, isFingerNaturallyExtended, isNaturallyOpenHand, palmNormal,
   validateLandmarks, normalizeLandmarks, handednessLabel,
 } from '../assets/js/geometry.js';
 import { baseLandmarks, makeHand } from './fixtures/hands.mjs';
@@ -63,6 +64,28 @@ test('índice direccional hacia abajo sigue considerado extendido', () => {
   const points = makeHand({ pattern: 'indexDown' }).landmarks;
   assert.ok(isFingerExtended(points, 'index'));
   assert.equal(indexDirectionDegrees(points), 90);
+});
+
+test('palma abierta tolera curvatura natural sin convertir un dedo ambiguo en extendido', () => {
+  const points = makeHand({ handedness: 'RIGHT', pattern: 'open' }).landmarks;
+  const mcp = [5, 9, 13, 17];
+  const pip = [6, 10, 14, 18];
+  const dip = [7, 11, 15, 19];
+  const tip = [8, 12, 16, 20];
+  for (let i = 0; i < mcp.length; i += 1) {
+    const offset = i % 2 === 0 ? 0.075 : -0.075;
+    points[pip[i]] = { ...points[pip[i]], x: points[mcp[i]].x + offset };
+    points[dip[i]] = { ...points[dip[i]], x: points[mcp[i]].x + offset * 1.5 };
+    points[tip[i]] = { ...points[tip[i]], x: points[mcp[i]].x + offset * 0.8 };
+  }
+  points[2] = { x: points[1].x + 0.12, y: points[1].y - 0.01, z: 0 };
+  points[3] = { x: points[1].x + 0.22, y: points[1].y - 0.08, z: 0 };
+  points[4] = { x: points[1].x + 0.24, y: points[1].y - 0.18, z: 0 };
+  assert.ok(fingerExtensionRatio(points, 'pinky') < 0.88);
+  assert.ok(fingerJointAngles(points, 'pinky').distal >= 120);
+  assert.ok(isFingerNaturallyExtended(points, 'pinky', { ratio: 0.80, minJointAngle: 120 }));
+  assert.ok(isNaturallyOpenHand(points));
+  assert.deepEqual(Object.keys(palmNormal(points)), ['x', 'y', 'z']);
 });
 
 test('señal de profundidad: acercar positiva, alejar negativa', () => {

@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-06.2.1 en implementación y regresión local; la tabla de gestos rediseñada está cubierta por pruebas sintéticas. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación y calibración automática fueron confirmados por el usuario; la validación física de cada gesto, rendimiento y responsividad permanece pendiente.
+> **Estado actual:** CV-06.2.2 corregida y en validación local; la tabla de gestos rediseñada está cubierta por pruebas sintéticas. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación y calibración automática fueron confirmados por el usuario; la confirmación física de la palma derecha para AVANZAR sigue pendiente.
 
 ## Objetivo y alcance
 
@@ -72,6 +72,8 @@ Node v24.13.1 y npm 11.8.0 verificados. La cámara requiere HTTPS o localhost.
 3. Ajustar parámetros si hace falta; cualquier cambio desarma y cancela.
 4. «Habilitar envío» solo cuando exista una intención confirmada de controlar.
 5. «DETENER» (o Escape) siempre disponible y prioritario.
+
+El panel «Diagnóstico CV opcional» permanece oculto por defecto y solo muestra métricas derivadas efímeras para depurar dedos, ángulos, normal, orientación y rechazo.
 
 La calibración guarda **solo números**; se puede eliminar. No se guardan imágenes ni landmarks biométricos.
 

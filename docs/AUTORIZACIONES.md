@@ -12,6 +12,13 @@
 - Mantener la sesión de autenticación únicamente simulada en pruebas; no introducir credenciales, JWT ni sesiones autenticadas reales.
 - Actualizar `AGENTS.md`, `docs/ESTADO_ACTUAL.md`, este archivo, pruebas, informe y evidencias antes de esperar intervención del usuario.
 
+## Continuación autorizada CV-06.2.2
+
+- Inspeccionar y corregir exclusivamente la clasificación de palma abierta dentro de `IoT_Vision_Lab`.
+- Añadir instrumentación opcional, desactivada por defecto, sin conservar ni transmitir imágenes, video o landmarks.
+- Añadir regresiones sintéticas y actualizar la documentación/evidencias locales.
+- Mantener sin cambios CONTROL, FastAPI, RDS, firmware, EC2, Caddy y CORS; no hacer login, hardware, REST/WSS remoto, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.

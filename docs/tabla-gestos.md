@@ -28,7 +28,9 @@ La estabilidad de una intención individual se mantiene en 250 ms; una pérdida 
 ## Geometría
 
 - La extensión se calcula mediante rectitud `dist(MCP,punta) / suma de segmentos`, no por distancia absoluta a la muñeca.
+- Para una palma abierta se conserva la extensión estricta `0.88` como referencia, pero se admite curvatura natural limitada con ratio `0.80` y ángulos articulares mínimos de `120°` para dedos y `108°` para pulgar. No se aplica esta tolerancia a cualquier gesto indistintamente.
 - La orientación de palma usa una normal 3D y la referencia neutral capturada; no depende del espejo.
+- La comparación con la cámara usa el producto punto contra la referencia neutral de la misma lateralidad; no se impone un signo global de `normal.z` después de esa comparación.
 - Pulgar e índice se evalúan por dirección en la vista del usuario, invirtiendo X únicamente para presentación espejo.
 - Un puño exige los cinco dedos flexionados; un pulgar extendido no puede clasificarse como puño.
 - La calibración guarda solo parámetros numéricos y referencias geométricas resumidas; no almacena imágenes, video ni listas de landmarks.
@@ -38,6 +40,12 @@ La estabilidad de una intención individual se mantiene en 250 ms; una pérdida 
 La calibración automática se inicia al detectar ambas manos en posición neutral durante `stableMs` (250 ms). La acción «Calibrar» también permite capturar una mano visible y completar la otra después; no obliga a mantener ambas manos permanentemente en pantalla. La captura se realiza desarmada y deja el control en `DESARMADO`.
 
 Los valores iniciales permanecen centralizados en `assets/js/config.js`. No se cambian umbrales por intuición: cualquier ajuste requiere evidencia reproducible y una prueba de regresión.
+
+## CV-06.2.2 — corrección de palma abierta
+
+La implementación anterior rechazaba dos casos válidos: el ratio rígido de 0.88 podía marcar como ambiguo un dedo o pulgar naturalmente curvado, y la condición adicional `normal.z >= -0.2` invalidaba una normal derecha invertida por el orden de los puntos aunque su similitud con la referencia calibrada fuera válida. La corrección usa perfiles por dedo y ángulos articulares, y deja que la calibración específica LEFT/RIGHT resuelva la orientación de cámara.
+
+El panel «Diagnóstico CV opcional» está oculto por defecto. Si se activa, muestra únicamente métricas efímeras: estados de dedos, ratios, ángulos, normal, similitud, orientación, candidato, estabilidad y motivo de rechazo. No muestra ni guarda listas de landmarks ni imágenes.
 
 ## Alcance de evidencia
 

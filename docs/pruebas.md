@@ -3,13 +3,13 @@
 ## 1. Unitarias automatizadas (ejecutadas)
 
 Comando: `npm test` → `node --test tests/*.test.js`.
-**Resultado observado en CV-06.2.1: 67 pruebas, 67 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1 se conserva por separado.
+**Resultado observado en CV-06.2.2: 71 pruebas, 71 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1 se conserva por separado.
 
 | Archivo | Cobertura |
 |---|---|
-| `geometry.test.js` | distancias, vectores, ángulos, normalización, palma, dedos, puño, profundidad histórica, datos inválidos, división por cero, escala/traslación |
+| `geometry.test.js` | distancias, vectores, ángulos, normalización, palma, dedos, ángulos articulares, extensión natural, puño, profundidad histórica, datos inválidos, división por cero, escala/traslación |
 | `calibration.test.js` | defaults, umbrales inconsistentes, zona muerta, histéresis, captura, persistencia numérica |
-| `gesture-engine.test.js` | 12 gestos habilitados, tres intentos sintéticos por gesto, neutral/ausencia, puño, ambigüedad, lateralidad, conflicto, Spider-Man 11 local y código 7 |
+| `gesture-engine.test.js` | 12 gestos habilitados, tres intentos sintéticos por gesto, palma natural, pulgar, escalado, rotación, normal invertida, 1/12/13, neutral/ausencia, puño, ambigüedad, lateralidad, conflicto, Spider-Man 11 local y código 7 |
 | `command-controller.test.js` | desarmado inicial, estabilidad 250 ms, único movimiento, STOP prioritario/deduplicado, renovaciones secuenciales, respuestas tardías, cambio de dirección, pérdida, supervisión, errores, cámara, modo diagnóstico, dispositivo |
 | `api-client.test.js` | validadores, payload exacto, POST/Bearer, 401/403/404/409/422/429/5xx, redacción, timeout, adaptador remoto |
 | `auth-session.test.js` | login/profile simulado, renovación automática, concurrencia, respuestas tardías, expiración y limpieza |
@@ -29,8 +29,9 @@ Procedimiento guiado:
 4. Verificar vista espejo en el canvas sin invertir la interpretación. **Confirmado por el usuario junto con la alineación Canvas/video.**
 5. Calibrar automáticamente con ambas manos o capturar una mano visible mediante «Calibrar»; cambiar un parámetro y comprobar que se desarma. **La calibración automática ya fue confirmada por el usuario.**
 6. Ejecutar cada gesto de `tabla-gestos.md` tres veces; revisar gesto, código, mano y consola. Los nuevos resultados físicos siguen pendientes hasta confirmación del usuario.
-7. Probar teclado: Tab, foco visible, Escape = STOP; móvil 360 px sin desbordamiento horizontal.
-8. Comprobar en DevTools que no hay peticiones de video/imágenes ni errores JS.
+7. Activar opcionalmente el diagnóstico CV y comprobar que solo muestra métricas efímeras, con el control desarmado.
+8. Probar teclado: Tab, foco visible, Escape = STOP; móvil 360 px sin desbordamiento horizontal.
+9. Comprobar en DevTools que no hay peticiones de video/imágenes ni errores JS.
 
 **No se declaran aprobadas** pruebas físicas de gestos, calibración, rendimiento o permisos que no se realizaron y confirmaron explícitamente.
 
@@ -41,6 +42,7 @@ Procedimiento guiado:
 - 42 landmarks, lateralidad, vista espejo y alineación: confirmados por el usuario.
 - Calibración automática: confirmada por el usuario.
 - Gestos físicos de la tabla CV-06.2.1, pérdida de seguimiento, foco, cierre, responsividad y FPS: pendientes.
+- CV-06.2.2: la corrección de palma derecha AVANZAR está verificada sintéticamente; reconocimiento real pendiente de confirmación del usuario.
 
 ## 3. REST/WSS sin hardware
 

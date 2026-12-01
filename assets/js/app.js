@@ -85,6 +85,7 @@ let cameraFrames = 0;
 let inferenceFrames = 0;
 let sessions = { camera: 0, ws: 0 };
 let mode = MODES.LOCAL_SIMULATION;
+let lastControllerSnapshot = null;
 
 const camera = new CameraController({
   video: document.getElementById('video'),
@@ -121,6 +122,7 @@ const controller = new CommandController({
   mode,
   log,
   onStateChange: (snapshot) => {
+    lastControllerSnapshot = snapshot;
     ui.setState(snapshot);
     ui.setCandidate(snapshot);
     ui.setRequested(snapshot.active ? catalog.resolveByCode(snapshot.active.code) : null);
@@ -173,6 +175,7 @@ ui.setCalibration(calibration, false);
 ui.setIndicators(connectivity.state);
 ui.renderGestureTable(catalog);
 ui.setModeCEnabled(false);
+ui.setDiagnosticEnabled(PROJECT_CONFIG.diagnosticsEnabled);
 ui.setOverlay('Cámara apagada', 'off');
 
 function setAdapterForMode(nextMode) {
@@ -312,6 +315,7 @@ function loop() {
     previousInterpretation = interpretation;
     controller.onInterpretation(interpretation, now);
     ui.setInterpretation(interpretation);
+    ui.setDiagnostic(interpretation, lastControllerSnapshot, now);
     ui.setReadout('left', interpretation.hands.left);
     ui.setReadout('right', interpretation.hands.right);
     renderer.draw({
@@ -437,6 +441,10 @@ document.getElementById('btn-calibrar-reset').addEventListener('click', () => {
   log.add('info', 'Calibración eliminada', null, 'ui');
 });
 document.getElementById('form-parametros').addEventListener('submit', aplicarParametros);
+document.getElementById('chk-diagnostico').addEventListener('change', (event) => {
+  ui.setDiagnosticEnabled(event.target.checked);
+  log.add('info', `Diagnóstico CV ${event.target.checked ? 'activado' : 'desactivado'}`, null, 'ui');
+});
 document.addEventListener('keydown', (event) => {
   const tag = event.target?.tagName;
   if (event.key.toLowerCase() !== 'c' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;

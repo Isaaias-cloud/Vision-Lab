@@ -10,7 +10,10 @@ import {
   isFingerExtended,
   isFingerCurled,
   isFist,
-  isOpenHand,
+  isNaturallyOpenHand,
+  fingerExtensionRatio,
+  fingerJointAngles,
+  palmOrientationDegrees,
   palmNormal,
   dot3d,
   sub2d,
@@ -57,12 +60,30 @@ function safeParams(calibration) {
 }
 
 function fingerState(landmarks, params) {
+  const details = {};
+  for (const key of ['thumb', 'index', 'middle', 'ring', 'pinky']) {
+    const ratio = fingerExtensionRatio(landmarks, key);
+    const angles = fingerJointAngles(landmarks, key);
+    const minimum = key === 'thumb' ? params.thumbMinJointAngleDegrees : params.fingerMinJointAngleDegrees;
+    const strict = isFingerExtended(landmarks, key, params.fingerExtensionRatio);
+    const natural = isFingerExtended(landmarks, key, params.fingerNaturalExtensionRatio)
+      && angles.proximal >= minimum && angles.distal >= minimum;
+    details[key] = {
+      ratio,
+      proximalAngle: angles.proximal,
+      distalAngle: angles.distal,
+      strict,
+      natural,
+      status: natural ? 'EXTENDIDO' : ratio < params.fingerCurlRatio ? 'FLEXIONADO' : 'AMBIGUO',
+    };
+  }
   return {
-    thumb: isFingerExtended(landmarks, 'thumb', params.fingerExtensionRatio),
-    index: isFingerExtended(landmarks, 'index', params.fingerExtensionRatio),
-    middle: isFingerExtended(landmarks, 'middle', params.fingerExtensionRatio),
-    ring: isFingerExtended(landmarks, 'ring', params.fingerExtensionRatio),
-    pinky: isFingerExtended(landmarks, 'pinky', params.fingerExtensionRatio),
+    thumb: details.thumb.strict,
+    index: details.index.strict,
+    middle: details.middle.strict,
+    ring: details.ring.strict,
+    pinky: details.pinky.strict,
+    details,
   };
 }
 
@@ -82,19 +103,38 @@ function handEntry(raw, params) {
   };
 }
 
-function palmOrientation(hand, calibration) {
-  if (!hand.valid) return 'AMBIGUA';
+function palmOrientationDetails(hand, calibration) {
+  if (!hand.valid) return { orientation: 'AMBIGUA', normal: null, similarity: Number.NaN, reason: 'Landmarks inválidos' };
   const normal = palmNormal(hand.worldLandmarks ?? hand.landmarks);
-  if (!normal) return 'AMBIGUA';
+  if (!normal) return { orientation: 'AMBIGUA', normal: null, similarity: Number.NaN, reason: 'Normal de palma no calculable' };
   const reference = calibration?.neutral?.[hand.handedness]?.palmNormal;
+  // La referencia neutral es específica de cada lateralidad. Así la inversión
+  // del orden índice-meñique no rechaza una palma derecha válida.
   const cameraSimilarity = reference ? dot3d(normal, reference) : normal.z;
   // La referencia neutral se captura con la palma hacia la cámara.
-  if (cameraSimilarity >= 0.62 && normal.z >= -0.2) return 'CAMARA';
+  if (cameraSimilarity >= 0.62) {
+    return { orientation: 'CAMARA', normal, similarity: cameraSimilarity, reason: 'Normal compatible con referencia de cámara' };
+  }
   // Convención MediaPipe: Y crece hacia abajo; la normal se interpreta
   // respecto al mundo para distinguir techo/suelo, no respecto al espejo.
-  if (normal.y <= -0.55) return 'ARRIBA';
-  if (normal.y >= 0.55) return 'ABAJO';
-  return 'LATERAL';
+  if (normal.y <= -0.55) return { orientation: 'ARRIBA', normal, similarity: cameraSimilarity, reason: 'Componente Y de normal hacia arriba' };
+  if (normal.y >= 0.55) return { orientation: 'ABAJO', normal, similarity: cameraSimilarity, reason: 'Componente Y de normal hacia abajo' };
+  return { orientation: 'LATERAL', normal, similarity: cameraSimilarity, reason: 'Normal lateral o ambigua para la tabla' };
+}
+
+function palmOrientation(hand, calibration) {
+  return palmOrientationDetails(hand, calibration).orientation;
+}
+
+function withDiagnostics(hand, orientationDetails) {
+  return {
+    ...hand,
+    orientation: orientationDetails.orientation,
+    palmNormal: orientationDetails.normal,
+    palmNormalSimilarity: orientationDetails.similarity,
+    palmAngleDegrees: palmOrientationDegrees(hand.landmarks),
+    orientationReason: orientationDetails.reason,
+  };
 }
 
 function displayVector(landmarks, from, to) {
@@ -155,36 +195,45 @@ export function classifyLeftHand(raw, calibration, previous = null) {
   if (!hand.valid || hand.handedness !== 'LEFT') {
     return invalidResult(hand, hand.valid ? 'Lateralidad inconsistente' : 'Landmarks inválidos');
   }
-  const orientation = palmOrientation(hand, calibration);
+  const orientationDetails = palmOrientationDetails(hand, calibration);
+  const orientation = orientationDetails.orientation;
+  const diagnosticHand = withDiagnostics(hand, orientationDetails);
   const spider = spiderResult(hand, calibration);
-  if (spider) return { ...spider, orientation };
-  if (hand.fist) return { ...hand, gesture: 'PUNO', orientation, ...resultCode(null, 'Puño completo: DETENER prioritario') };
+  if (spider) return { ...withDiagnostics(spider, orientationDetails), orientation };
+  if (hand.fist) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño completo: DETENER prioritario') };
 
-  if (isOpenHand(hand.landmarks, params.fingerExtensionRatio) && orientation === 'CAMARA') {
-    return { ...hand, gesture: 'PALMA_ABIERTA_CAMARA', orientation, ...resultCode(GESTURE_CODES.RETROCEDER, 'Palma izquierda abierta hacia la cámara', 0.9) };
+  const naturallyOpen = isNaturallyOpenHand(hand.landmarks, {
+    ratio: params.fingerNaturalExtensionRatio,
+    fingerMinJointAngle: params.fingerMinJointAngleDegrees,
+    thumbMinJointAngle: params.thumbMinJointAngleDegrees,
+  });
+  if (naturallyOpen && orientation === 'CAMARA') {
+    return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_CAMARA', ...resultCode(GESTURE_CODES.RETROCEDER, 'Palma izquierda abierta hacia la cámara', 0.9) };
   }
 
   if (thumbOnly(hand, params)) {
     const direction = displayVector(hand.landmarks, 1, 4);
     const horizontal = directionLabel(direction);
     if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'ARRIBA') {
-      return { ...hand, gesture: 'PULGAR_IZQUIERDA_PALMA_ARRIBA', orientation, ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar user-left + palma hacia arriba', 0.9) };
+      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_PALMA_ARRIBA', ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar user-left + palma hacia arriba', 0.9) };
     }
     if (horizontal === 'USUARIO_DERECHA' && orientation === 'ABAJO') {
-      return { ...hand, gesture: 'PULGAR_DERECHA_PALMA_ABAJO', orientation, ...resultCode(GESTURE_CODES.GIRAR_DERECHA, 'Pulgar user-right + palma hacia abajo', 0.9) };
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_PALMA_ABAJO', ...resultCode(GESTURE_CODES.GIRAR_DERECHA, 'Pulgar user-right + palma hacia abajo', 0.9) };
     }
     if (isVerticalUp(direction)) {
-      return { ...hand, gesture: 'PULGAR_ARRIBA', orientation, ...resultCode(GESTURE_CODES.LUZ, 'Pulgar izquierdo arriba', 0.85) };
+      return { ...diagnosticHand, gesture: 'PULGAR_ARRIBA', ...resultCode(GESTURE_CODES.LUZ, 'Pulgar izquierdo arriba', 0.85) };
     }
   }
 
   if (indexOnly(hand)) {
     const direction = displayVector(hand.landmarks, 5, 8);
     if (isVerticalUp(direction)) {
-      return { ...hand, gesture: 'INDICE_ARRIBA', orientation, ...resultCode(GESTURE_CODES.VELOCIDAD, 'Índice izquierdo arriba', 0.85) };
+      return { ...diagnosticHand, gesture: 'INDICE_ARRIBA', ...resultCode(GESTURE_CODES.VELOCIDAD, 'Índice izquierdo arriba', 0.85) };
     }
   }
-  return neutralResult({ ...hand, orientation }, 'Mano izquierda sin patrón válido');
+  return neutralResult(diagnosticHand, naturallyOpen
+    ? `Palma abierta rechazada: orientación ${orientation} (${orientationDetails.reason})`
+    : 'Mano izquierda sin patrón válido');
 }
 
 /** Clasificación de la mano derecha anatómica. */
@@ -194,20 +243,27 @@ export function classifyRightHand(raw, calibration, previous = null) {
   if (!hand.valid || hand.handedness !== 'RIGHT') {
     return invalidResult(hand, hand.valid ? 'Lateralidad inconsistente' : 'Landmarks inválidos');
   }
-  const orientation = palmOrientation(hand, calibration);
+  const orientationDetails = palmOrientationDetails(hand, calibration);
+  const orientation = orientationDetails.orientation;
+  const diagnosticHand = withDiagnostics(hand, orientationDetails);
   const spider = spiderResult(hand, calibration);
-  if (spider) return { ...spider, orientation };
-  if (hand.fist) return { ...hand, gesture: 'PUNO', orientation, ...resultCode(null, 'Puño completo: DETENER prioritario') };
+  if (spider) return { ...withDiagnostics(spider, orientationDetails), orientation };
+  if (hand.fist) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño completo: DETENER prioritario') };
 
-  if (isOpenHand(hand.landmarks, params.fingerExtensionRatio)) {
+  const naturallyOpen = isNaturallyOpenHand(hand.landmarks, {
+    ratio: params.fingerNaturalExtensionRatio,
+    fingerMinJointAngle: params.fingerMinJointAngleDegrees,
+    thumbMinJointAngle: params.thumbMinJointAngleDegrees,
+  });
+  if (naturallyOpen) {
     if (orientation === 'CAMARA') {
-      return { ...hand, gesture: 'PALMA_ABIERTA_CAMARA', orientation, ...resultCode(GESTURE_CODES.AVANZAR, 'Palma derecha abierta hacia la cámara', 0.9) };
+      return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_CAMARA', ...resultCode(GESTURE_CODES.AVANZAR, 'Palma derecha abierta hacia la cámara', 0.9) };
     }
     if (orientation === 'ARRIBA') {
-      return { ...hand, gesture: 'PALMA_ABIERTA_TECHO', orientation, ...resultCode(GESTURE_CODES.MIRAR_ARRIBA, 'Palma derecha abierta hacia el techo', 0.9) };
+      return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_TECHO', ...resultCode(GESTURE_CODES.MIRAR_ARRIBA, 'Palma derecha abierta hacia el techo', 0.9) };
     }
     if (orientation === 'ABAJO') {
-      return { ...hand, gesture: 'PALMA_ABIERTA_SUELO', orientation, ...resultCode(GESTURE_CODES.MIRAR_ABAJO, 'Palma derecha abierta hacia el suelo', 0.9) };
+      return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_SUELO', ...resultCode(GESTURE_CODES.MIRAR_ABAJO, 'Palma derecha abierta hacia el suelo', 0.9) };
     }
   }
 
@@ -215,20 +271,22 @@ export function classifyRightHand(raw, calibration, previous = null) {
     const direction = displayVector(hand.landmarks, 1, 4);
     const horizontal = directionLabel(direction);
     if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'ABAJO') {
-      return { ...hand, gesture: 'PULGAR_IZQUIERDA_PALMA_ABAJO', orientation, ...resultCode(GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'Pulgar user-left + palma hacia abajo', 0.9) };
+      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_PALMA_ABAJO', ...resultCode(GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'Pulgar user-left + palma hacia abajo', 0.9) };
     }
     if (horizontal === 'USUARIO_DERECHA' && orientation === 'ARRIBA') {
-      return { ...hand, gesture: 'PULGAR_DERECHA_PALMA_ARRIBA', orientation, ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar user-right + palma hacia arriba', 0.9) };
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_PALMA_ARRIBA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar user-right + palma hacia arriba', 0.9) };
     }
   }
 
   if (indexOnly(hand)) {
     const direction = displayVector(hand.landmarks, 5, 8);
     if (isVerticalUp(direction)) {
-      return { ...hand, gesture: 'INDICE_ARRIBA', orientation, ...resultCode(GESTURE_CODES.ACTIVAR_RUIDO, 'Índice derecho arriba', 0.85) };
+      return { ...diagnosticHand, gesture: 'INDICE_ARRIBA', ...resultCode(GESTURE_CODES.ACTIVAR_RUIDO, 'Índice derecho arriba', 0.85) };
     }
   }
-  return neutralResult({ ...hand, orientation }, 'Mano derecha sin patrón válido');
+  return neutralResult(diagnosticHand, naturallyOpen
+    ? `Palma abierta rechazada: orientación ${orientation} (${orientationDetails.reason})`
+    : 'Mano derecha sin patrón válido');
 }
 
 function absent(handedness, reason) {
@@ -245,6 +303,21 @@ function stopResult(reason, flags = {}) {
     reason,
     stop: true,
     interpretation: flags.interpretation ?? 'STOP',
+  };
+}
+
+function diagnosticHand(hand) {
+  return {
+    detected: Boolean(hand.valid),
+    handedness: hand.handedness,
+    fingers: hand.ext?.details ?? {},
+    palmAngleDegrees: hand.palmAngleDegrees ?? Number.NaN,
+    palmNormal: hand.palmNormal ?? null,
+    palmNormalSimilarity: hand.palmNormalSimilarity ?? Number.NaN,
+    orientation: hand.orientation ?? 'AUSENTE',
+    gesture: hand.gesture ?? 'AUSENTE',
+    code: hand.code ?? null,
+    rejectionReason: hand.code === null ? (hand.reason ?? 'Sin candidato') : null,
   };
 }
 
@@ -309,6 +382,15 @@ export function classifyFrame({ hands = [], calibration = null, previous = null 
     singleHanded: Boolean(Number(left.valid) + Number(right.valid) === 1),
     heuristicScore,
     hands: { left, right },
+    diagnostic: {
+      hands: { left: diagnosticHand(left), right: diagnosticHand(right) },
+      candidate: {
+        gesture: result.name ?? result.interpretation ?? '—',
+        code: result.code ?? null,
+        reason: result.reason,
+        stabilizationMs: 0,
+      },
+    },
     nextPrevious: {
       left: { tilt: 0, depthActive: false },
       right: { pinch: false },

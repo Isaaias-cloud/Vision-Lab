@@ -25,6 +25,7 @@ export const PROJECT_CONFIG = Object.freeze({
   authType: 'JWT_BEARER',
   defaultMode: 'LOCAL_SIMULATION',
   initialArmed: false,
+  diagnosticsEnabled: false,
 
   stopCode: 0,
   reservedCodes: Object.freeze([7]),
@@ -114,6 +115,9 @@ export const GESTURE_DEFAULTS = Object.freeze({
   depthExit: 0.18,
   fingerExtensionRatio: 0.88,
   fingerCurlRatio: 0.72,
+  fingerNaturalExtensionRatio: 0.80,
+  fingerMinJointAngleDegrees: 120,
+  thumbMinJointAngleDegrees: 108,
   depthWorldWeight: 0.6,
   depthScaleWeight: 0.4,
 });
