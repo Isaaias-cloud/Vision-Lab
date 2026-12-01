@@ -30,7 +30,7 @@ function wrapLine(line, maxChars = 92) {
 }
 
 const wrappedLines = lines.flatMap((line) => wrapLine(line));
-const perPage = 68;
+const perPage = 67;
 const pages = [];
 for (let i = 0; i < wrappedLines.length; i += perPage) pages.push(wrappedLines.slice(i, i + perPage));
 

@@ -1,4 +1,4 @@
-# Evidencia — resultados CV-06.2.2
+# Evidencia — resultados CV-06.2.3
 
 **Fecha:** 2026-12-01
 **Comando:** `npm test` (`node --test tests/*.test.js`)
@@ -6,15 +6,15 @@
 ## Regresión observada
 
 ```text
-ℹ tests 71
+ℹ tests 74
 ℹ suites 0
-ℹ pass 71
+ℹ pass 74
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ```
 
-La duración observada fue aproximadamente 0.80 s. Se conservan `salida-pruebas.txt` y `salida-pruebas-cv061.txt` como evidencia histórica; no se sobrescriben.
+La duración observada en la ejecución final fue aproximadamente 0.286 s. Se conservan `salida-pruebas.txt` y `salida-pruebas-cv061.txt` como evidencia histórica; no se sobrescriben.
 
 ## Cobertura añadida
 
@@ -27,6 +27,7 @@ La duración observada fue aproximadamente 0.80 s. Se conservan `salida-pruebas.
 - Normales de palma 3D, orientación calibrada, puño de cinco dedos y catálogo local/remoto.
 - CV-06.2.2: cuatro regresiones nuevas para curvatura natural, pulgar, rotación/escalado, normal invertida por lateralidad y diferenciación 1/12/13.
 - Panel de diagnóstico opcional: estados de dedos, ratios, ángulos, normal, orientación, candidato, estabilidad y rechazo; desactivado por defecto.
+- CV-06.2.3: normal cruda/corregida para LEFT/RIGHT, orientación 2/4/9/10, vector/dirección/ángulo del pulgar, estabilidad con una sola mano y razón temporal de confirmación/reinicio.
 - Regresión completa de autenticación/autorización simuladas, REST/WSS, controlador, renovación y respuestas tardías.
 
 ## Verificaciones adicionales
@@ -38,4 +39,4 @@ node --check            -> OK para módulos y pruebas modificados
 git diff --check        -> sin errores; solo advertencias de conversión CRLF de Git
 ```
 
-No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. Las pruebas físicas de gestos, responsividad y FPS no se deducen de esta regresión; AVANZAR real queda pendiente de confirmación del usuario.
+No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. Las pruebas físicas de gestos, responsividad y FPS no se deducen de esta regresión; AVANZAR y 2/4/9/10 reales quedan pendientes de confirmación del usuario.

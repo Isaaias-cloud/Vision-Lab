@@ -23,9 +23,11 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - No emitir solicitudes por fotograma ni reproducir comandos tras reconexión.
 - No almacenar ni transmitir video, imágenes ni landmarks.
 - La tabla canónica de gestos es `docs/tabla-gestos.md`; la lateralidad anatómica no se invierte por el espejo.
+- La normal 3D se calcula con el winding existente y se corrige solo para `LEFT` mediante `correctPalmNormal`; la referencia de calibración y la clasificación deben usar el mismo marco corregido. Nunca cambiar códigos por un intercambio global ni invertir la normal de ambas manos.
 - Un puño completo exige los cinco dedos flexionados; cualquier puño, ausencia válida o conflicto debe priorizar DETENER.
 - El diagnóstico CV es opcional y está desactivado por defecto; solo puede exponer métricas derivadas efímeras, nunca imágenes, video o landmarks.
 - La tolerancia natural de palma abierta debe permanecer acotada por ratio y ángulos articulares; no bajar globalmente los umbrales para resolver un caso aislado.
+- El diagnóstico CV debe distinguir normal cruda/corregida, orientación, dirección del pulgar y estado temporal. La ausencia de la mano opuesta es opcional para comandos individuales y no debe reiniciar sus 250 ms; las pérdidas requeridas, neutralizaciones y ambigüedades sí deben quedar diferenciadas.
 
 ## Restricciones operativas
 

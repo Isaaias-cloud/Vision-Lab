@@ -48,7 +48,8 @@ export class LabUI {
       diagManos: el('diag-manos'), diagDedosIzquierda: el('diag-dedos-izquierda'),
       diagDedosDerecha: el('diag-dedos-derecha'), diagPalmaIzquierda: el('diag-palma-izquierda'),
       diagPalmaDerecha: el('diag-palma-derecha'), diagCandidato: el('diag-candidato'),
-      diagEstabilidad: el('diag-estabilidad'), diagRechazo: el('diag-rechazo'),
+      diagPulgarIzquierda: el('diag-pulgar-izquierda'), diagPulgarDerecha: el('diag-pulgar-derecha'),
+      diagEstabilidad: el('diag-estabilidad'), diagTemporal: el('diag-temporal'), diagRechazo: el('diag-rechazo'),
       selModo: el('sel-modo'), optC: el('sel-modo').querySelector('option[value="REMOTE_COMMANDS"]'),
       estadoModoC: el('estado-modo-c'), btnHabilitarC: el('btn-habilitar-c'),
     };
@@ -147,27 +148,43 @@ export class LabUI {
     };
     const palmText = (hand) => {
       if (!hand?.detected) return '—';
-      const normal = hand.palmNormal;
-      const vector = normal && [normal.x, normal.y, normal.z].every(Number.isFinite)
-        ? `n=(${normal.x.toFixed(2)}, ${normal.y.toFixed(2)}, ${normal.z.toFixed(2)})` : 'n=—';
+      const formatNormal = (normal) => normal && [normal.x, normal.y, normal.z].every(Number.isFinite)
+        ? `(${normal.x.toFixed(2)}, ${normal.y.toFixed(2)}, ${normal.z.toFixed(2)})` : '—';
+      const raw = formatNormal(hand.palmNormalRaw);
+      const corrected = formatNormal(hand.palmNormal);
       const angle = Number.isFinite(hand.palmAngleDegrees) ? `${hand.palmAngleDegrees.toFixed(1)}°` : '—';
       const similarity = Number.isFinite(hand.palmNormalSimilarity) ? ` · sim=${hand.palmNormalSimilarity.toFixed(2)}` : '';
-      return `${hand.orientation} · ángulo=${angle} · ${vector}${similarity}`;
+      return `${hand.orientation} · ángulo=${angle} · cruda=${raw} · corregida=${corrected}${similarity}`;
+    };
+    const thumbText = (hand) => {
+      if (!hand?.detected) return '—';
+      const vector = hand.thumbVector && [hand.thumbVector.x, hand.thumbVector.y].every(Number.isFinite)
+        ? `(${hand.thumbVector.x.toFixed(2)}, ${hand.thumbVector.y.toFixed(2)})` : '—';
+      const angle = Number.isFinite(hand.thumbAngleDegrees) ? `${hand.thumbAngleDegrees.toFixed(1)}°` : '—';
+      return `vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle}`;
     };
     const left = diagnostic.hands?.left;
     const right = diagnostic.hands?.right;
     const candidate = diagnostic.candidate;
     const since = controllerSnapshot?.candidate?.since;
-    const stability = Number.isFinite(since) && Number.isFinite(now) ? Math.max(0, now - since) : 0;
-    const rejection = [left?.rejectionReason, right?.rejectionReason]
-      .filter(Boolean).join(' · ') || '—';
+    const fallbackStability = Number.isFinite(since) && Number.isFinite(now) ? Math.max(0, now - since) : 0;
+    const stability = Number.isFinite(controllerSnapshot?.stabilizationMs)
+      ? Math.max(0, controllerSnapshot.stabilizationMs) : fallbackStability;
+    const rejection = candidate?.code !== null && candidate?.code !== 0
+      ? (diagnostic.optionalMissing?.length
+        ? `Mano ${diagnostic.optionalMissing.join(', ')} ausente; no requerida`
+        : '—')
+      : [left?.rejectionReason, right?.rejectionReason].filter(Boolean).join(' · ') || '—';
     this.refs.diagManos.textContent = `${handText(left)} | ${handText(right)}`;
     this.refs.diagDedosIzquierda.textContent = fingersText(left);
     this.refs.diagDedosDerecha.textContent = fingersText(right);
+    this.refs.diagPulgarIzquierda.textContent = thumbText(left);
+    this.refs.diagPulgarDerecha.textContent = thumbText(right);
     this.refs.diagPalmaIzquierda.textContent = palmText(left);
     this.refs.diagPalmaDerecha.textContent = palmText(right);
     this.refs.diagCandidato.textContent = `${candidate?.gesture ?? '—'} · código ${candidate?.code ?? '—'} · ${candidate?.reason ?? '—'}`;
     this.refs.diagEstabilidad.textContent = `${stability.toFixed(0)} ms / objetivo 250 ms`;
+    this.refs.diagTemporal.textContent = controllerSnapshot?.stabilizationReason ?? 'Sin instantánea temporal';
     this.refs.diagRechazo.textContent = rejection;
   }
 

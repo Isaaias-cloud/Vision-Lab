@@ -3,7 +3,7 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
@@ -12,7 +12,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 4407 >>
+<< /Length 4507 >>
 stream
 BT
 /F1 10 Tf
@@ -35,7 +35,7 @@ BT
 (Tres modos: A simulacion local \(por defecto\), B diagnostico remoto de solo lectura, C) Tj T*
 (pruebas remotas sin hardware \(bloqueado\).) Tj T*
 () Tj T*
-(3. REDISENO CV-06.2.2) Tj T*
+(3. REDISENO CV-06.2.3) Tj T*
 (Tabla canonica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5) Tj T*
 (ACTIVAR_RUIDO; 6 VELOCIDAD; 8 LUZ; 9 GIRAR_PALA_IZQUIERDA; 10 GIRAR_PALA_DERECHA; 12) Tj T*
 (MIRAR_ARRIBA; 13 MIRAR_ABAJO.) Tj T*
@@ -50,6 +50,11 @@ BT
 (lateralidad, sin signo global posterior.) Tj T*
 (El panel de diagnostico CV es opcional y esta desactivado por defecto; solo muestra metricas) Tj T*
 (derivadas efimeras y no guarda landmarks, imagenes ni video.) Tj T*
+(Para LEFT, el winding de la normal cruda se corrige invirtiendo el vector completo; RIGHT) Tj T*
+(permanece sin inversion. La calibracion y clasificacion usan la misma normal corregida, por) Tj T*
+(lo que se conservan los codigos 2/4 y 9/10 sin cambiar la tabla. El diagnostico muestra) Tj T*
+(normal cruda/corregida, vector/direccion/angulo del pulgar, candidato, estabilidad acumulada) Tj T*
+(y razon temporal.) Tj T*
 () Tj T*
 (4. INTERFAZ Y CALIBRACION) Tj T*
 (Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Canvas/video) Tj T*
@@ -59,11 +64,12 @@ BT
 (video ni landmarks.) Tj T*
 () Tj T*
 (5. PRUEBAS AUTOMATIZADAS) Tj T*
-(npm test: 71 pruebas, 71 aprobadas, 0 fallidas.) Tj T*
+(npm test: 74 pruebas, 74 aprobadas, 0 fallidas.) Tj T*
 (La regresion incluye tres intentos sinteticos por gesto habilitado, palma natural, pulgar,) Tj T*
-(rotacion/escalado, normal invertida por lateralidad, diferenciacion 1/12/13, negativos de) Tj T*
-(7/11, punos, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos) Tj T*
-(local/remoto, controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.) Tj T*
+(rotacion/escalado, normal cruda/corregida por lateralidad, codigos 2/4/9/10, diferenciacion) Tj T*
+(1/12/13, negativos de 7/11, punos, ausencia, conflictos, lateralidad, Spider-Man) Tj T*
+(aislado/dual, catalogos local/remoto, controlador, auth/autorizacion simuladas, REST/WSS y) Tj T*
+(respuestas tardias.) Tj T*
 (node --check: OK para los modulos y pruebas modificados.) Tj T*
 (Las pruebas sinteticas no prueban precision fisica, iluminacion, distancia, accesibilidad en) Tj T*
 (dispositivo real ni FPS sostenido.) Tj T*
@@ -76,29 +82,44 @@ BT
 (permanecen desconocidas; se conserva la evidencia historica.) Tj T*
 () Tj T*
 (7. LIMITACIONES Y PENDIENTES) Tj T*
-(Validacion fisica de los gestos CV-06.2.2, incluida palma derecha AVANZAR, perdida de) Tj T*
+(Validacion fisica de los gestos CV-06.2.3, incluida AVANZAR, 2/4/9/10, perdida de) Tj T*
 (seguimiento, foco, cierre, responsividad, accesibilidad y FPS: pendientes de guia y) Tj T*
 (confirmacion del usuario.) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 381 >>
+stream
+BT
+/F1 10 Tf
+11 TL
+40 805 Td
 (Hardware, COM, movimiento fisico, produccion, GitHub Pages y Vercel: no realizados y) Tj T*
 (bloqueados por autorizacion.) Tj T*
 () Tj T*
 (8. CONCLUSION) Tj T*
-(El laboratorio queda preparado para la validacion guiada CV-06.2.2 en simulacion local. No) Tj T*
+(El laboratorio queda preparado para la validacion guiada CV-06.2.3 en simulacion local. No) Tj T*
 (se declara validada integracion autenticada remota ni ejecucion fisica.) Tj T*
 () Tj T*
 ET
 endstream
 endobj
 xref
-0 6
+0 8
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000115 00000 n 
-0000000212 00000 n 
-0000000338 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000344 00000 n 
+0000004902 00000 n 
+0000005028 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 8 /Root 1 0 R >>
 startxref
-4796
+5459
 %%EOF

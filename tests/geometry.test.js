@@ -5,7 +5,7 @@ import {
   vectorAngleDegrees, normalizeAngleDegrees, palmSize, palmWidth, pinchRatio,
   fingerExtensionRatio, isFingerExtended, isFingerCurled, isFist, isOpenHand,
   isThumbUp, palmOrientationDegrees, indexDirectionDegrees, depthSignal,
-  fingerJointAngles, isFingerNaturallyExtended, isNaturallyOpenHand, palmNormal,
+  fingerJointAngles, isFingerNaturallyExtended, isNaturallyOpenHand, palmNormal, correctPalmNormal,
   validateLandmarks, normalizeLandmarks, handednessLabel,
 } from '../assets/js/geometry.js';
 import { baseLandmarks, makeHand } from './fixtures/hands.mjs';
@@ -116,6 +116,16 @@ test('handedness no se invierte', () => {
   assert.equal(handednessLabel('Left'), 'LEFT');
   assert.equal(handednessLabel('right'), 'RIGHT');
   assert.equal(handednessLabel('otro'), 'UNKNOWN');
+});
+
+test('la normal de palma corrige solo el winding anatómico de LEFT', () => {
+  const raw = { x: 0.06, y: 0.97, z: -0.23 };
+  const left = correctPalmNormal(raw, 'LEFT');
+  const right = correctPalmNormal(raw, 'RIGHT');
+  assert.ok(left.y < 0);
+  assert.ok(right.y > 0);
+  assert.equal(Math.sign(left.x), -Math.sign(raw.x));
+  assert.equal(Math.sign(right.x), Math.sign(raw.x));
 });
 
 function scale(points, factor) {

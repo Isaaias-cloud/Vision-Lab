@@ -62,8 +62,11 @@ function extendThumb(points, { dx = 0, dy = -1 } = {}) {
   points[4] = { x: mcp.x + ux * 0.30, y: mcp.y + uy * 0.30, z: 0 };
 }
 
-function setPalmOrientation(world, orientation) {
-  const z = orientation === 'up' ? -0.5 : orientation === 'down' ? 0.5 : 0;
+function setPalmOrientation(world, orientation, handedness = 'RIGHT') {
+  const canonicalOrientation = handedness === 'LEFT'
+    ? orientation === 'up' ? 'down' : orientation === 'down' ? 'up' : orientation
+    : orientation;
+  const z = canonicalOrientation === 'up' ? -0.5 : canonicalOrientation === 'down' ? 0.5 : 0;
   world[5] = { ...world[5], z };
   world[17] = { ...world[17], z };
   return world;
@@ -114,12 +117,12 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
   if (pattern === 'thumbLeftUp' || pattern === 'thumbLeftDown') {
     curlAll(points);
     extendThumb(points, { dx: 1, dy: pattern === 'thumbLeftUp' ? -0.2 : 0.2 });
-    world = setPalmOrientation(copy(points), pattern === 'thumbLeftUp' ? 'up' : 'down');
+    world = setPalmOrientation(copy(points), pattern === 'thumbLeftUp' ? 'up' : 'down', handedness);
   }
   if (pattern === 'thumbRightUp' || pattern === 'thumbRightDown') {
     curlAll(points);
     extendThumb(points, { dx: -1, dy: pattern === 'thumbRightUp' ? -0.2 : 0.2 });
-    world = setPalmOrientation(copy(points), pattern === 'thumbRightUp' ? 'up' : 'down');
+    world = setPalmOrientation(copy(points), pattern === 'thumbRightUp' ? 'up' : 'down', handedness);
   }
   if (pattern.startsWith('index')) {
     curlAll(points);
@@ -138,7 +141,7 @@ export function makeHand({ handedness = 'LEFT', pattern = 'open', score = 0.95 }
     points[20] = { x: points[17].x, y: points[17].y - 0.30, z: 0 };
   }
   if (pattern === 'openUp' || pattern === 'openDown') {
-    world = setPalmOrientation(copy(points), pattern === 'openUp' ? 'up' : 'down');
+    world = setPalmOrientation(copy(points), pattern === 'openUp' ? 'up' : 'down', handedness);
   }
   if (pattern === 'palmForward' || pattern === 'palmBack') {
     const factor = pattern === 'palmForward' ? 1.35 : 0.65;

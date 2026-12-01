@@ -3,14 +3,14 @@
 ## 1. Unitarias automatizadas (ejecutadas)
 
 Comando: `npm test` → `node --test tests/*.test.js`.
-**Resultado observado en CV-06.2.2: 71 pruebas, 71 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1 se conserva por separado.
+**Resultado observado en CV-06.2.3: 74 pruebas, 74 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1/CV-06.2.2 se conserva por separado.
 
 | Archivo | Cobertura |
 |---|---|
 | `geometry.test.js` | distancias, vectores, ángulos, normalización, palma, dedos, ángulos articulares, extensión natural, puño, profundidad histórica, datos inválidos, división por cero, escala/traslación |
 | `calibration.test.js` | defaults, umbrales inconsistentes, zona muerta, histéresis, captura, persistencia numérica |
-| `gesture-engine.test.js` | 12 gestos habilitados, tres intentos sintéticos por gesto, palma natural, pulgar, escalado, rotación, normal invertida, 1/12/13, neutral/ausencia, puño, ambigüedad, lateralidad, conflicto, Spider-Man 11 local y código 7 |
-| `command-controller.test.js` | desarmado inicial, estabilidad 250 ms, único movimiento, STOP prioritario/deduplicado, renovaciones secuenciales, respuestas tardías, cambio de dirección, pérdida, supervisión, errores, cámara, modo diagnóstico, dispositivo |
+| `gesture-engine.test.js` | 12 gestos habilitados, tres intentos sintéticos por gesto, palma natural, pulgar, escalado, rotación, normal lateral cruda/corregida, 2/4/9/10, 1/12/13, neutral/ausencia, puño, ambigüedad, lateralidad, conflicto, Spider-Man 11 local y código 7 |
+| `command-controller.test.js` | desarmado inicial, estabilidad 250 ms con una o dos manos, único movimiento, STOP prioritario/deduplicado, renovaciones secuenciales, respuestas tardías, cambio de dirección, pérdida, supervisión, errores, cámara, modo diagnóstico, dispositivo |
 | `api-client.test.js` | validadores, payload exacto, POST/Bearer, 401/403/404/409/422/429/5xx, redacción, timeout, adaptador remoto |
 | `auth-session.test.js` | login/profile simulado, renovación automática, concurrencia, respuestas tardías, expiración y limpieza |
 | `authorization.test.js` | veredictos simulados ADMIN/USUARIO, estados 401/403/409 y requisitos del modo remoto |
@@ -42,7 +42,8 @@ Procedimiento guiado:
 - 42 landmarks, lateralidad, vista espejo y alineación: confirmados por el usuario.
 - Calibración automática: confirmada por el usuario.
 - Gestos físicos de la tabla CV-06.2.1, pérdida de seguimiento, foco, cierre, responsividad y FPS: pendientes.
-- CV-06.2.2: la corrección de palma derecha AVANZAR está verificada sintéticamente; reconocimiento real pendiente de confirmación del usuario.
+- CV-06.2.2: la corrección de palma abierta está verificada sintéticamente; AVANZAR real pendiente de confirmación del usuario.
+- CV-06.2.3: la corrección de orientación lateral 2/4/9/10 y el temporizador de una mano están verificados sintéticamente; validación física pendiente.
 
 ## 3. REST/WSS sin hardware
 

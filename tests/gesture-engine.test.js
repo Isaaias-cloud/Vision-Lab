@@ -137,6 +137,26 @@ test('normal invertida por lateralidad se resuelve con la referencia neutral', (
   assert.equal(result.hands.right.palmNormalSimilarity, 1);
 });
 
+test('orientación lateral conserva 2/4 en LEFT y 9/10 en RIGHT', () => {
+  const cases = [
+    ['LEFT', 'thumbLeftUp', GESTURE_CODES.GIRAR_IZQUIERDA, 'ARRIBA'],
+    ['LEFT', 'thumbRightDown', GESTURE_CODES.GIRAR_DERECHA, 'ABAJO'],
+    ['RIGHT', 'thumbLeftDown', GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'ABAJO'],
+    ['RIGHT', 'thumbRightUp', GESTURE_CODES.GIRAR_PALA_DERECHA, 'ARRIBA'],
+  ];
+  for (const [handedness, pattern, code, orientation] of cases) {
+    const result = single(handedness, pattern);
+    const side = handedness === 'LEFT' ? 'left' : 'right';
+    const diagnostic = result.diagnostic.hands[side];
+    assert.equal(result.code, code, `${handedness}/${pattern}`);
+    assert.equal(result.hands[side].orientation, orientation);
+    assert.equal(diagnostic.orientation, orientation);
+    assert.ok(diagnostic.palmNormalRaw && diagnostic.palmNormal);
+    if (handedness === 'LEFT') assert.equal(Math.sign(diagnostic.palmNormalRaw.y), -Math.sign(diagnostic.palmNormal.y));
+    else assert.equal(Math.sign(diagnostic.palmNormalRaw.y), Math.sign(diagnostic.palmNormal.y));
+  }
+});
+
 test('palma derecha conserva la separación entre cámara, techo y suelo', () => {
   const cal = calibrated();
   assert.equal(single('RIGHT', 'open').code, GESTURE_CODES.AVANZAR);

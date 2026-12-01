@@ -30,6 +30,7 @@ La estabilidad de una intención individual se mantiene en 250 ms; una pérdida 
 - La extensión se calcula mediante rectitud `dist(MCP,punta) / suma de segmentos`, no por distancia absoluta a la muñeca.
 - Para una palma abierta se conserva la extensión estricta `0.88` como referencia, pero se admite curvatura natural limitada con ratio `0.80` y ángulos articulares mínimos de `120°` para dedos y `108°` para pulgar. No se aplica esta tolerancia a cualquier gesto indistintamente.
 - La orientación de palma usa una normal 3D y la referencia neutral capturada; no depende del espejo.
+- El producto vectorial de la normal tiene winding anatómico opuesto para `LEFT`; `correctPalmNormal` invierte el vector completo únicamente para `LEFT`. La normal cruda se conserva solo como diagnóstico y la referencia neutral se guarda ya corregida. `RIGHT` no se invierte.
 - La comparación con la cámara usa el producto punto contra la referencia neutral de la misma lateralidad; no se impone un signo global de `normal.z` después de esa comparación.
 - Pulgar e índice se evalúan por dirección en la vista del usuario, invirtiendo X únicamente para presentación espejo.
 - Un puño exige los cinco dedos flexionados; un pulgar extendido no puede clasificarse como puño.
@@ -46,6 +47,12 @@ Los valores iniciales permanecen centralizados en `assets/js/config.js`. No se c
 La implementación anterior rechazaba dos casos válidos: el ratio rígido de 0.88 podía marcar como ambiguo un dedo o pulgar naturalmente curvado, y la condición adicional `normal.z >= -0.2` invalidaba una normal derecha invertida por el orden de los puntos aunque su similitud con la referencia calibrada fuera válida. La corrección usa perfiles por dedo y ángulos articulares, y deja que la calibración específica LEFT/RIGHT resuelva la orientación de cámara.
 
 El panel «Diagnóstico CV opcional» está oculto por defecto. Si se activa, muestra únicamente métricas efímeras: estados de dedos, ratios, ángulos, normal, similitud, orientación, candidato, estabilidad y motivo de rechazo. No muestra ni guarda listas de landmarks ni imágenes.
+
+## CV-06.2.3 — orientación lateral y estabilización
+
+La evidencia sintética reproducible mostró que los signos de `Y` observados para los comandos 2 y 4 de la mano izquierda eran opuestos a los de la mano derecha por el winding de la normal, no por el espejo. La corrección es específica por lateralidad y conserva 2/4 en `LEFT`, 9/10 en `RIGHT`, además de 1/12/13.
+
+El diagnóstico opcional expone normal cruda y corregida, vector/dirección/ángulo del pulgar, candidato y estado temporal. El controlador registra los milisegundos acumulados y el motivo de reinicio o confirmación. Para un comando individual, la mano opuesta ausente se informa como opcional y no reinicia la estabilidad de 250 ms.
 
 ## Alcance de evidencia
 

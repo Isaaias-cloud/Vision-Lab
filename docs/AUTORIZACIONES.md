@@ -19,6 +19,13 @@
 - Añadir regresiones sintéticas y actualizar la documentación/evidencias locales.
 - Mantener sin cambios CONTROL, FastAPI, RDS, firmware, EC2, Caddy y CORS; no hacer login, hardware, REST/WSS remoto, publicación ni push.
 
+## Continuación autorizada CV-06.2.3
+
+- Corregir exclusivamente la orientación lateral de la palma y la estabilización/diagnóstico temporal dentro de `IoT_Vision_Lab`, preservando la tabla canónica.
+- Añadir regresiones sintéticas para códigos 2, 4, 9 y 10, normal cruda/corregida, espejo, códigos 1/12/13 y estabilidad de una sola mano.
+- Actualizar documentación, evidencias y PDF; crear únicamente un commit local verificado.
+- Mantener simulación local, sin login, hardware, COM, REST/WSS remoto, secretos, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.

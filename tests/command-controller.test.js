@@ -70,12 +70,13 @@ function adapter(options = {}) {
   };
 }
 
-function makeController({ adapter: ad = adapter(), mode = MODES.LOCAL_SIMULATION, clock: c = clock() } = {}) {
+function makeController({ adapter: ad = adapter(), mode = MODES.LOCAL_SIMULATION, clock: c = clock(), onStateChange = () => {} } = {}) {
   const catalog = createCatalog(simulatedCatalog());
   const controller = new CommandController({
     clock: c.now, schedule: c.schedule, cancelSchedule: c.cancel,
     adapter: ad, catalog, mode, vehicleId: 1,
     log: { add() {} },
+    onStateChange,
   });
   // En modo local el catálogo simulado es válido por diseño.
   controller.setCatalog(catalog, true);
@@ -98,6 +99,14 @@ function interpretation(code, extra = {}) {
     conflict: Boolean(extra.conflict),
     hands: { left: { valid: true }, right: { valid: true } },
     nextPrevious: { left: { tilt: 0, depthActive: false }, right: { pinch: false } },
+  };
+}
+
+function oneHandInterpretation(code, extra = {}) {
+  const value = interpretation(code, extra);
+  return {
+    ...value,
+    hands: { left: { valid: false }, right: { valid: true } },
   };
 }
 
@@ -129,6 +138,27 @@ test('armado explícito y confirmación de estabilidad de 250 ms', async () => {
   assert.equal(ad.state.counts.initial, 1);
   assert.equal(controller.state, CONTROL_STATES.EXECUTING);
   assert.equal(controller.active.command.codigo, 1);
+});
+
+test('una mano válida estabiliza sin reinicio por la mano opuesta ausente', async () => {
+  const snapshots = [];
+  const { controller, ad, c } = makeController({ onStateChange: (snapshot) => snapshots.push(snapshot) });
+  controller.arm();
+  controller.onInterpretation(oneHandInterpretation(9), 1000);
+  c.advance(100);
+  controller.onInterpretation(oneHandInterpretation(9), 1100);
+  c.advance(149);
+  controller.onInterpretation(oneHandInterpretation(9), 1249);
+  assert.equal(ad.state.counts.initial, 0);
+  assert.equal(controller.state, CONTROL_STATES.CONFIRMING);
+  assert.equal(snapshots.at(-1).stabilizationMs, 249);
+  assert.equal(snapshots.at(-1).stabilizationReason, 'Estabilización en curso');
+  c.advance(1);
+  controller.onInterpretation(oneHandInterpretation(9), 1250);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(controller.active.command.codigo, 9);
+  assert.equal(snapshots.at(-1).stabilizationReason, 'Gesto confirmado');
 });
 
 test('un único movimiento activo, sin ráfagas ni colas', async () => {

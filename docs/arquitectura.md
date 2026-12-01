@@ -111,7 +111,7 @@ stateDiagram-v2
 
 1. **MediaPipe vendorificado:** bundle `0.10.21`, WASM y modelo locales; evita dependencias de CDN en tiempo de ejecución y es compatible con CSP (`wasm-unsafe-eval`). Versiones e hashes verificados por `scripts/verify-assets.mjs`.
 2. **Sin Worker inicialmente:** límite configurable de 20 FPS; se mide FPS real antes de decidir. No se envía una solicitud por fotograma.
-3. **Orientación:** la tabla CV-06.2.1 usa la normal 3D de la palma y una referencia neutral calibrada para distinguir cámara, techo y suelo. La utilidad histórica de profundidad se conserva para regresión, pero ya no decide la tabla de gestos.
+3. **Orientación:** la tabla CV-06.2.1 usa la normal 3D de la palma y una referencia neutral calibrada para distinguir cámara, techo y suelo. CV-06.2.3 corrige el winding de la normal únicamente para `LEFT` y usa esa misma normal corregida durante la calibración; `RIGHT` no se invierte. La utilidad histórica de profundidad se conserva para regresión, pero ya no decide la tabla de gestos.
 4. **Handedness:** no se invierte etiquetas; la confianza de handedness no es confianza del gesto.
 5. **Canvas alineado:** se dimensiona con `video.videoWidth/videoHeight`; la vista espejo se aplica solo al dibujo, no a la interpretación anatómica.
 6. **Token en WSS:** se usa el contrato existente (`?token=`), con opción de subprotocolo; la URL autenticada nunca se registra.

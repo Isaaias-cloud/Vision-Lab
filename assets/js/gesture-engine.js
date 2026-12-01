@@ -15,8 +15,10 @@ import {
   fingerJointAngles,
   palmOrientationDegrees,
   palmNormal,
+  correctPalmNormal,
   dot3d,
   sub2d,
+  vectorAngleDegrees,
   handednessLabel,
   isFiniteNumber,
 } from './geometry.js';
@@ -105,21 +107,22 @@ function handEntry(raw, params) {
 
 function palmOrientationDetails(hand, calibration) {
   if (!hand.valid) return { orientation: 'AMBIGUA', normal: null, similarity: Number.NaN, reason: 'Landmarks inválidos' };
-  const normal = palmNormal(hand.worldLandmarks ?? hand.landmarks);
-  if (!normal) return { orientation: 'AMBIGUA', normal: null, similarity: Number.NaN, reason: 'Normal de palma no calculable' };
+  const rawNormal = palmNormal(hand.worldLandmarks ?? hand.landmarks);
+  const normal = correctPalmNormal(rawNormal, hand.handedness);
+  if (!normal) return { orientation: 'AMBIGUA', rawNormal, normal: null, similarity: Number.NaN, reason: 'Normal de palma no calculable' };
   const reference = calibration?.neutral?.[hand.handedness]?.palmNormal;
-  // La referencia neutral es específica de cada lateralidad. Así la inversión
-  // del orden índice-meñique no rechaza una palma derecha válida.
+  // La referencia neutral usa la misma normal corregida por lateralidad. Así
+  // el winding anatómico de LEFT no altera la tabla de comandos.
   const cameraSimilarity = reference ? dot3d(normal, reference) : normal.z;
   // La referencia neutral se captura con la palma hacia la cámara.
   if (cameraSimilarity >= 0.62) {
-    return { orientation: 'CAMARA', normal, similarity: cameraSimilarity, reason: 'Normal compatible con referencia de cámara' };
+    return { orientation: 'CAMARA', rawNormal, normal, similarity: cameraSimilarity, reason: 'Normal compatible con referencia de cámara' };
   }
   // Convención MediaPipe: Y crece hacia abajo; la normal se interpreta
   // respecto al mundo para distinguir techo/suelo, no respecto al espejo.
-  if (normal.y <= -0.55) return { orientation: 'ARRIBA', normal, similarity: cameraSimilarity, reason: 'Componente Y de normal hacia arriba' };
-  if (normal.y >= 0.55) return { orientation: 'ABAJO', normal, similarity: cameraSimilarity, reason: 'Componente Y de normal hacia abajo' };
-  return { orientation: 'LATERAL', normal, similarity: cameraSimilarity, reason: 'Normal lateral o ambigua para la tabla' };
+  if (normal.y <= -0.55) return { orientation: 'ARRIBA', rawNormal, normal, similarity: cameraSimilarity, reason: 'Componente Y corregida de normal hacia arriba' };
+  if (normal.y >= 0.55) return { orientation: 'ABAJO', rawNormal, normal, similarity: cameraSimilarity, reason: 'Componente Y corregida de normal hacia abajo' };
+  return { orientation: 'LATERAL', rawNormal, normal, similarity: cameraSimilarity, reason: 'Normal lateral o ambigua para la tabla' };
 }
 
 function palmOrientation(hand, calibration) {
@@ -131,6 +134,7 @@ function withDiagnostics(hand, orientationDetails) {
     ...hand,
     orientation: orientationDetails.orientation,
     palmNormal: orientationDetails.normal,
+    palmNormalRaw: orientationDetails.rawNormal,
     palmNormalSimilarity: orientationDetails.similarity,
     palmAngleDegrees: palmOrientationDegrees(hand.landmarks),
     orientationReason: orientationDetails.reason,
@@ -307,11 +311,16 @@ function stopResult(reason, flags = {}) {
 }
 
 function diagnosticHand(hand) {
+  const thumbVector = hand.valid && hand.landmarks ? displayVector(hand.landmarks, 1, 4) : null;
   return {
     detected: Boolean(hand.valid),
     handedness: hand.handedness,
     fingers: hand.ext?.details ?? {},
+    thumbVector,
+    thumbDirection: directionLabel(thumbVector) ?? 'NO_HORIZONTAL',
+    thumbAngleDegrees: vectorAngleDegrees(thumbVector),
     palmAngleDegrees: hand.palmAngleDegrees ?? Number.NaN,
+    palmNormalRaw: hand.palmNormalRaw ?? null,
     palmNormal: hand.palmNormal ?? null,
     palmNormalSimilarity: hand.palmNormalSimilarity ?? Number.NaN,
     orientation: hand.orientation ?? 'AUSENTE',
@@ -373,6 +382,9 @@ export function classifyFrame({ hands = [], calibration = null, previous = null 
 
   if (blockedCode(result.code)) result = stopResult('Código reservado: DETENER', { interpretation: 'STOP' });
   const heuristicScore = Math.max(left.heuristicScore ?? 0, right.heuristicScore ?? 0);
+  const optionalMissing = result.code !== null && result.code !== 0 && commandHands.length === 1
+    ? missingHands.filter((hand) => hand !== commandHands[0].handedness)
+    : [];
   return {
     ...result,
     ambiguous,
@@ -390,6 +402,7 @@ export function classifyFrame({ hands = [], calibration = null, previous = null 
         reason: result.reason,
         stabilizationMs: 0,
       },
+      optionalMissing,
     },
     nextPrevious: {
       left: { tilt: 0, depthActive: false },

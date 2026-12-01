@@ -35,6 +35,8 @@ export class CommandController {
     this.lastObservationAt = this.clock();
     this.lastFrameAt = this.clock();
     this.lastWsEvent = null;
+    this.stabilizationMs = 0;
+    this.stabilizationReason = 'Sin candidato';
     this.deviceConnected = options.deviceConnected ?? false;
     this.requirements = {
       catalog: false,
@@ -58,6 +60,8 @@ export class CommandController {
       armed: this.armed,
       candidate: this.candidate ? { code: this.candidate.code, since: this.candidate.since } : null,
       active: this.active ? { code: this.active.command.codigo, renewable: Boolean(this.active.token) } : null,
+      stabilizationMs: this.stabilizationMs,
+      stabilizationReason: this.stabilizationReason,
       reason,
       vehicleId: this.vehicleId,
       mode: this.mode,
@@ -179,11 +183,19 @@ export class CommandController {
 
     if (!this.armed) {
       this.clearCandidate();
+      this.stabilizationMs = 0;
+      this.stabilizationReason = 'Control desarmado';
       return;
     }
 
     const code = interpretation?.code ?? null;
     if (code === null) {
+      if (this.candidate) {
+        this.stabilizationMs = Math.max(0, now - this.candidate.since);
+        this.stabilizationReason = 'Reinicio: gesto perdido o neutral';
+      } else {
+        this.stabilizationReason = 'Sin candidato';
+      }
       this.clearCandidate();
       if (this.active) {
         this.cancelActive('Gesto perdido o neutral', { sendStop: true });
@@ -202,10 +214,16 @@ export class CommandController {
 
     if (!this.candidate || this.candidate.code !== code) {
       this.candidate = { code, since: now };
+      this.stabilizationMs = 0;
+      this.stabilizationReason = 'Candidato nuevo';
       this.setState(CONTROL_STATES.CONFIRMING, 'nuevo candidato');
       return;
     }
-    if (now - this.candidate.since >= this.params.stableMs) {
+    this.stabilizationMs = Math.max(0, now - this.candidate.since);
+    this.stabilizationReason = 'Estabilización en curso';
+    this.emitState('estabilización');
+    if (this.stabilizationMs >= this.params.stableMs) {
+      this.stabilizationReason = 'Gesto confirmado';
       this.candidate = null;
       this.startCommand(code);
     }

@@ -15,6 +15,7 @@ import {
   normalizeAngleDegrees,
   isFiniteNumber,
   palmNormal,
+  correctPalmNormal,
 } from './geometry.js';
 
 export const NUMERIC_PARAMS = Object.freeze(Object.keys(GESTURE_DEFAULTS));
@@ -79,14 +80,15 @@ export function setParam(calibration, key, value) {
 
 /** Captura la referencia neutral de una mano concreta. */
 export function captureNeutral(calibration, handedness, landmarks, worldLandmarks = null) {
+  const hand = handedness === 'LEFT' || handedness === 'RIGHT' ? handedness : null;
+  if (!hand) return calibration;
   const orient = palmOrientationDegrees(landmarks);
   const size = palmSize(landmarks);
   const width = palmWidth(landmarks);
   const indexAngle = indexDirectionDegrees(landmarks);
-  const normal = palmNormal(worldLandmarks ?? landmarks);
-  if (![orient, size, width, indexAngle].every(isFiniteNumber) || !normal) return calibration;
-  const hand = handedness === 'LEFT' || handedness === 'RIGHT' ? handedness : null;
-  if (!hand) return calibration;
+  const rawNormal = palmNormal(worldLandmarks ?? landmarks);
+  const normal = correctPalmNormal(rawNormal, handedness);
+  if (![orient, size, width, indexAngle].every(isFiniteNumber) || !rawNormal || !normal) return calibration;
   return {
     ...calibration,
     neutral: {
@@ -96,6 +98,7 @@ export function captureNeutral(calibration, handedness, landmarks, worldLandmark
         indexAngleDeg: indexAngle,
         palmSize: size,
         palmWidth: width,
+        palmNormalRaw: rawNormal,
         palmNormal: normal,
       },
     },

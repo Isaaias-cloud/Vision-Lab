@@ -166,6 +166,18 @@ export function palmNormal(landmarks) {
   return normalize3d(cross3d(sub3d(wrist, index), sub3d(wrist, pinky)));
 }
 
+/**
+ * Normal canónica para orientación de palma.
+ * El producto muñeca→índice × muñeca→meñique tiene winding opuesto en la
+ * mano anatómica izquierda. Se invierte el vector completo solo para LEFT;
+ * no se altera la normal cruda ni se aplica una inversión global al modelo.
+ */
+export function correctPalmNormal(normal, handedness) {
+  if (!normal || !['LEFT', 'RIGHT'].includes(handedness)) return normal ?? null;
+  const sign = handedness === 'LEFT' ? -1 : 1;
+  return normalize3d({ x: sign * normal.x, y: sign * normal.y, z: sign * normal.z });
+}
+
 /** Realce 3D opcional. MediaPipe world landmarks usan z relativo a la muñeca. */
 export function palmDepthDelta(landmarks) {
   if (!Array.isArray(landmarks) || landmarks.length < 10) return null;
