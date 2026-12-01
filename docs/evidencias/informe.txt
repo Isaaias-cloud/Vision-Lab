@@ -40,7 +40,7 @@ NO se ejecutaron escrituras REST ni sesiones WSS en produccion: API remota no re
 7. EVIDENCIAS SANITIZADAS
 Cliente: HTTP 201 {message, id_vehiculo, id_comando, conectado, origen, entregado, id_ejecucion}. Sin credenciales ni tokens reales en evidencias.
 URLs verificables: http://127.0.0.1:4173/ (local), https://api-iot-26.duckdns.org/docs y /openapi.json (no verificados en vivo).
-Commit final: ver git log -1 en el repositorio del laboratorio.
+Commit de implementacion: 2b9ac2dfd3e2b0f0fe075922640ed5905c42f2f4 (fases CV-01 a CV-05).
 
 8. LIMITACIONES Y PENDIENTES
 - Camara fisica, 42 landmarks, lateralidad y gestos reales: pendientes de prueba guiada con el usuario.
