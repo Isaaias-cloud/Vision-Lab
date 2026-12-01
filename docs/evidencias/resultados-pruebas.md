@@ -1,4 +1,4 @@
-# Evidencia — resultados CV-06.2.7
+# Evidencia — resultados CV-06.2.8
 
 **Fecha:** 2026-12-01
 **Comando:** `npm test` (`node --test tests/*.test.js`)
@@ -6,9 +6,9 @@
 ## Regresión observada
 
 ```text
-ℹ tests 85
+ℹ tests 88
 ℹ suites 0
-ℹ pass 85
+ℹ pass 88
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
@@ -34,6 +34,7 @@ La duración observada en la ejecución final fue aproximadamente 0.776 s. Se co
 - CV-06.2.5: umbrales nuevos localizados: ratio 3D `≤ 0.78`, ángulos articulares `≤ 150°`, magnitud lateral local `≥ 0.08` y tolerancia longitudinal `0.45` (aprox. 65.8°). No se modificaron los umbrales globales.
 - CV-06.2.6: pulgar derecho arriba/abajo con cuatro dedos flexionados, inclinación moderada, zonas vertical/lateral separadas, rechazo de palmas techo/suelo y conservación de 8/9/10.
 - CV-06.2.7: métricas normalizadas del pulgar, puño ambiguo, prioridad inmediata de DETENER, cancelación de candidato pendiente y conservación de 8/9/10/12/13, Spider-Man e índices.
+- CV-06.2.8: separación dorsal cercana a 0.72, distancia normalizada alternativa al índice, evidencia 2D/3D combinada por dedo, puños apoyados/dorsales, mano dorsal abierta, diagonales, conflictos 2/8 y 10/12, conservación de 8/12/13 y diagnóstico de rechazo.
 - Regresión completa de autenticación/autorización simuladas, REST/WSS, controlador, renovación y respuestas tardías.
 
 ## Verificaciones adicionales
@@ -45,4 +46,4 @@ node --check            -> OK para 35 archivos JS/MJS del proyecto
 git diff --check        -> sin errores; solo advertencias de conversión CRLF de Git
 ```
 
-No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. CV-06.2.3 y CV-06.2.6 (12/13) fueron confirmadas por el usuario con cámara real; el ajuste CV-06.2.7 de DETENER, CV-06.2.4/5, responsividad y FPS no se deducen de esta regresión y quedan pendientes de confirmación.
+No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. CV-06.2.3 y CV-06.2.6 (12/13) fueron confirmadas por el usuario con cámara real; CV-06.2.7/8, CV-06.2.4/5, responsividad y FPS no se deducen de esta regresión y quedan pendientes de confirmación. El usuario informó que 2/10 son correctos pero alternan con DETENER; no se declaran resueltos físicamente.

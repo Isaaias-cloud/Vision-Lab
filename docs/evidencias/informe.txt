@@ -12,24 +12,25 @@ Interfaz: index.html, ui.js, canvas-renderer.js, camera.js, hand-tracker.js.
 MediaPipe Tasks Vision 0.10.21 vendorificado; modelo y WASM locales con hashes verificados.
 Tres modos: A simulacion local (por defecto), B diagnostico remoto de solo lectura, C pruebas remotas sin hardware (bloqueado).
 
-3. REDISENO CV-06.2.7
+3. REDISENO CV-06.2.8
 Tabla canónica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5 ACTIVAR_RUIDO; 6 VELOCIDAD; 8 LUZ; 9 GIRAR_PALA_IZQUIERDA; 10 GIRAR_PALA_DERECHA; 12 MIRAR_ARRIBA; 13 MIRAR_ABAJO.
 El código 7 permanece reservado. El código 11 APAGAR requiere Spider-Man en ambas manos y solo existe en simulacion local; nunca se transmite por REST/WSS.
 La lateralidad anatómica no se invierte por el espejo. La orientación usa normal 3D y referencia neutral. Un puño exige cinco dedos flexionados. Una mano válida basta para un comando individual; puño, ausencia o conflicto priorizan DETENER.
 La palma abierta admite curvatura natural limitada con ratio 0.80, ángulos mínimos de 120 grados para dedos y 108 grados para pulgar. La extensión estricta 0.88 y el curl 0.72 permanecen sin cambios. La normal se compara con la referencia calibrada de la misma lateralidad, sin signo global posterior.
-El panel de diagnóstico CV es opcional y está desactivado por defecto; solo muestra métricas derivadas efímeras y no guarda landmarks, imágenes ni video.
+El panel de diagnóstico CV es opcional y efímero; no guarda datos biométricos, imágenes ni video.
 Para LEFT, el winding de la normal cruda se corrige invirtiendo el vector completo; RIGHT permanece sin inversión. La calibración y clasificación usan la misma normal corregida, por lo que se conservan los códigos 2/4 y 9/10 sin cambiar la tabla. El diagnóstico muestra normal cruda/corregida, vector/dirección/ángulo del pulgar, candidato, estabilidad acumulada y razón temporal.
 La distribución ergonómica asigna 2 y 10 al dorso hacia la cámara; 4 y 9 a la palma hacia la cámara. Se admiten diagonales moderadas con componente lateral dominante. Las posturas antiguas de pulgar lateral con palma hacia arriba/abajo se rechazan. La similitud positiva con la referencia identifica CAMARA y la negativa DORSO; no se usa valor absoluto.
 CV-06.2.5 corrige solo 2/10: la proyección 2D dorsal puede ocultar la flexión de cuatro dedos y el filtro global rechazaba diagonales exteriores. En DORSO + pulgar exterior se acepta evidencia 2D o 3D independiente por dedo; el ratio 3D es <= 0.78 y los ángulos <= 150 grados. La dirección usa coordenadas locales con lateral >= 0.08 y tolerancia longitudinal 0.45. Mano dorsal abierta y ambigüedad conservan DETENER. 4/9/8 y los umbrales globales no cambian.
 CV-06.2.6 sustituye los códigos 12/13: se rechazan las palmas abiertas hacia techo/suelo y se usa pulgar derecho arriba/abajo con cuatro dedos flexionados. No se exige orientación de palma. La razón lateral/vertical máxima es 0.65; la zona lateral de 9/10 conserva 0.8 y la franja intermedia produce DETENER. El pulgar izquierdo arriba conserva 8; el izquierdo abajo no activa 13. El usuario confirmó 12/13 con cámara real.
-CV-06.2.7 prioriza DETENER cuando cuatro dedos están flexionados y el pulgar no demuestra separación clara. La distancia THUMB_TIP al grupo de puntas se normaliza por tamaño de palma; el umbral localizado es 0.72, complementado por ángulos y dirección coherente. Un puño o pulgar ambiguo cancela candidatos sin esperar 250 ms. El diagnóstico muestra estado del pulgar, separación, evidencia, candidato y motivo.
+CV-06.2.7 prioriza DETENER cuando cuatro dedos están flexionados y el pulgar no demuestra separación clara. La distancia THUMB_TIP al grupo de puntas se normaliza por tamaño de palma; el umbral global de puño es 0.72, complementado por ángulos y dirección coherente. Un puño o pulgar ambiguo cancela candidatos sin esperar 250 ms.
+CV-06.2.8 estabiliza 2/10 sin cambiar su tabla. La rama DORSO + pulgar exterior usa separación localizada 0.60, distancia normalizada al índice y evidencia por dedo 2D convencional, 3D independiente o combinada (ratio <= 0.90 y ángulo proximal <= 110 grados). Se conservan DETENER ante puño, pulgar plegado, mano dorsal abierta o ambigüedad. El diagnóstico muestra estado, separaciones, evidencia por dedo, candidato y motivo.
 
 4. INTERFAZ Y CALIBRACION
 Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Canvas/video confirmados por el usuario en local.
-La calibracion automatica con ambas manos fue confirmada por el usuario. La accion manual permite capturar una mano visible y completar la otra despues. No se almacenan imagenes, video ni landmarks.
+Calibracion automatica con ambas manos confirmada; la accion manual completa las manos por separado. No se almacenan imagenes, video ni landmarks.
 
 5. PRUEBAS AUTOMATIZADAS
-npm test: 85 pruebas, 85 aprobadas, 0 fallidas.
+npm test: 88 pruebas, 88 aprobadas, 0 fallidas.
 La regresion incluye tres intentos sintéticos por gesto habilitado, pulgares laterales ergonomicos, diagonales, evidencia 3D de oclusion dorsal, pulgar vertical 12/13, métricas normalizadas de pulgar recogido, prioridad DETENER, inclinacion moderada, zonas no solapadas, rechazo de mano dorsal abierta y palmas techo/suelo obsoletas, espejo de presentacion, palma natural, rotacion/escalado, normal cruda/corregida por lateralidad, codigos 2/4/9/10, diferenciacion 1/8/12/13, negativos de 7/11, puños, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos local/remoto, controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.
 node --check: OK para 35 archivos JS/MJS del proyecto.
 Las pruebas sintéticas no prueban precisión física, iluminacion, distancia, accesibilidad en dispositivo real ni FPS sostenido.
@@ -39,8 +40,8 @@ Los contratos se revisaron mediante codigo fuente y adaptadores simulados. Las c
 No se realizaron login real, sesiones WSS autenticadas, comandos remotos ni conexión de producción. La autorización efectiva ADMIN/USUARIO y la integridad actual de CONTROL/FastAPI permanecen desconocidas; se conserva la evidencia histórica.
 
 7. LIMITACIONES Y PENDIENTES
-CV-06.2.3 y CV-06.2.6 (12/13) fueron confirmadas por el usuario con cámara real. Validación física de CV-06.2.7, CV-06.2.4/CV-06.2.5, pérdida de seguimiento, foco, cierre, responsividad, accesibilidad y FPS: pendientes de guía y confirmación del usuario.
+CV-06.2.3 y CV-06.2.6 (12/13) fueron confirmadas por el usuario con cámara real. Validación física de CV-06.2.7/CV-06.2.8, CV-06.2.4/CV-06.2.5, pérdida de seguimiento, foco, cierre, responsividad, accesibilidad y FPS: pendientes de guía y confirmación del usuario. El usuario informó alternancia de 2/10 con DETENER; no se declara resuelta.
 Hardware, COM, movimiento físico, producción, GitHub Pages y Vercel: no realizados y bloqueados por autorización.
 
 8. CONCLUSION
-El laboratorio queda preparado para la validación guiada CV-06.2.7 en simulación local. No se declara validada integración autenticada remota ni el ajuste físico de DETENER.
+El laboratorio queda preparado para la validación guiada CV-06.2.8 en simulación local. No se declara validada integración autenticada remota ni la resolución física de 2/10.

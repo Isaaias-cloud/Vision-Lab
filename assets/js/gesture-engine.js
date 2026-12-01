@@ -1,5 +1,5 @@
 /**
- * Motor de gestos CV-06.2.6: interpretación pura y determinista de landmarks.
+ * Motor de gestos CV-06.2.8: interpretación pura y determinista de landmarks.
  * La clasificación usa lateralidad anatómica de MediaPipe; el espejo solo
  * afecta la presentación. No depende de DOM, cámara, red ni autenticación.
  */
@@ -256,9 +256,9 @@ function thumbClearlyExtended(hand, params) {
     && (horizontal || vertical);
 }
 
-function fourCurledWithDorsumEvidence(hand, params) {
-  if (!hand.ext?.details) return false;
-  return ['index', 'middle', 'ring', 'pinky'].every((key) => {
+function dorsalFingerEvidenceDetails(hand, params) {
+  if (!hand.ext?.details) return [];
+  return ['index', 'middle', 'ring', 'pinky'].map((key) => {
     const detail = hand.ext.details[key];
     const conventional = isFingerCurled(hand.landmarks, key, params.fingerCurlRatio);
     const world = Number.isFinite(detail.worldRatio)
@@ -267,7 +267,17 @@ function fourCurledWithDorsumEvidence(hand, params) {
       && Number.isFinite(detail.worldDistalAngle)
       && detail.worldProximalAngle <= params.dorsumFingerMaxJointAngleDegrees
       && detail.worldDistalAngle <= params.dorsumFingerMaxJointAngleDegrees;
-    return conventional || world;
+    const combined2d = Number.isFinite(detail.ratio)
+      && Number.isFinite(detail.proximalAngle)
+      && detail.ratio <= params.dorsumCombinedFingerRatio
+      && detail.proximalAngle <= params.dorsumCombinedFingerMaxProximalAngleDegrees;
+    return {
+      key,
+      conventional,
+      world,
+      combined2d,
+      evidence: conventional || world || combined2d,
+    };
   });
 }
 
@@ -275,16 +285,52 @@ function thumbOnly(hand, params) {
   return Boolean(hand.thumbExtended && fourCurled(hand, params));
 }
 
-function dorsalExteriorThumbOnly(hand, params) {
-  return Boolean(hand.thumbExtended && fourCurledWithDorsumEvidence(hand, params));
+function dorsalThumbEvidence(hand, params) {
+  const detail = hand.ext?.details?.thumb;
+  const metrics = hand.thumbFoldMetrics;
+  const localDirection = exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness);
+  const thumbExtended = Boolean(detail
+    && Number.isFinite(detail.ratio)
+    && detail.ratio >= params.fingerExtensionRatio
+    && Number.isFinite(detail.proximalAngle)
+    && Number.isFinite(detail.distalAngle)
+    && detail.proximalAngle >= params.thumbMinJointAngleDegrees
+    && detail.distalAngle >= params.thumbMinJointAngleDegrees);
+  const separated = Boolean(metrics
+    && ((Number.isFinite(metrics.tipToFingerClusterRatio)
+      && metrics.tipToFingerClusterRatio > params.dorsumExteriorMinClusterRatio)
+      // En el dorso, la proyección del grupo de dedos puede acercarse al
+      // pulgar aunque el pulgar siga claramente extendido. La distancia al
+      // índice es una segunda medida normalizada, no una excepción global.
+      || (Number.isFinite(metrics.tipToIndexRatio)
+        && metrics.tipToIndexRatio > params.dorsumExteriorMinClusterRatio)));
+  return {
+    thumbExtended,
+    separated,
+    localDirection,
+    fingers: dorsalFingerEvidenceDetails(hand, params),
+  };
+}
+
+function dorsalExteriorThumbOnly(hand, params, orientation = hand.orientation) {
+  if (orientation !== 'DORSO') return false;
+  const evidence = dorsalThumbEvidence(hand, params);
+  return evidence.thumbExtended
+    && evidence.separated
+    && evidence.localDirection === 'EXTERIOR'
+    && evidence.fingers.every((item) => item.evidence);
 }
 
 function dorsalThumbRejectionReason(hand, params) {
   if (hand.orientation !== 'DORSO' || !hand.ext?.thumb) return null;
-  if (!hand.thumbExtended) return 'DORSO: pulgar recogido o ambiguo';
-  if (!fourCurledWithDorsumEvidence(hand, params)) return 'DORSO: flexión 3D insuficiente o ambigua';
-  if (exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness) !== 'EXTERIOR') {
+  const evidence = dorsalThumbEvidence(hand, params);
+  if (!evidence.thumbExtended) return 'DORSO: pulgar recogido o ambiguo';
+  if (!evidence.separated) return 'DORSO: separación del pulgar insuficiente o ambigua';
+  if (evidence.localDirection !== 'EXTERIOR') {
     return 'DORSO: dirección exterior del pulgar insuficiente o ambigua';
+  }
+  if (!evidence.fingers.every((item) => item.evidence)) {
+    return 'DORSO: flexión combinada 2D/3D insuficiente o ambigua';
   }
   return null;
 }
@@ -316,9 +362,22 @@ export function classifyLeftHand(raw, calibration, previous = null) {
   }
   const orientationDetails = palmOrientationDetails(hand, calibration);
   const orientation = orientationDetails.orientation;
-  const diagnosticHand = withDiagnostics(hand, orientationDetails);
+  const dorsalEvidence = dorsalThumbEvidence(hand, params);
+  const dorsalExterior = dorsalExteriorThumbOnly(hand, params, orientation);
+  const diagnosticHand = withDiagnostics({
+    ...hand,
+    dorsalExteriorEvidence: dorsalExterior,
+    dorsalFingerEvidence: dorsalEvidence.fingers,
+  }, orientationDetails);
   const spider = spiderResult(hand, calibration);
-  if (hand.fistLike) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño cerrado o pulgar ambiguo: DETENER prioritario') };
+  if (hand.fistLike && !dorsalExterior) {
+    const dorsalReason = dorsalThumbRejectionReason(diagnosticHand, params);
+    return {
+      ...diagnosticHand,
+      gesture: 'PUNO',
+      ...resultCode(null, dorsalReason ?? 'Puño cerrado o pulgar ambiguo: DETENER prioritario'),
+    };
+  }
   if (spider) return { ...withDiagnostics(spider, orientationDetails), orientation };
 
   const naturallyOpen = isNaturallyOpenHand(hand.landmarks, {
@@ -330,7 +389,7 @@ export function classifyLeftHand(raw, calibration, previous = null) {
     return { ...diagnosticHand, gesture: 'PALMA_ABIERTA_CAMARA', ...resultCode(GESTURE_CODES.RETROCEDER, 'Palma izquierda abierta hacia la cámara', 0.9) };
   }
 
-  if (dorsalExteriorThumbOnly(hand, params) && orientation === 'DORSO') {
+  if (dorsalExterior && orientation === 'DORSO') {
     const localDirection = exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness);
     if (localDirection === 'EXTERIOR') {
       return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar exterior user-left + dorso hacia la cámara', 0.9) };
@@ -369,9 +428,22 @@ export function classifyRightHand(raw, calibration, previous = null) {
   }
   const orientationDetails = palmOrientationDetails(hand, calibration);
   const orientation = orientationDetails.orientation;
-  const diagnosticHand = withDiagnostics(hand, orientationDetails);
+  const dorsalEvidence = dorsalThumbEvidence(hand, params);
+  const dorsalExterior = dorsalExteriorThumbOnly(hand, params, orientation);
+  const diagnosticHand = withDiagnostics({
+    ...hand,
+    dorsalExteriorEvidence: dorsalExterior,
+    dorsalFingerEvidence: dorsalEvidence.fingers,
+  }, orientationDetails);
   const spider = spiderResult(hand, calibration);
-  if (hand.fistLike) return { ...diagnosticHand, gesture: 'PUNO', ...resultCode(null, 'Puño cerrado o pulgar ambiguo: DETENER prioritario') };
+  if (hand.fistLike && !dorsalExterior) {
+    const dorsalReason = dorsalThumbRejectionReason(diagnosticHand, params);
+    return {
+      ...diagnosticHand,
+      gesture: 'PUNO',
+      ...resultCode(null, dorsalReason ?? 'Puño cerrado o pulgar ambiguo: DETENER prioritario'),
+    };
+  }
   if (spider) return { ...withDiagnostics(spider, orientationDetails), orientation };
 
   const naturallyOpen = isNaturallyOpenHand(hand.landmarks, {
@@ -385,7 +457,7 @@ export function classifyRightHand(raw, calibration, previous = null) {
     }
   }
 
-  if (dorsalExteriorThumbOnly(hand, params) && orientation === 'DORSO') {
+  if (dorsalExterior && orientation === 'DORSO') {
     const localDirection = exteriorDirectionLabel(localThumbVector(hand.landmarks), hand.handedness);
     if (localDirection === 'EXTERIOR') {
       return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_DERECHA, 'Pulgar interior user-right + dorso hacia la cámara', 0.9) };
@@ -441,6 +513,7 @@ function diagnosticHand(hand) {
   const thumbLocalVector = hand.valid && hand.landmarks ? localThumbVector(hand.landmarks) : null;
   const thumbVertical = verticalThumbDetails(thumbVector, GESTURE_DEFAULTS);
   const thumbMetrics = hand.thumbFoldMetrics ?? null;
+  const effectiveFistLike = Boolean(hand.fistLike && !hand.dorsalExteriorEvidence);
   return {
     detected: Boolean(hand.valid),
     handedness: hand.handedness,
@@ -452,10 +525,14 @@ function diagnosticHand(hand) {
     thumbVerticalAngleDegrees: thumbVertical.angleDegrees,
     thumbVerticalLateralRatio: thumbVertical.lateralRatio,
     thumbVerticalMaxLateralRatio: GESTURE_DEFAULTS.verticalThumbMaxLateralRatio,
-    thumbState: hand.fistLike ? 'RECOGIDO_O_AMBIGUO' : hand.thumbExtended ? 'EXTENDIDO' : 'AMBIGUO',
-    thumbExtendedEvidence: Boolean(hand.thumbExtended),
+    thumbState: hand.dorsalExteriorEvidence
+      ? 'EXTENDIDO_EXTERIOR_DORSAL'
+      : effectiveFistLike ? 'RECOGIDO_O_AMBIGUO' : hand.thumbExtended ? 'EXTENDIDO' : 'AMBIGUO',
+    thumbExtendedEvidence: Boolean(hand.thumbExtended || hand.dorsalExteriorEvidence),
     thumbFoldMetrics: thumbMetrics,
-    fistLike: Boolean(hand.fistLike),
+    dorsalExteriorEvidence: Boolean(hand.dorsalExteriorEvidence),
+    dorsalFingerEvidence: hand.dorsalFingerEvidence ?? null,
+    fistLike: effectiveFistLike,
     thumbLocalVector,
     thumbLocalDirection: thumbLocalVector
       ? (thumbLocalVector.x < 0 ? 'LOCAL_IZQUIERDA' : 'LOCAL_DERECHA') : 'NO_LOCAL',
@@ -482,8 +559,10 @@ export function classifyFrame({ hands = [], calibration = null, previous = null 
     ...(!left.valid ? ['LEFT'] : []),
     ...(!right.valid ? ['RIGHT'] : []),
   ];
-  const bothFists = Boolean(left.fistLike && right.fistLike);
-  const anyFist = Boolean(left.fistLike || right.fistLike);
+  const leftFist = Boolean(left.fistLike && !left.dorsalExteriorEvidence);
+  const rightFist = Boolean(right.fistLike && !right.dorsalExteriorEvidence);
+  const bothFists = Boolean(leftFist && rightFist);
+  const anyFist = Boolean(leftFist || rightFist);
   const spiderLeft = left.gesture === 'SPIDER_MAN';
   const spiderRight = right.gesture === 'SPIDER_MAN';
   const spiderBoth = spiderLeft && spiderRight;

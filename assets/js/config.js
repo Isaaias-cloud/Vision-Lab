@@ -122,6 +122,9 @@ export const GESTURE_DEFAULTS = Object.freeze({
   dorsumFingerMaxJointAngleDegrees: 150,
   verticalThumbMaxLateralRatio: 0.65,
   fistThumbMaxClusterRatio: 0.72,
+  dorsumExteriorMinClusterRatio: 0.60,
+  dorsumCombinedFingerRatio: 0.90,
+  dorsumCombinedFingerMaxProximalAngleDegrees: 110,
   depthWorldWeight: 0.6,
   depthScaleWeight: 0.4,
 });

@@ -10,10 +10,17 @@ test('valores iniciales y validación de umbrales inconsistentes', () => {
   const cal = createCalibration();
   assert.equal(cal.params.stableMs, 250);
   assert.equal(cal.params.trackingLostMs, 200);
+  assert.equal(cal.params.fistThumbMaxClusterRatio, 0.72);
+  assert.equal(cal.params.dorsumExteriorMinClusterRatio, 0.60);
+  assert.equal(cal.params.dorsumCombinedFingerRatio, 0.90);
+  assert.equal(cal.params.dorsumCombinedFingerMaxProximalAngleDegrees, 110);
   assert.equal(validateThresholds(cal.params), true);
   assert.throws(() => createCalibration({ pinchEnterRatio: 0.4, pinchExitRatio: 0.3 }), RangeError);
   assert.throws(() => createCalibration({ depthEnter: 0.2, depthExit: 0.3 }), RangeError);
   assert.throws(() => createCalibration({ verticalThumbMaxLateralRatio: 0.8 }), RangeError);
+  assert.throws(() => createCalibration({ dorsumExteriorMinClusterRatio: 0.72 }), RangeError);
+  assert.throws(() => createCalibration({ dorsumCombinedFingerRatio: 0.72 }), RangeError);
+  assert.throws(() => createCalibration({ dorsumCombinedFingerMaxProximalAngleDegrees: 80 }), RangeError);
   assert.throws(() => createCalibration({ stableMs: Number.NaN }), TypeError);
 });
 

@@ -1,4 +1,4 @@
-# Estado actual — CV-06.2.7
+# Estado actual — CV-06.2.8
 
 **Fecha:** 2026-12-01
 **Repositorio:** `IoT_Vision_Lab`  
@@ -10,10 +10,11 @@
 **Commit local CV-06.2.5:** `7cd2f5ff326de5d456269f6efb443c75558a4f8c` (sin push).
 **Commit local CV-06.2.6:** creado; consultar `git rev-parse HEAD` (sin push).
 **Commit local CV-06.2.7:** creado; consultar `git rev-parse HEAD` (sin push).
+**Commit local CV-06.2.8:** creado; consultar `git rev-parse HEAD` (sin push).
 
 ## Punto de continuación
 
-CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 a CV-06.2.6 se conservan. CV-06.2.7 modifica exclusivamente la detección segura de puño/DETENER; se mantienen bloqueadas la autenticación real, la publicación y cualquier conexión a producción.
+CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 a CV-06.2.7 se conservan. CV-06.2.8 modifica exclusivamente la estabilización de pulgares exteriores con dorso visible para 2/10; se mantienen bloqueadas la autenticación real, la publicación y cualquier conexión a producción.
 
 ## Preparación autorizada
 
@@ -27,7 +28,7 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 a CV-06.2.6 se 
 
 ## Resultados ya verificables
 
-- `npm test`: 85/85 aprobadas, 0 fallidas; las nuevas regresiones cubren puño ambiguo, métricas normalizadas del pulgar, prioridad DETENER y cancelación de candidatos, conservando los gestos existentes.
+- `npm test`: 88/88 aprobadas, 0 fallidas; las nuevas regresiones cubren separación dorsal cercana a 0.72, evidencia combinada por dedo, puño apoyado/dorsal, conflictos 2/8 y 10/12, prioridad DETENER y cancelación de candidatos.
 - `npm run verify:assets`: 5/5 hashes correctos.
 - `npm run check:secrets`: sin patrones detectados.
 - Sintaxis JavaScript y `git diff --check`: correctos.
@@ -51,7 +52,7 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 a CV-06.2.6 se 
 - CV-06.2.6: se sustituyeron las palmas abiertas techo/suelo por pulgar derecho arriba/abajo con cuatro dedos flexionados. La razón lateral/vertical máxima vertical es `0.65`; la zona lateral conserva `0.8`, y la franja intermedia es ambigua/DETENER. No se exige orientación de palma. El pulgar izquierdo arriba conserva 8 y el izquierdo abajo no activa 13. El usuario confirmó satisfactoriamente 12/13 con cámara real.
 - CV-06.2.7: la causa del falso positivo era que `isFist` dependía del ratio 2D del pulgar; una proyección vertical podía hacer que cuatro dedos cerrados continuaran hacia 8/12. Se añadió separación normalizada THUMB_TIP–grupo de puntas, evidencia angular y dirección coherente. Con cuatro dedos flexionados y pulgar no claramente separado, `fistLike` prioriza DETENER; la nueva tolerancia `fistThumbMaxClusterRatio=0.72` no relaja extensión y se conserva 250 ms solo para comandos no STOP.
 - Registro físico previo: el usuario informó que los pulgares exteriores 2/10 mejoraron pero siguen inestables; los pulgares interiores funcionan, 8 y Spider-Man funcionan, y 5/6 funcionan aunque son mejorables. Estos cuatro comandos no se modifican en CV-06.2.6.
-- El usuario confirmó que `npm run dev` está activo en `http://127.0.0.1:4173/`; CV-06.2.3 y los códigos 12/13 de CV-06.2.6 fueron confirmados con cámara real. CV-06.2.7 requiere validación física posterior.
+- El usuario confirmó que `npm run dev` está activo en `http://127.0.0.1:4173/`; CV-06.2.3 y los códigos 12/13 de CV-06.2.6 fueron confirmados con cámara real. CV-06.2.8 requiere validación física posterior.
 - El intento de iniciar otra instancia devolvió `EADDRINUSE` en `127.0.0.1:4173`, por lo que el puerto ya está ocupado por un servidor local existente; la verificación HTTP desde el sandbox quedó limitada por permisos de socket.
 - Chrome mostró la aplicación con título `IoT Vision Lab — Control gestual de excavadora`.
 - El usuario confirmó que el video de cámara aparece; inicialización visual de cámara: observada, sin marcar aún detección de manos.
@@ -59,9 +60,16 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 a CV-06.2.6 se 
 - Primer intento de calibración: no completó según el usuario; se clasifica como pendiente. El flujo actual captura de forma instantánea y requiere seguimiento válido de LEFT y RIGHT exactamente al pulsar «Calibrar».
 - No se debe marcar ninguna prueba pendiente como aprobada sin nueva evidencia observable o confirmación explícita.
 
+## CV-06.2.8 — avance y diagnóstico
+
+- Causa confirmada por los datos reales aportados: `fistThumbMaxClusterRatio=0.72` interpretaba como pulgar recogido/ambiguo un pulgar exterior extendido con separación observada alrededor de `0.69–0.70`; además, la evidencia 3D dorsal sola rechazaba dedos flexionados cuya proyección 2D conservaba ratios intermedios.
+- Corrección aplicada: se conserva `fistThumbMaxClusterRatio=0.72`; la rama localizada `DORSO` + exterior usa `dorsumExteriorMinClusterRatio=0.60`, distancia alternativa normalizada al índice, evidencia por dedo convencional 2D/3D o combinada (`ratio ≤ 0.90`, proximal `≤ 110°`) y lateralidad local. Un puño completo o ambiguo sigue siendo DETENER inmediato.
+- Diagnóstico opcional actualizado: separación al grupo y al índice, estado dorsal exterior, evidencia de cada dedo y motivo específico de rechazo; no almacena ni transmite imágenes o landmarks.
+- Regresión actual: 88/88 pruebas aprobadas. La estabilidad física de 2/10 no se declara resuelta: el usuario debe confirmarla en cámara después del reinicio/recarga.
+
 ## Siguiente acción exacta
 
-Recargar `http://127.0.0.1:4173/`, activar opcionalmente el diagnóstico y realizar tres intentos físicos por mano de puño frontal, puño inclinado y cierre con pulgar aparentemente vertical. No marcar CV-06.2.7 como aprobada sin confirmación del usuario. Mantener pendientes 2/4/9/10, rendimiento, responsividad, foco, cierre y pérdida de seguimiento. El commit local CV-06.2.7 se consulta con `git rev-parse HEAD`; no iniciar CV-06.2.8 ni CV-07.1 sin autorización.
+Usar `http://127.0.0.1:4173/`, activar opcionalmente el diagnóstico y repetir tres intentos físicos por mano de 2/10, más transición exterior→puño y separación de 10 frente a 12. Registrar cada resultado como aprobado, fallido o pendiente según confirmación del usuario. Mantener pendientes rendimiento, responsividad, foco, cierre y pérdida de seguimiento; no iniciar CV-06.3 ni CV-07.1.
 
 ## Integridad externa
 

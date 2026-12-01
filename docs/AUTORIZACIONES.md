@@ -54,6 +54,13 @@
 - Añadir métricas efímeras, regresiones sintéticas, documentación, evidencias y PDF; crear únicamente un commit local verificado.
 - Mantener simulación local; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
 
+## Continuación autorizada CV-06.2.8
+
+- Corregir exclusivamente la estabilidad de los pulgares exteriores con dorso visible para los códigos 2 y 10, conservando su distribución y la prioridad de DETENER.
+- Combinar evidencia 2D/3D localizada por dedo, dirección exterior anatómica y separación normalizada sin bajar `fistThumbMaxClusterRatio` ni introducir excepciones incondicionales.
+- Añadir regresiones sintéticas, diagnóstico efímero, documentación, evidencias y PDF; crear únicamente un commit local verificado.
+- Mantener pendientes las pruebas físicas hasta confirmación explícita del usuario; no realizar login, hardware, COM, REST/WSS remoto, publicación ni push.
+
 ## No autorizado
 
 - Cambios en CONTROL, FastAPI, RDS, firmware, EC2, Caddy o CORS.

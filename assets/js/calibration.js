@@ -78,6 +78,18 @@ export function validateThresholds(params) {
   if (params.fistThumbMaxClusterRatio <= 0 || params.fistThumbMaxClusterRatio >= 1) {
     throw new RangeError('fistThumbMaxClusterRatio fuera de rango');
   }
+  if (params.dorsumExteriorMinClusterRatio <= 0
+    || params.dorsumExteriorMinClusterRatio >= params.fistThumbMaxClusterRatio) {
+    throw new RangeError('dorsumExteriorMinClusterRatio debe ser menor que el umbral de puño');
+  }
+  if (params.dorsumCombinedFingerRatio <= params.fingerCurlRatio
+    || params.dorsumCombinedFingerRatio >= 1) {
+    throw new RangeError('dorsumCombinedFingerRatio fuera de rango');
+  }
+  if (params.dorsumCombinedFingerMaxProximalAngleDegrees < 90
+    || params.dorsumCombinedFingerMaxProximalAngleDegrees > 150) {
+    throw new RangeError('dorsumCombinedFingerMaxProximalAngleDegrees fuera de rango');
+  }
   const weightSum = params.depthWorldWeight + params.depthScaleWeight;
   if (weightSum <= 0) throw new RangeError('Los pesos de profundidad no pueden ser cero');
   return true;

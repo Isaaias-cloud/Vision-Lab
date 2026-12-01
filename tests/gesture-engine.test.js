@@ -89,6 +89,27 @@ function reverseWorldNormal(hand) {
   };
 }
 
+// Variantes sintéticas para cubrir el borde de separación del pulgar sin
+// reutilizar landmarks reales ni almacenar capturas. La referencia world de
+// la postura dorsal conserva exclusivamente la orientación de la palma.
+function dorsalExteriorNearBoundary(handedness, thumbLength = 0.445) {
+  const source = makeHand({ handedness: 'LEFT', pattern: 'thumbLeftBack' });
+  const mirrorX = handedness === 'RIGHT' ? (point) => ({ ...point, x: 1 - point.x }) : (point) => ({ ...point });
+  const landmarks = source.landmarks.map(mirrorX);
+  const mcp = landmarks[1];
+  const side = handedness === 'LEFT' ? 1 : -1;
+  landmarks[2] = { ...landmarks[2], x: mcp.x + side * 0.10, y: mcp.y };
+  landmarks[3] = { ...landmarks[3], x: mcp.x + side * 0.20, y: mcp.y };
+  landmarks[4] = { ...landmarks[4], x: mcp.x + side * thumbLength, y: mcp.y };
+  return { handedness, score: 0.95, landmarks, worldLandmarks: source.worldLandmarks.map((point) => ({ ...point })) };
+}
+
+function dorsalizedSupportedFist(handedness) {
+  const supported = makeHand({ handedness, pattern: 'fistThumbSupported' });
+  const dorsalReference = makeHand({ handedness, pattern: 'thumbRightBack' });
+  return { ...supported, worldLandmarks: dorsalReference.worldLandmarks.map((point) => ({ ...point })) };
+}
+
 const expectedGestures = [
   ['RIGHT', 'open', 1],
   ['LEFT', 'thumbLeftBack', 2],
@@ -255,6 +276,56 @@ test('mano dorsal completamente abierta no activa 2 ni 10', () => {
     assert.equal(result.code, GESTURE_CODES.STOP, handedness);
     assert.equal(result.diagnostic.hands[handedness === 'LEFT' ? 'left' : 'right'].orientation, 'DORSO');
   }
+});
+
+test('CV-06.2.8: 2/10 combinan separación dorsal, lateralidad y flexión', () => {
+  const cal = calibrated();
+  for (const [handedness, expectedCode] of [
+    ['LEFT', GESTURE_CODES.GIRAR_IZQUIERDA],
+    ['RIGHT', GESTURE_CODES.GIRAR_PALA_DERECHA],
+  ]) {
+    for (const length of [0.42, 0.445, 0.47]) {
+      const result = classifyFrame({
+        hands: [dorsalExteriorNearBoundary(handedness, length)],
+        calibration: cal,
+      });
+      const side = handedness.toLowerCase();
+      const diagnostic = result.diagnostic.hands[side];
+      assert.equal(result.code, expectedCode, `${handedness} longitud ${length}`);
+      assert.equal(diagnostic.dorsalExteriorEvidence, true);
+      assert.equal(diagnostic.fistLike, false);
+      assert.ok(diagnostic.dorsalFingerEvidence.every((finger) => finger.evidence));
+    }
+  }
+});
+
+test('CV-06.2.8: pulgar apoyado y puño dorsal siguen siendo DETENER', () => {
+  const cal = calibrated();
+  for (const handedness of ['LEFT', 'RIGHT']) {
+    const result = classifyFrame({ hands: [dorsalizedSupportedFist(handedness)], calibration: cal });
+    const side = handedness.toLowerCase();
+    assert.equal(result.code, GESTURE_CODES.STOP, handedness);
+    assert.equal(result.diagnostic.hands[side].dorsalExteriorEvidence, false);
+    assert.match(result.diagnostic.hands[side].rejectionReason, /pulgar recogido|ambigua|DETENER/);
+  }
+});
+
+test('CV-06.2.8: orientación dorsal separa 10 de 12 y los conflictos mantienen DETENER', () => {
+  const cal = calibrated();
+  assert.equal(single('RIGHT', 'thumbRightBack').code, GESTURE_CODES.GIRAR_PALA_DERECHA);
+  assert.equal(single('RIGHT', 'thumbRightUp').code, GESTURE_CODES.MIRAR_ARRIBA);
+  const conflict10 = classifyFrame({
+    hands: [makeHand({ handedness: 'RIGHT', pattern: 'thumbRightBack' }), makeHand({ handedness: 'LEFT', pattern: 'thumbUp' })],
+    calibration: cal,
+  });
+  assert.equal(conflict10.code, GESTURE_CODES.STOP);
+  assert.equal(conflict10.conflict, true);
+  const conflict2 = classifyFrame({
+    hands: [makeHand({ handedness: 'LEFT', pattern: 'thumbLeftBack' }), makeHand({ handedness: 'RIGHT', pattern: 'thumbRightUp' })],
+    calibration: cal,
+  });
+  assert.equal(conflict2.code, GESTURE_CODES.STOP);
+  assert.equal(conflict2.conflict, true);
 });
 
 test('palmas derechas techo/suelo obsoletas son rechazadas', () => {

@@ -145,7 +145,9 @@ export class LabUI {
           ? `${value.proximalAngle.toFixed(0)}/${value.distalAngle.toFixed(0)}°` : '—';
         const world = hand.orientation === 'DORSO' && Number.isFinite(value.worldRatio)
           ? ` · 3D=${value.worldCurled ? 'FLEXIONADO' : 'NO FLEXIONADO'} r3=${value.worldRatio.toFixed(2)}` : '';
-        return `${key}:${value.status} r=${ratio} a=${angle}${world}`;
+        const dorsal = hand.orientation === 'DORSO'
+          ? ` · dorsal=${hand.dorsalFingerEvidence?.find((finger) => finger.key === key)?.evidence ? 'OK' : 'NO'}` : '';
+        return `${key}:${value.status} r=${ratio} a=${angle}${world}${dorsal}`;
       }).join(' · ');
     };
     const palmText = (hand) => {
@@ -176,7 +178,11 @@ export class LabUI {
       const fold = hand.thumbFoldMetrics;
       const cluster = Number.isFinite(fold?.tipToFingerClusterRatio)
         ? `separación puño=${fold.tipToFingerClusterRatio.toFixed(2)}` : 'separación puño=—';
-      return `estado=${hand.thumbState ?? '—'} · evidencia=${hand.thumbExtendedEvidence ? 'EXTENDIDO' : 'NO concluyente'} · ${cluster} · vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · vertical=${hand.thumbVerticalDirection ?? '—'} ${verticalAngle} ${verticalRatio} ${verticalZone} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
+      const indexDistance = Number.isFinite(fold?.tipToIndexRatio)
+        ? ` · separación índice=${fold.tipToIndexRatio.toFixed(2)}` : '';
+      const dorsal = hand.orientation === 'DORSO'
+        ? ` · exterior dorsal=${hand.dorsalExteriorEvidence ? 'VÁLIDO' : 'RECHAZADO'}` : '';
+      return `estado=${hand.thumbState ?? '—'} · evidencia=${hand.thumbExtendedEvidence ? 'EXTENDIDO' : 'NO concluyente'} · ${cluster}${indexDistance}${dorsal} · vector=${vector} · dirección=${hand.thumbDirection ?? '—'} · ángulo=${angle} · vertical=${hand.thumbVerticalDirection ?? '—'} ${verticalAngle} ${verticalRatio} ${verticalZone} · local=${local} · ${hand.thumbLocalDirection ?? '—'}${tolerance}`;
     };
     const left = diagnostic.hands?.left;
     const right = diagnostic.hands?.right;
