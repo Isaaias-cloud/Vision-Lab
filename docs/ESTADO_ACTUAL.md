@@ -308,3 +308,16 @@ Servidor local disponible en `http://localhost:5500/`, enlazado únicamente a `1
 
 Ejecutar verificaciones finales, actualizar PDF y exportación externa en `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups\auditoria_cv0615c`, crear un commit local y detenerse. No iniciar CV-06.3.16 ni CV-07.1.
 Chromium final: fixture real con auth/REST/WSS simulados, STOP manual y Diagnóstico visibles; `1280x720`, `scrollWidth=clientWidth=1280`, `scrollHeight=clientHeight=720`, Canvas/video alineados, DETENER visible, IDs duplicados ausentes y consola sin errores/advertencias.
+
+### Cierre verificado CV-06.3.15-C
+
+- Verificaciones finales: `npm test` **137/137**, `verify:assets` **5/5**, `check:secrets` **OK**, sintaxis JS/MJS **OK** y `git diff --check` sin errores.
+- PDF final regenerado: `docs/evidencias/IoT_Vision_Lab_Evidencias.pdf`, 6 páginas.
+- Exportación final creada en `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups\auditoria_cv0615c`; 65 archivos, manifiesto con 64 hashes SHA-256 y 0 discrepancias.
+- Commit local: `6683774bd2e135dbf57f769a72b2dd6b5519b0bb` (`fix: close independent audit findings`); árbol limpio y sin push/publicación.
+- Servidor local: `http://localhost:5500/`, enlazado únicamente a `127.0.0.1`.
+- Físico/producción sigue pendiente y no aprobado: autenticación real, REST/WSS de producción, vehículo, hardware, FPS físicos y movimiento físico. CONTROL/backend continúan clasificados como **desconocidos** desde este workspace.
+
+### Siguiente acción exacta
+
+Esperar autorización explícita. No iniciar CV-06.3.16 ni CV-07.1.
