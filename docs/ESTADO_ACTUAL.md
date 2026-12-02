@@ -343,9 +343,9 @@ Ejecutar verificaciones finales, regenerar PDF, crear exportación y ZIP con man
 - Verificaciones realizadas: `npm test` **158/158**, `verify:assets` **5/5**, `check:secrets` **OK**, sintaxis JS/MJS **OK**, `git diff --check` sin errores y PDF regenerado a 6 páginas con revisión visual de la última página.
 - Chromium local simulado validó HTML/módulos reales, login ficticio, panel, STOP, DOM único, `1280×720` sin overflow, video/Canvas alineados y consola/CSP sin errores observados.
 - Commit de implementación: `043049b5291af74a1362b6ab6eafaa40ebb09295` (`fix: close residual controller race conditions`).
-- La exportación final y `auditoria_cv0615d.zip` se crearán después del cierre documental, con hashes y tamaños verificados. No incluirán credenciales, JWT, refresh tokens, device tokens ni tokens opacos reales.
+- La exportación final y `auditoria_cv0615d.zip` fueron creados en `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups`, con hashes y tamaños pendientes de comprobación final en esta sesión. No incluyen credenciales, JWT, refresh tokens, device tokens ni tokens opacos reales.
 - La integridad de CONTROL/backend/firmware permanece **desconocida** desde este workspace. Producción, hardware, FPS físicos y movimiento físico siguen pendientes y no aprobados.
 
 ### Siguiente acción exacta
 
-Crear la exportación/ZIP final, registrar el commit local de continuidad y detenerse. No iniciar CV-06.3.16, CV-07.1 ni pruebas físicas.
+Comprobar la exportación/ZIP final, registrar el último commit local de continuidad y detenerse. No iniciar CV-06.3.16, CV-07.1 ni pruebas físicas.
