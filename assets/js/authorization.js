@@ -26,7 +26,9 @@ export function authorizationFromWsClose(code) {
 
 /**
  * El rol nunca concede acceso por sí mismo: solo un resultado autorizado del
- * backend y todos los requisitos operativos permiten el modo remoto.
+ * backend y los requisitos de transporte permiten seleccionar el modo remoto.
+ * La calibración y el armado explícito son compuertas del control gestual, no
+ * requisitos para abrir el canal autenticado.
  */
 export function canUseRemoteCommands({
   authorization = AUTHORIZATION_STATES.UNVERIFIED,
@@ -41,5 +43,5 @@ export function canUseRemoteCommands({
 } = {}) {
   return authorization === AUTHORIZATION_STATES.AUTHORIZED
     && authenticated && apiOk && rdsConnected && wssOpen
-    && deviceConnected && calibrated && catalogReal && confirmations;
+    && deviceConnected && catalogReal;
 }

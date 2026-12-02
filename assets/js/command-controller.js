@@ -44,11 +44,8 @@ export class CommandController {
       authorization: false,
       api: false,
       ws: false,
-      deviceConfirmed: false,
-      noOtherControllers: false,
-      noActiveDemo: false,
-      userConsent: false,
-      bothHands: false,
+      deviceConnected: false,
+      calibrated: false,
     };
     this.closed = false;
     this.emitState('init');
@@ -111,6 +108,7 @@ export class CommandController {
 
   setDeviceConnected(value) {
     const next = Boolean(value);
+    this.requirements.deviceConnected = next;
     if (this.deviceConnected && !next) {
       this.abortAll('Dispositivo desconectado', { sendStop: true });
     }
@@ -123,13 +121,12 @@ export class CommandController {
 
   canArm() {
     if (this.mode === MODES.REMOTE_DIAGNOSTIC) return false;
+    const base = ['catalogValid', 'calibrated'];
     if (this.mode === MODES.REMOTE_COMMANDS) {
-      return [
-        'catalogValid', 'authorization', 'api', 'ws', 'deviceConfirmed',
-        'noOtherControllers', 'noActiveDemo', 'userConsent', 'bothHands',
-      ].every((key) => this.requirements[key] === true);
+      return [...base, 'authorization', 'api', 'ws', 'deviceConnected']
+        .every((key) => this.requirements[key] === true);
     }
-    return this.requirements.catalogValid;
+    return base.every((key) => this.requirements[key] === true);
   }
 
   /** Armado exclusivamente por acción explícita del usuario. */
@@ -172,10 +169,6 @@ export class CommandController {
       ? [interpretation.hands.left, interpretation.hands.right].some((h) => h?.valid === true)
       : false;
     if (handsValid) this.lastObservationAt = now;
-    this.requirements.bothHands = Boolean(
-      interpretation?.hands?.left?.valid && interpretation?.hands?.right?.valid,
-    );
-
     if (interpretation?.stop || interpretation?.ambiguous || interpretation?.conflict) {
       this.immediateStop(interpretation?.reason ?? 'STOP por gesto', { sendStop: true });
       return;

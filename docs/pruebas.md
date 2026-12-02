@@ -193,3 +193,24 @@ Chromium con HTML y módulos reales, sesión simulada local y respuestas REST/WS
 La barra expandida medida en 1366×768 ocupó `1366×65`; el escenario ocupó `1366×703`, el botón DETENER fue alcanzable por `elementFromPoint()` y quedó en la barra expandida. Al salir, el mismo botón volvió a `.control-actions`; no se duplicaron IDs. Se comprobaron dinámicamente los tamaños solicitados y no hubo solapamiento escenario/toolbar ni readouts/acciones. La sesión simulada registró 0 errores de consola y 0 violaciones CSP de la aplicación.
 
 La entrada nativa usa Fullscreen API cuando está disponible y el fixture valida el fallback expandido local; estas son pruebas Chromium con video sintético, no validación de cámara física, permisos, FPS de inferencia, gestos reales ni dispositivos reales.
+
+## Registro CV-06.3.10 — conexión automática y control real simplificado
+
+### Causa del bloqueo
+
+El modo `REMOTE_COMMANDS` permanecía deshabilitado por tres casillas (`chk-c-esp`, `chk-c-efectos`, `chk-c-aislado`), el botón `Solicitar control real`, un diálogo de confirmación y la función `canUseRemoteCommands`, que además exigía calibración para abrir el transporte. La selección del vehículo cargaba el catálogo remoto, pero no cambiaba el modo desde la simulación local. También se detectó que el motivo de armado no se refrescaba después de terminar el chequeo asíncrono de API/RDS.
+
+### Cambios verificados
+
+- Login → `/me/vehiculos` → primer vehículo autorizado → catálogo real del vehículo → modo `REMOTE_COMMANDS` → WSS autenticado, sin acción manual adicional.
+- La conexión y el transporte no dependen de calibración. El botón Armar control conserva acción explícita y exige catálogo, autorización, API, RDS, WSS, ESP8266 y calibración válida.
+- Simulación local queda como elección explícita desde Ajustes; un fallo del catálogo no activa simulación silenciosamente.
+- Se eliminó la UI de confirmaciones redundantes y sus controladores; no se eliminaron compuertas de seguridad del controlador.
+- DETENER estando desarmado envía el código 0 por REST simulado cuando hay sesión, vehículo y catálogo; el ACK WSS se conserva aunque llegue antes que la respuesta REST.
+- Cambio de vehículo, pérdida de WSS/ESP8266, sesión, cámara, visibilidad, conflictos y seguimiento mantienen desarme, cancelación de renovaciones y descarte de respuestas obsoletas.
+
+### Validación Chromium
+
+Con el HTML y módulos reales, autenticación REST/WSS simulada y video sintético, se observó: modo real predeterminado, vehículo `1`, API `Disponible`, RDS `Conectado`, WSS `Autenticado`, ESP8266 `Conectado`, cámara apagada y motivo de armado `falta calibración de ambas manos`. No hubo errores de consola. DETENER produjo `HTTP 201`, `entregado=true`, `ACK_RECIBIDO` y dejó el estado `DESARMADO`; la interfaz mantiene la nota de que esto no prueba movimiento físico. La simulación local se activó y desactivó solo mediante selección explícita.
+
+Las medidas responsive y la proporción nativa de cámara conservan la evidencia de CV-06.3.9; esta fase no modificó geometría, umbrales, captura, MediaPipe ni diseño visual aprobado. La validación sigue siendo emulada: no aprueba login real, ESP8266 físico, API/WSS de producción, gestos físicos ni movimiento de la excavadora.

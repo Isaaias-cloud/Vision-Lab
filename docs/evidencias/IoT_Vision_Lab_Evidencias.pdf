@@ -252,7 +252,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
 endobj
 11 0 obj
-<< /Length 828 >>
+<< /Length 1718 >>
 stream
 BT
 /F1 10 Tf
@@ -267,6 +267,17 @@ BT
 (1366x768, 1440x900, 1920x1080, 390x844 y 360x800; 4:3 se confirmo en 1366x768, 390x844 y) Tj T*
 (360x800. No hubo solapamientos, overflow horizontal, errores de consola ni CSP de la) Tj T*
 (aplicacion. La validacion es emulada y no sustituye camara, gestos, FPS o hardware fisicos.) Tj T*
+() Tj T*
+(15. CV-06.3.10 - CONEXION AUTOMATICA Y CONTROL REAL SIMPLIFICADO) Tj T*
+(La causa del bloqueo era la UI redundante de tres confirmaciones, solicitud y dialogo, junto) Tj T*
+(con el modo local que no cambiaba tras cargar el vehiculo y el catalogo. Se elimina ese) Tj T*
+(procedimiento; despues del login se selecciona el vehiculo autorizado, se carga su catalogo,) Tj T*
+(se selecciona control real y se abre WSS autenticado. La calibracion sigue siendo) Tj T*
+(obligatoria para Armar, no para conectar; la simulacion local queda como opcion explicita.) Tj T*
+(Chromium simulado confirmo API/RDS/WSS/ESP8266, modo real predeterminado, camara apagada,) Tj T*
+(armado bloqueado solo por calibracion y DETENER desarmado con HTTP 201 y ACK WSS. No se) Tj T*
+(usaron credenciales reales, hardware ni servicios remotos. ACK/entrega no se presentan como) Tj T*
+(movimiento fisico.) Tj T*
 () Tj T*
 ET
 endstream
@@ -288,5 +299,5 @@ xref
 trailer
 << /Size 12 /Root 1 0 R >>
 startxref
-17227
+18118
 %%EOF

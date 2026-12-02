@@ -24,7 +24,9 @@ test('los recursos protegidos se cargan por autorización y no por catálogo glo
   assert.match(app, /getCommands\(nextId\)/);
   assert.doesNotMatch(app, /getCommands\(PROJECT_CONFIG\.vehicleId\)/);
   assert.match(app, /if \(!auth\.isAuthenticated\(\)\)/);
-  assert.match(app, /getElementById\('dialog-confirmacion-c'\)/);
+  assert.match(app, /mode = MODES\.REMOTE_COMMANDS/);
+  assert.match(app, /ws\.connect\(auth\.getAccessToken\(\)\)/);
+  assert.doesNotMatch(app, /dialog-confirmacion-c|btn-habilitar-c|chk-c-esp/);
 });
 
 test('la interfaz compacta mantiene la parada y mueve herramientas fuera del flujo principal', async () => {
@@ -62,4 +64,18 @@ test('CV-06.3.9 conserva una sola parada y ofrece pantalla completa segura', asy
   assert.match(app, /syncVideoCanvasRect/);
   assert.match(css, /\.video-stage \{ flex: 0 0 auto; width: 100%; height: auto; aspect-ratio: auto;/);
   assert.match(css, /#panel-camara:fullscreen/);
+});
+
+test('CV-06.3.10 elimina confirmaciones redundantes y conserva simulación explícita', async () => {
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const app = await readFile(new URL('assets/js/app.js', root), 'utf8');
+  const controller = await readFile(new URL('assets/js/command-controller.js', root), 'utf8');
+  assert.doesNotMatch(html, /chk-c-esp|chk-c-efectos|chk-c-aislado|btn-habilitar-c|dialog-confirmacion-c/);
+  assert.match(html, /option value="LOCAL_SIMULATION"/);
+  assert.match(html, /option value="REMOTE_COMMANDS"/);
+  assert.match(app, /Cargando catálogo real/);
+  assert.match(app, /modo local no se activa automáticamente/);
+  assert.match(app, /ui\.setIndicators\(state\);\s*updateRemoteReadiness\(\)/);
+  assert.match(controller, /'catalogValid', 'calibrated'/);
+  assert.doesNotMatch(controller, /userConsent|noOtherControllers|deviceConfirmed/);
 });

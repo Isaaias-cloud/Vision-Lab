@@ -47,7 +47,7 @@ test('estados HTTP y WSS se diferencian sin exponer credenciales', () => {
   assert.equal(authorizationFromWsClose(4409), AUTHORIZATION_STATES.CONFLICT);
 });
 
-test('todos los requisitos operativos siguen siendo obligatorios', () => {
+test('el transporte real no requiere calibración ni confirmaciones redundantes de UI', () => {
   const base = {
     authorization: AUTHORIZATION_STATES.AUTHORIZED,
     authenticated: true,
@@ -55,10 +55,9 @@ test('todos los requisitos operativos siguen siendo obligatorios', () => {
     rdsConnected: true,
     wssOpen: true,
     deviceConnected: true,
-    calibrated: true,
     catalogReal: true,
-    confirmations: true,
   };
+  assert.equal(canUseRemoteCommands({ ...base, calibrated: false, confirmations: false }), true);
   for (const key of Object.keys(base)) {
     if (key === 'authorization') continue;
     const next = { ...base, [key]: false };
@@ -75,9 +74,7 @@ test('el control real exige hardware conectado y no lo confunde con diagnóstico
     rdsConnected: true,
     wssOpen: true,
     deviceConnected: true,
-    calibrated: true,
     catalogReal: true,
-    confirmations: true,
   };
   assert.equal(canUseRemoteCommands(base), true);
   assert.equal(canUseRemoteCommands({ ...base, deviceConnected: false }), false);

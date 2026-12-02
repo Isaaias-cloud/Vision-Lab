@@ -56,8 +56,7 @@ export class LabUI {
       diagPalmaDerecha: el('diag-palma-derecha'), diagCandidato: el('diag-candidato'),
       diagPulgarIzquierda: el('diag-pulgar-izquierda'), diagPulgarDerecha: el('diag-pulgar-derecha'),
       diagEstabilidad: el('diag-estabilidad'), diagTemporal: el('diag-temporal'), diagRechazo: el('diag-rechazo'),
-      selModo: el('sel-modo'), optC: el('sel-modo').querySelector('option[value="REMOTE_COMMANDS"]'),
-      estadoModoC: el('estado-modo-c'), btnHabilitarC: el('btn-habilitar-c'),
+      selModo: el('sel-modo'),
       fullscreenBar: el('camera-fullscreen-bar'), fullscreenActiveCommand: el('fullscreen-active-command'),
       fullscreenRequestedCommand: el('fullscreen-requested-command'), fullscreenGesture: el('fullscreen-gesture'),
       fullscreenCode: el('fullscreen-code'), fullscreenDelivery: el('fullscreen-delivery'),
@@ -320,6 +319,7 @@ export class LabUI {
     this.refs.ack.textContent = value;
     this.refs.fullscreenAck.textContent = `ACK: ${value}`;
   }
+  isAckReceived() { return this.refs.ack.textContent.startsWith('ACK recibido'); }
   setEntrega(text) {
     const value = String(text ?? 'Sin verificar');
     this.refs.entrega.textContent = value;
@@ -359,14 +359,6 @@ export class LabUI {
   }
 
   setPerformance(text) { this.refs.rendimiento.textContent = text; }
-
-  setModeCEnabled(enabled, message = '') {
-    this.refs.optC.disabled = !enabled;
-    this.refs.btnHabilitarC.disabled = !enabled;
-    this.refs.estadoModoC.textContent = message || (enabled
-      ? 'Requisitos comprobados por el usuario; el servidor sigue siendo la autoridad.'
-      : 'Bloqueado. Requiere ESP8266 conectado, sesión autorizada, catálogo, WSS, calibración y confirmaciones explícitas.');
-  }
 
   renderGestureTable(catalog) {
     const body = this.refs.tabla;

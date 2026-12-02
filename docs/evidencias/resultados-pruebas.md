@@ -121,3 +121,9 @@ Chromium con sesión simulada confirmó los cinco viewports: tres botones visibl
 ## CV-06.3.9 — proporción nativa y pantalla completa
 
 La medición Chromium local confirmó video sintético 16:9 en cinco viewports y 4:3 en tres comprobaciones adicionales. El escenario, video y Canvas conservaron la relación nativa; la salida expandida ocupó el viewport menos una barra de 65 px, con DETENER accesible y único. La transición detuvo/desarmó y el retorno no rearmó. No hubo errores de consola ni CSP de la aplicación. Estas mediciones son emulación, no prueba física.
+
+## CV-06.3.10 — conexión automática y control real simplificado
+
+La causa fue la dependencia del Modo C respecto de tres casillas, una solicitud y un diálogo, además de la permanencia accidental en simulación tras seleccionar vehículo. Se eliminó la UI redundante, se selecciona el transporte real después de catálogo/WSS y se conserva el armado explícito con calibración obligatoria. API, RDS, WSS y ESP8266 se actualizan con mensajes concretos; la simulación local requiere selección explícita.
+
+Chromium local simulado confirmó vehículo autorizado, catálogo real simulado, WSS autenticado, ESP8266 conectado, cámara apagada y bloqueo de armado solo por calibración. DETENER desarmado devolvió HTTP 201 y ACK WSS; no se interpretó como movimiento físico. Consola: 0 errores. No se probaron servicios reales ni hardware.

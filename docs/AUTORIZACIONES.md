@@ -137,3 +137,10 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Usar solo video sintético local 16:9/4:3, autenticación y REST/WSS simulados en Chromium; medir los cinco viewports, redimensionado, Canvas, overflow, barra de pantalla completa, DETENER, consola y CSP.
 - Mantener Fullscreen API/fallback, parada y desarmado en la transición, sesión/calibración y transporte existentes. Actualizar pruebas, documentación, evidencias y PDF; crear commit local.
 - No usar login real, no enviar comandos REST/WSS, no conectar cámara/hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/CORS/firmware, no almacenar o transmitir imágenes/landmarks, no publicar ni hacer push.
+
+## Continuación autorizada CV-06.3.10
+
+- Simplificar exclusivamente el flujo de `IoT_Vision_Lab` para seleccionar automáticamente el transporte real autorizado después de login, vehículo, catálogo y WSS; eliminar las confirmaciones redundantes de interfaz y mantener el armado explícito.
+- Mantener calibración obligatoria para armar, pero no para cargar catálogo, abrir WSS o seleccionar transporte. Mantener simulación local únicamente como elección explícita desde Ajustes.
+- Usar únicamente autenticación, REST, WSS y ESP8266 simulados en pruebas Chromium; verificar mensajes específicos, STOP desarmado, ACK, reconexión segura, cambio de vehículo, consola, CSP, assets, secretos y responsividad.
+- Actualizar pruebas, continuidad, documentación y PDF; crear commit local. No ejecutar comandos reales, login real, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/CORS/firmware, publicación ni push.

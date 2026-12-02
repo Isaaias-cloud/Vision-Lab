@@ -55,6 +55,7 @@ test('flujo local completo: calibrar → gesto → comando simulado', async () =
     adapter: simulation, catalog, mode: 'LOCAL_SIMULATION', log: { add() {} },
   });
   controller.setCatalog(catalog, true);
+  controller.setRequirements({ calibrated: true });
   controller.arm();
 
   const hands = [makeHand({ handedness: 'RIGHT', pattern: 'open' })];

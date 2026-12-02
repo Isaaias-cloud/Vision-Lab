@@ -181,3 +181,19 @@ Mantener el árbol limpio y detenerse antes de CV-06.3.9/CV-07.1. Mantener pendi
 ### Cierre y siguiente acción exacta CV-06.3.9
 
 Commit local verificado (`fix: corregir proporción nativa y pantalla completa`; consultar `git rev-parse HEAD`). El servidor queda disponible en `http://localhost:5500/`. Mantener el árbol limpio y detenerse; no iniciar CV-06.3.10 ni CV-07.1 sin autorización explícita.
+
+## CV-06.3.10 — conexión automática y control real simplificado (2026-12-01)
+
+- Punto de partida: `d426d4917e55b5abe444f0c1fe6514ee495b68a5`.
+- Causa confirmada: el Modo C estaba bloqueado por tres casillas, un botón y un diálogo, y la selección de vehículo no cambiaba el modo desde simulación después de cargar catálogo. El mensaje de armado además no se refrescaba al finalizar API/RDS asíncronos.
+- Se eliminó únicamente la UI redundante. Tras login y vehículo autorizado se carga el catálogo real del vehículo, se selecciona `REMOTE_COMMANDS` y se abre WSS autenticado automáticamente. La simulación local queda disponible solo mediante Ajustes.
+- Conexión/transporte no requieren calibración; Armar control sigue siendo explícito y exige catálogo real, autorización efectiva, API, RDS, WSS, ESP8266 y calibración. DETENER puede enviarse desarmado con sesión, vehículo y catálogo.
+- Se conservan backend como autoridad, JWT en memoria, renovaciones/cancelaciones, STOP por pérdida/conflicto/visibilidad/cámara/WSS/dispositivo, respuestas obsoletas descartadas, reconexión sin rearme y códigos 7/11 sin cambios.
+- Chromium simulado verificó modo real, vehículo 1, catálogo, API Disponible, RDS Conectado, WSS Autenticado, ESP8266 Conectado, cámara apagada y bloqueo de armado por calibración. DETENER produjo HTTP 201 y ACK_RECIBIDO sin presentarse como movimiento físico. 0 errores de consola.
+- Corrección adicional: ACK WSS recibido antes de la respuesta REST ya no se sobrescribe con “pendiente”.
+- Resultado automatizado: `npm test` **101/101**, `verify:assets` **5/5**, `check:secrets` **OK**, `node --check` **33 archivos**, `git diff --check` **OK**. Documentación y PDF regenerados y revisados visualmente.
+- No se realizó login real, no se enviaron comandos fuera del fixture, no se conectó hardware ni se modificaron CONTROL/FastAPI/RDS/EC2/CORS/firmware. Las pruebas físicas permanecen pendientes.
+
+### Siguiente acción exacta CV-06.3.10
+
+Commit local verificado (`feat: automatizar conexión del control real`; consultar `git rev-parse HEAD`). Mantener el servidor en `http://localhost:5500/`, dejar el árbol limpio y detenerse. No iniciar CV-06.3.11 ni CV-07.1 sin autorización explícita.

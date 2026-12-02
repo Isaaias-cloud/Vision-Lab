@@ -5,8 +5,11 @@ const testState = {
   cspViolations: [],
   fetches: [],
   websocketConnections: 0,
+  remoteCommands: [],
+  lastWebSocket: null,
 };
 window.__cv0636 = testState;
+window.__cv06310 = testState;
 window.addEventListener('error', (event) => {
   const detail = String(event.error?.stack ?? event.message);
   testState.errors.push(detail);
@@ -56,6 +59,20 @@ window.fetch = async (input, init = {}) => {
     { id_comando: 100, id_vehiculo: 1, codigo: 0, nombre: 'DETENER', activo: true },
     { id_comando: 101, id_vehiculo: 1, codigo: 1, nombre: 'AVANZAR', activo: true },
   ]);
+  if (url.pathname === '/vehiculos/1/comando' && (init.method ?? 'GET') === 'POST') {
+    const body = JSON.parse(init.body ?? '{}');
+    testState.remoteCommands.push(body);
+    setTimeout(() => testState.lastWebSocket?.emit('message', {
+      data: JSON.stringify({
+        event: 'estado_ack', id_vehiculo: 1, id_comando: body.id_comando,
+        estado_entrega: 'ACK_RECIBIDO', entregado: true,
+      }),
+    }), 0);
+    return jsonResponse({
+      id_comando: body.id_comando, codigo: body.id_comando === 100 ? 0 : 1,
+      message: 'accepted', entregado: true, id_ejecucion: `simulated-execution-${testState.remoteCommands.length}`,
+    }, 201);
+  }
   return jsonResponse({ detail: 'not found' }, 404);
 };
 
@@ -66,9 +83,13 @@ class SimulatedWebSocket {
     this.readyState = 0;
     this.listeners = new Map();
     testState.websocketConnections += 1;
+    testState.lastWebSocket = this;
     setTimeout(() => {
       this.readyState = SimulatedWebSocket.OPEN;
       this.emit('open', {});
+      const vehicleId = Number(new URL(this.url).pathname.split('/').pop());
+      this.emit('message', { data: JSON.stringify({ event: 'estado_actual', id_vehiculo: vehicleId, device_conectado: true }) });
+      this.emit('message', { data: JSON.stringify({ event: 'device_connected', id_vehiculo: vehicleId }) });
     }, 0);
   }
 

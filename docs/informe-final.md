@@ -134,3 +134,11 @@ Se corrigió la distribución para respetar la relación de aspecto entregada po
 Chromium con HTML y módulos reales, sesión local simulada y video sintético confirmó 16:9 en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; el fixture 4:3 confirmó la relación alternativa en escritorio y móvil. `getBoundingClientRect()` y `elementFromPoint()` verificaron alineación, ausencia de solapamientos y accesibilidad de DETENER. La barra inferior mostró estado resumido, modo, ESP8266 y salida. Consola y CSP de la aplicación: 0 errores/violaciones.
 
 No se usaron credenciales reales, no se enviaron comandos remotos, no se conectó hardware y no se tocaron CONTROL, FastAPI, RDS, EC2, CORS o firmware. La emulación no prueba cámara física, permisos, inferencia, gestos, FPS ni dispositivos reales; esos criterios permanecen pendientes.
+
+## CV-06.3.10 — conexión automática y control real simplificado
+
+La causa del bloqueo era exclusivamente de orquestación/UI: Modo C estaba detrás de tres confirmaciones, un botón y un diálogo adicionales, y el frontend permanecía en simulación aunque ya hubiera vehículo autorizado, catálogo y WSS. Se eliminó ese procedimiento redundante sin retirar las protecciones de sesión, autorización, catálogo, conectividad, ESP8266, armado explícito, DETENER, cancelación y renovación.
+
+El nuevo flujo local simulado es: login, vehículos autorizados, selección automática del primer vehículo, catálogo real del vehículo, selección automática de control real y WSS autenticado. API/RDS/WSS/ESP8266 se reflejan en indicadores específicos. La calibración no bloquea la conexión ni el transporte, pero sí el armado gestual. La simulación local solo se activa mediante Ajustes y nunca como fallback silencioso.
+
+Chromium con servicios simulados confirmó modo real, catálogo, WSS, dispositivo, cámara aún apagada, armado bloqueado únicamente por calibración y DETENER desarmado mediante REST simulado con ACK WSS. Se corrigió además la carrera en la que un ACK recibido antes de la respuesta REST podía ser sobrescrito por “pendiente”. No se usaron credenciales reales ni se enviaron comandos fuera del fixture.

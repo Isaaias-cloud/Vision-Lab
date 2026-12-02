@@ -105,3 +105,12 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - La pantalla completa debe reutilizar sesión, cámara, Canvas y calibración, pero entrar en estado seguro: detener explícitamente, desarmar y no reanudar ni rearmar automáticamente.
 - Debe existir un único `btn-stop`; en pantalla completa se reubica temporalmente en la barra inferior y vuelve a la barra normal al salir. Preferir Fullscreen API con `fullscreenchange`, `resize` y Escape; conservar fallback expandido.
 - Los fixtures usan únicamente video sintético local 16:9/4:3 y no almacenan imágenes, video ni landmarks reales. La emulación responsive no equivale a prueba física.
+
+## CV-06.3.10 — conexión automática y control real simplificado
+
+- Después de login y selección de un vehículo devuelto por `GET /me/vehiculos`, cargar el catálogo de ese vehículo y abrir automáticamente el WSS autenticado. El modo real queda seleccionado por defecto; si falla la comunicación no se cambia silenciosamente a simulación.
+- La simulación local permanece disponible solo mediante selección explícita desde Ajustes. Borrar únicamente confirmaciones redundantes de UI; el backend conserva autoridad sobre permisos, catálogo, comandos, ejecuciones y dispositivo.
+- La conexión/transporte real no requiere calibración; el armado gestual explícito sí requiere catálogo real, autorización efectiva, API/RDS, WSS, ESP8266 conectado y calibración válida. No se arma automáticamente.
+- DETENER puede enviarse por transporte real estando desarmado cuando exista sesión, vehículo autorizado y catálogo; no depende de cámara o calibración. HTTP 2xx, `entregado` y ACK solo son evidencias de transporte, nunca movimiento físico.
+- Conservar cancelación por pérdida de seguimiento, conflictos, visibilidad, cámara, WSS, sesión, vehículo o dispositivo; detener renovaciones, descartar respuestas obsoletas y nunca rearmar/reproducir tras reconectar.
+- No usar `device_token`, IDs hardcodeados ni comandos remotos en pruebas. Los fixtures solo simulan REST/WSS localmente y no representan autenticación real ni hardware físico.
