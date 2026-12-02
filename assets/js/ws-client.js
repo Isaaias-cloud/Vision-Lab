@@ -46,6 +46,7 @@ export class WsClient {
     this.closedByUser = false;
     this.token = null;
     this.lastValidEvent = null;
+    this.ackWaiters = new Set();
   }
 
   setState(state, detail) {
@@ -143,7 +144,35 @@ export class WsClient {
       return;
     }
     this.lastValidEvent = payload;
+    if (payload.event === 'estado_ack' && Number(payload.id_comando) > 0) {
+      for (const waiter of [...this.ackWaiters]) {
+        if (Number(waiter.commandId) !== Number(payload.id_comando)
+          || Number(waiter.vehicleId) !== Number(payload.id_vehiculo)) continue;
+        this.ackWaiters.delete(waiter);
+        clearTimeout(waiter.timer);
+        waiter.resolve(true);
+      }
+    }
     this.onEvent(payload);
+  }
+
+  waitForAck({ commandId, vehicleId = this.vehicleId, timeoutMs = LIMITS.requestTimeoutMs } = {}) {
+    if (this.lastValidEvent?.event === 'estado_ack'
+      && Number(this.lastValidEvent.id_comando) === Number(commandId)
+      && Number(this.lastValidEvent.id_vehiculo) === Number(vehicleId)) return Promise.resolve(true);
+    if (!this.isOpen()) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const waiter = {
+        commandId: Number(commandId),
+        vehicleId: Number(vehicleId),
+        timer: setTimeout(() => {
+          this.ackWaiters.delete(waiter);
+          resolve(false);
+        }, Math.max(1, Number(timeoutMs) || LIMITS.requestTimeoutMs)),
+        resolve,
+      };
+      this.ackWaiters.add(waiter);
+    });
   }
 
   scheduleReconnect() {
@@ -172,6 +201,11 @@ export class WsClient {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    for (const waiter of this.ackWaiters) {
+      clearTimeout(waiter.timer);
+      waiter.resolve(false);
+    }
+    this.ackWaiters.clear();
     const socket = this.socket;
     this.socket = null;
     if (socket) {

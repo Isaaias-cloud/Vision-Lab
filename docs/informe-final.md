@@ -142,3 +142,27 @@ La causa del bloqueo era exclusivamente de orquestación/UI: Modo C estaba detr�
 El nuevo flujo local simulado es: login, vehículos autorizados, selección automática del primer vehículo, catálogo real del vehículo, selección automática de control real y WSS autenticado. API/RDS/WSS/ESP8266 se reflejan en indicadores específicos. La calibración no bloquea la conexión ni el transporte, pero sí el armado gestual. La simulación local solo se activa mediante Ajustes y nunca como fallback silencioso.
 
 Chromium con servicios simulados confirmó modo real, catálogo, WSS, dispositivo, cámara aún apagada, armado bloqueado únicamente por calibración y DETENER desarmado mediante REST simulado con ACK WSS. Se corrigió además la carrera en la que un ACK recibido antes de la respuesta REST podía ser sobrescrito por “pendiente”. No se usaron credenciales reales ni se enviaron comandos fuera del fixture.
+
+## CV-06.3.11 — control gestual continuo y separación de DETENER/DESARMAR
+
+### Causa raíz
+
+La ruta común `sendStopInternal()` convertía cualquier STOP en `DISARMED` (`armed = false`). Además, cambio de gesto, pérdida normal de manos y conflictos solicitaban STOP y luego ejecutaban `disarm()`. El resultado era que una transición normal exigía pulsar nuevamente Armar control.
+
+### Implementación
+
+- `CommandController` distingue detener el movimiento de desarmar el control. STOP por cambio, neutral, conflicto, puño o pérdida normal de manos conserva `ARMED` cuando el transporte confirma la parada.
+- Mientras STOP está pendiente no se acepta el siguiente candidato. El gesto nuevo debe estabilizarse de nuevo durante los 250 ms existentes.
+- `WsClient.waitForAck()` espera el ACK del código y vehículo correctos; timeout, cierre, respuesta no aceptada o fallo de transporte impiden reanudar y fuerzan `DISARMED`.
+- Desarmar, fallos de cámara/inferencia, visibilidad, sesión, WSS, ESP8266, vehículo, catálogo y parámetros mantienen el aborto seguro, cancelan renovaciones y no rearman automáticamente.
+- La interfaz muestra `ARMADO — Esperando gesto`, `ARMADO — Ejecutando comando`, `ARMADO — Movimiento detenido` y `DESARMADO — motivo`. DETENER sigue visible incluso desarmado; no se modificaron diseño, gestos, geometría, umbrales ni contratos.
+
+### Archivos modificados
+
+`assets/js/command-controller.js`, `assets/js/ws-client.js`, `assets/js/app.js`, `tests/command-controller.test.js`, `tests/ws-client.test.js`, `tests/integration.test.js`, además de los archivos de continuidad, pruebas y evidencias.
+
+### Verificación
+
+La suite completa terminó en **107/107**. `verify:assets` confirmó **5/5** hashes, `check:secrets` no detectó secretos y la validación sintáctica fue correcta. Chromium cargó el HTML y módulos reales con autenticación, REST/WSS, catálogo, ESP8266 y ACK simulados localmente; verificó login ficticio, modo real, WSS conectado, STOP visible, ACK recibido y estado seguro. No hubo errores de consola ni violaciones CSP de la aplicación.
+
+La emulación no es una prueba física. Las confirmaciones históricas del usuario sobre conexión real, ACK, movimientos y desarmado anterior se conservan como evidencia histórica, no como revalidación de esta fase. Quedan pendientes la validación manual de continuidad con cámara/vehículo real y el rendimiento físico. No se inició sesión real, no se enviaron comandos remotos y no se conectó hardware.

@@ -114,3 +114,12 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - DETENER puede enviarse por transporte real estando desarmado cuando exista sesión, vehículo autorizado y catálogo; no depende de cámara o calibración. HTTP 2xx, `entregado` y ACK solo son evidencias de transporte, nunca movimiento físico.
 - Conservar cancelación por pérdida de seguimiento, conflictos, visibilidad, cámara, WSS, sesión, vehículo o dispositivo; detener renovaciones, descartar respuestas obsoletas y nunca rearmar/reproducir tras reconectar.
 - No usar `device_token`, IDs hardcodeados ni comandos remotos en pruebas. Los fixtures solo simulan REST/WSS localmente y no representan autenticación real ni hardware físico.
+
+## CV-06.3.11 — control gestual continuo y separación STOP/DESARMAR
+
+- Distinguir `DESARMED`, `ARMED` sin movimiento, `CONFIRMING`, `EXECUTING` y `STOPPING`; un STOP por transición gestual, puño, neutral o pérdida normal de manos detiene el movimiento y conserva el armado.
+- Un cambio de gesto invalida la ejecución anterior, cancela su renovación, envía un único código 0 cuando corresponde y exige que el nuevo gesto vuelva a estabilizarse 250 ms; nunca reutilizar tokens ni respuestas tardías.
+- En control real, no iniciar el siguiente movimiento hasta confirmar respuesta aceptada y ACK WSS de DETENER dentro del timeout existente. Si falla transporte, entrega o ACK, desarmar y mostrar el motivo.
+- Interrupciones reales — cámara, inferencia, visibilidad, sesión, WSS, ESP8266, vehículo, catálogo o parámetros — deben detener y desarmar. Reconectar nunca rearma ni reproduce comandos.
+- El botón rojo DETENER permanece visible incluso desarmado. El botón Desarmar ejecuta la ruta de aborto seguro y bloquea nuevos movimientos hasta un armado explícito.
+- Mantener catálogo, geometría, calibración, 250 ms de estabilidad, 200 ms de pérdida, renovación, REST/WSS, CSP y simulación local sin cambios de contrato. Las pruebas Chromium usan solo respuestas locales simuladas; las pruebas físicas históricas se registran aparte y no se revalidan automáticamente.

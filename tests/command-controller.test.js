@@ -70,12 +70,13 @@ function adapter(options = {}) {
   };
 }
 
-function makeController({ adapter: ad = adapter(), mode = MODES.LOCAL_SIMULATION, clock: c = clock(), onStateChange = () => {} } = {}) {
+function makeController({ adapter: ad = adapter(), mode = MODES.LOCAL_SIMULATION, clock: c = clock(), onStateChange = () => {}, awaitAck = null } = {}) {
   const catalog = createCatalog(simulatedCatalog());
   const controller = new CommandController({
     clock: c.now, schedule: c.schedule, cancelSchedule: c.cancel,
     adapter: ad, catalog, mode, vehicleId: 1,
     log: { add() {} },
+    awaitAck,
     onStateChange,
   });
   // En modo local el catálogo simulado es válido por diseño.
@@ -186,8 +187,8 @@ test('DETENER es inmediato y no espera estabilidad', async () => {
   controller.onInterpretation(interpretation(0, { stop: true, reason: 'ambos puños' }), 1300);
   await flush();
   assert.equal(ad.state.counts.stop, 1);
-  assert.equal(controller.armed, false);
-  assert.equal(controller.state, CONTROL_STATES.DISARMED);
+  assert.equal(controller.armed, true);
+  assert.equal(controller.state, CONTROL_STATES.ARMED);
 });
 
 test('DETENER por puño cancela un candidato pendiente sin esperar 250 ms', async () => {
@@ -201,8 +202,8 @@ test('DETENER por puño cancela un candidato pendiente sin esperar 250 ms', asyn
   assert.equal(ad.state.counts.initial, 0);
   assert.equal(ad.state.counts.stop, 0);
   assert.equal(controller.candidate, null);
-  assert.equal(controller.armed, false);
-  assert.equal(controller.state, CONTROL_STATES.DISARMED);
+  assert.equal(controller.armed, true);
+  assert.equal(controller.state, CONTROL_STATES.ARMED);
 });
 
 test('STOP automático se deduplica; el STOP explícito conserva prioridad', async () => {
@@ -280,7 +281,7 @@ test('respuesta tardía no reactiva una ejecución cancelada', async () => {
   ad.state.initialResolver({ ok: true, id_comando: 9001, idEjecucion: 'TARDIO' });
   await flush();
   assert.equal(controller.active, null);
-  assert.equal(controller.armed, false);
+  assert.equal(controller.armed, true);
 });
 
 test('cambio de dirección y conflictos cancelan la ejecución', async () => {
@@ -293,7 +294,7 @@ test('cambio de dirección y conflictos cancelan la ejecución', async () => {
   controller.onInterpretation(interpretation(3), 1300);
   await flush();
   assert.equal(ad.state.counts.stop, 1);
-  assert.equal(controller.armed, false);
+  assert.equal(controller.armed, true);
 
   const second = makeController();
   second.controller.arm();
@@ -302,6 +303,83 @@ test('cambio de dirección y conflictos cancelan la ejecución', async () => {
   assert.equal(second.ad.state.counts.initial, 0);
   // Sin ejecución iniciada no se envía un STOP remoto redundante.
   assert.equal(second.ad.state.counts.stop, 0);
+});
+
+test('control armado ejecuta varios gestos consecutivos sin rearmar', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(0, { stop: true, reason: 'puño cerrado' }), 1300);
+  await flush();
+  assert.equal(controller.state, CONTROL_STATES.ARMED);
+  assert.equal(controller.armed, true);
+  controller.onInterpretation(interpretation(3), 1400);
+  c.advance(250);
+  controller.onInterpretation(interpretation(3), 1650);
+  await flush();
+  assert.equal(ad.state.counts.initial, 2);
+  assert.equal(controller.active.command.codigo, 3);
+});
+
+test('ausencia de manos detiene y permite un gesto nuevo mientras sigue armado', async () => {
+  const { controller, ad, c } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(null), 1300);
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.state, CONTROL_STATES.ARMED);
+  controller.onInterpretation(interpretation(4), 1400);
+  c.advance(250);
+  controller.onInterpretation(interpretation(4), 1650);
+  await flush();
+  assert.equal(ad.state.counts.initial, 2);
+  assert.equal(controller.active.command.codigo, 4);
+});
+
+test('fallo de DETENER impide el siguiente movimiento y desarma', async () => {
+  const { controller, ad, c } = makeController({ adapter: adapter({ stopError: true }) });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(0, { stop: true }), 1300);
+  await flush();
+  assert.equal(ad.state.counts.stop, 0);
+  assert.equal(controller.armed, false);
+  controller.onInterpretation(interpretation(3), 1400);
+  c.advance(250);
+  controller.onInterpretation(interpretation(3), 1650);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
+});
+
+test('ACK de DETENER ausente impide reanudar el movimiento remoto', async () => {
+  const { controller, ad, c } = makeController({
+    mode: MODES.REMOTE_COMMANDS,
+    awaitAck: async () => false,
+  });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(0, { stop: true }), 1300);
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.armed, false);
+  controller.onInterpretation(interpretation(3), 1400);
+  c.advance(250);
+  controller.onInterpretation(interpretation(3), 1650);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
 });
 
 test('pérdida de seguimiento persistente y supervisión independiente', async () => {
@@ -315,7 +393,7 @@ test('pérdida de seguimiento persistente y supervisión independiente', async (
   controller.onSupervisionTick(1451);
   await flush();
   assert.equal(ad.state.counts.stop, 1);
-  assert.equal(controller.armed, false);
+  assert.equal(controller.armed, true);
 });
 
 test('inferencia detenida desarma aunque no lleguen nuevos resultados', async () => {

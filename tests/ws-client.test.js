@@ -137,3 +137,27 @@ test('eventos de un socket obsoleto se ignoran', () => {
   assert.equal(events.length, 1);
   assert.equal(events[0].event, 'device_ready');
 });
+
+test('waitForAck resuelve únicamente con ACK del comando y vehículo esperados', async () => {
+  const { ws } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.open();
+  const pending = ws.waitForAck({ commandId: 100, vehicleId: 1, timeoutMs: 25 });
+  socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 2, id_comando: 100 }) });
+  socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 1, id_comando: 100 }) });
+  assert.equal(await pending, true);
+  ws.disconnect({ silent: true });
+});
+
+test('waitForAck devuelve falso al vencer o cerrar el canal', async () => {
+  const { ws } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.open();
+  const pending = ws.waitForAck({ commandId: 100, vehicleId: 1, timeoutMs: 5 });
+  assert.equal(await pending, false);
+  const afterClose = ws.waitForAck({ commandId: 101, vehicleId: 1, timeoutMs: 25 });
+  ws.disconnect({ silent: true });
+  assert.equal(await afterClose, false);
+});

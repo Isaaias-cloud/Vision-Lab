@@ -214,3 +214,18 @@ El modo `REMOTE_COMMANDS` permanecía deshabilitado por tres casillas (`chk-c-es
 Con el HTML y módulos reales, autenticación REST/WSS simulada y video sintético, se observó: modo real predeterminado, vehículo `1`, API `Disponible`, RDS `Conectado`, WSS `Autenticado`, ESP8266 `Conectado`, cámara apagada y motivo de armado `falta calibración de ambas manos`. No hubo errores de consola. DETENER produjo `HTTP 201`, `entregado=true`, `ACK_RECIBIDO` y dejó el estado `DESARMADO`; la interfaz mantiene la nota de que esto no prueba movimiento físico. La simulación local se activó y desactivó solo mediante selección explícita.
 
 Las medidas responsive y la proporción nativa de cámara conservan la evidencia de CV-06.3.9; esta fase no modificó geometría, umbrales, captura, MediaPipe ni diseño visual aprobado. La validación sigue siendo emulada: no aprueba login real, ESP8266 físico, API/WSS de producción, gestos físicos ni movimiento de la excavadora.
+
+## Registro CV-06.3.11 — control gestual continuo y separación STOP/DESARMAR
+
+La causa confirmada fue que `sendStopInternal()` desarmaba siempre y que las transiciones normales llamaban a `disarm()` adicionalmente. La corrección conserva `ARMED` después de un STOP seguro y reserva `DISARMED` para Desarmar, fallos de transporte/ACK e interrupciones reales.
+
+Se añadieron regresiones para comandos consecutivos sin rearmar, ausencia normal de manos seguida de nuevo gesto, fallo de STOP, ACK de STOP ausente y `waitForAck()` WSS con filtro de vehículo/comando, timeout y cierre. Las pruebas anteriores cubren estabilidad, renovaciones, respuestas tardías, conflictos, pérdida de seguimiento, cámara/inferencia detenida, reconexión, catálogo, simulación y rutas de seguridad.
+
+```text
+npm test              -> 107/107 aprobadas, 0 fallidas
+npm run verify:assets -> OK, 5/5 hashes correctos
+npm run check:secrets -> OK, sin patrones de secretos
+node --check          -> OK
+```
+
+Chromium cargó el HTML y módulos reales con autenticación, REST, WSS, catálogo, dispositivo y ACK simulados en localhost. Se verificó login simulado, modo real, WSS conectado, botón DETENER visible, `ACK_RECIBIDO` y estado seguro al detener estando desarmado. La consola de la aplicación no registró errores y no se observaron violaciones CSP de la aplicación. La continuidad física real, FPS y hardware permanecen pendientes; las confirmaciones históricas del usuario se conservan separadas y no se vuelven a marcar como pruebas nuevas.

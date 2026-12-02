@@ -31,6 +31,8 @@ export class CommandController {
     this.active = null;
     this.renewalTimer = null;
     this.stopPending = false;
+    this.awaitAck = options.awaitAck ?? null;
+    this.ackTimeoutMs = Number(options.ackTimeoutMs ?? 0);
     this.lastStopGeneration = -1;
     this.lastObservationAt = this.clock();
     this.lastFrameAt = this.clock();
@@ -170,9 +172,11 @@ export class CommandController {
       : false;
     if (handsValid) this.lastObservationAt = now;
     if (interpretation?.stop || interpretation?.ambiguous || interpretation?.conflict) {
-      this.immediateStop(interpretation?.reason ?? 'STOP por gesto', { sendStop: true });
+      this.immediateStop(interpretation?.reason ?? 'STOP por gesto', { sendStop: true, keepArmed: this.armed });
       return;
     }
+
+    if (this.stopPending) return;
 
     if (!this.armed) {
       this.clearCandidate();
@@ -191,7 +195,7 @@ export class CommandController {
       }
       this.clearCandidate();
       if (this.active) {
-        this.cancelActive('Gesto perdido o neutral', { sendStop: true });
+        this.cancelActive('Gesto perdido o neutral', { sendStop: true, keepArmed: true });
       } else if (this.state === CONTROL_STATES.CONFIRMING) {
         this.setState(CONTROL_STATES.ARMED, 'candidato cancelado');
       }
@@ -199,8 +203,7 @@ export class CommandController {
     }
 
     if (this.active && this.active.command.codigo !== code) {
-      this.cancelActive(`Cambio de comando ${this.active.command.codigo} → ${code}`, { sendStop: true });
-      this.disarm('cambio de dirección');
+      this.cancelActive(`Cambio de comando ${this.active.command.codigo} → ${code}`, { sendStop: true, keepArmed: true });
       return;
     }
     if (this.active) return; // Un único comando activo; no se encolan movimientos.
@@ -314,7 +317,7 @@ export class CommandController {
     } catch (error) {
       if (generation !== this.generation) return;
       this.logEvent('error', 'Error en renovación', { detail: error?.message ?? 'error' });
-      this.cancelActive('error en renovación', { sendStop: true });
+      this.cancelActive('error en renovación', { sendStop: true, keepArmed: false });
       return;
     }
     if (generation !== this.generation || this.active !== active) return;
@@ -326,7 +329,7 @@ export class CommandController {
     this.scheduleRenewal();
   }
 
-  cancelActive(reason, { sendStop = true } = {}) {
+  cancelActive(reason, { sendStop = true, keepArmed = false } = {}) {
     if (!this.active) {
       this.clearRenewal();
       return;
@@ -336,13 +339,14 @@ export class CommandController {
     this.clearRenewal();
     this.generation += 1;
     this.logEvent('info', `Ejecución cancelada: ${reason}`, { code: previous.command.codigo });
-    if (sendStop) void this.sendStopInternal(reason, false);
-    else this.setState(CONTROL_STATES.ARMED, reason);
+    if (sendStop) void this.sendStopInternal(reason, false, { keepArmed });
+    else if (keepArmed) this.setState(CONTROL_STATES.ARMED, reason);
+    else this.disarm(reason);
   }
 
-  /** DETENER inmediato: no espera estabilidad ni confirmación. */
-  immediateStop(reason, { explicit = false } = {}) {
-    if (!explicit && this.stopPending) return false;
+  /** DETENER inmediato; la parada gestual/manual no desarma por sí sola. */
+  immediateStop(reason, { explicit = false, keepArmed = false } = {}) {
+    if (this.stopPending) return false;
     if (!explicit && this.lastStopGeneration === this.generation && !this.active) return false;
     this.generation += 1;
     this.lastStopGeneration = this.generation;
@@ -351,34 +355,48 @@ export class CommandController {
     const hadWork = explicit || Boolean(this.active) || this.state === CONTROL_STATES.PENDING;
     this.active = null;
     if (!hadWork && !explicit) {
-      this.disarm(reason);
+      if (keepArmed) {
+        this.armed = true;
+        this.setState(CONTROL_STATES.ARMED, reason);
+      } else this.disarm(reason);
       return false;
     }
-    void this.sendStopInternal(reason, explicit);
+    void this.sendStopInternal(reason, explicit, { keepArmed });
     return true;
   }
 
-  async sendStopInternal(reason, explicit) {
-    if (this.stopPending && !explicit) return false;
+  async sendStopInternal(reason, explicit, { keepArmed = false } = {}) {
+    if (this.stopPending) return false;
     this.stopPending = true;
     this.setState(CONTROL_STATES.STOPPING, reason);
     const generation = this.generation;
     let stopCommand = null;
+    let safeToRemainArmed = Boolean(keepArmed);
     try {
       stopCommand = this.catalog?.resolveByCode?.(0) ?? null;
       if (!stopCommand) throw new Error('DETENER no disponible en el catálogo');
-      if (this.mode !== MODES.LOCAL_SIMULATION && this.adapter?.sendStop) {
-        await this.adapter.sendStop({ command: stopCommand, vehicleId: this.vehicleId, generation, explicit, reason });
-      } else if (this.adapter?.sendStop) {
-        await this.adapter.sendStop({ command: stopCommand, vehicleId: this.vehicleId, generation, explicit, reason });
+      if (!this.adapter?.sendStop) throw new Error('Transporte de DETENER no disponible');
+      const response = await this.adapter.sendStop({ command: stopCommand, vehicleId: this.vehicleId, generation, explicit, reason });
+      if (!response || response.ok !== true) throw new Error('DETENER no fue aceptado por el transporte');
+      if (safeToRemainArmed && this.mode === MODES.REMOTE_COMMANDS && typeof this.awaitAck === 'function') {
+        const acknowledged = await this.awaitAck({
+          command: stopCommand,
+          vehicleId: this.vehicleId,
+          generation,
+          reason,
+          timeoutMs: this.ackTimeoutMs,
+        });
+        if (!acknowledged) throw new Error('ACK de DETENER no recibido dentro del plazo');
       }
     } catch (error) {
       this.logEvent('error', 'No se pudo solicitar DETENER', { detail: error?.message ?? 'error' });
+      safeToRemainArmed = false;
     } finally {
       if (generation === this.generation) {
         this.stopPending = false;
-        this.armed = false;
-        this.setState(CONTROL_STATES.DISARMED, `stop: ${reason}`);
+        this.armed = safeToRemainArmed;
+        this.setState(safeToRemainArmed ? CONTROL_STATES.ARMED : CONTROL_STATES.DISARMED,
+          safeToRemainArmed ? `detenido: ${reason}` : `stop: ${reason}`);
       }
     }
     return true;
@@ -386,7 +404,10 @@ export class CommandController {
 
   /** El botón DETENER explícito conserva prioridad aunque no haya seguimiento. */
   explicitStop() {
-    return this.immediateStop('DETENER explícito (botón/teclado)', { explicit: true });
+    return this.immediateStop('DETENER explícito (botón/teclado)', {
+      explicit: true,
+      keepArmed: this.armed,
+    });
   }
 
   /** Supervisión temporal independiente del flujo de inferencia. */
@@ -400,7 +421,7 @@ export class CommandController {
     }
     if (now - this.lastObservationAt > this.params.trackingLostMs) {
       if (this.active || this.candidate) {
-        this.immediateStop('Pérdida de seguimiento persistente', { sendStop: true });
+        this.immediateStop('Pérdida de seguimiento persistente', { sendStop: true, keepArmed: true });
       } else if (this.state === CONTROL_STATES.CONFIRMING) {
         this.setState(CONTROL_STATES.ARMED, 'seguimiento perdido');
       }

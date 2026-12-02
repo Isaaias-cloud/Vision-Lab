@@ -76,7 +76,7 @@ test('flujo local completo: calibrar → gesto → comando simulado', async () =
   controller.onInterpretation(classifyFrame({ hands: bothHands('fist', 'fist'), calibration }), 1300);
   await flush();
   assert.equal(simulation.counts.stop, 1);
-  assert.equal(controller.armed, false);
+  assert.equal(controller.armed, true);
 });
 
 test('la simulación no crea ejecución renovable real', async () => {

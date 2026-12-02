@@ -127,3 +127,19 @@ La medición Chromium local confirmó video sintético 16:9 en cinco viewports y
 La causa fue la dependencia del Modo C respecto de tres casillas, una solicitud y un diálogo, además de la permanencia accidental en simulación tras seleccionar vehículo. Se eliminó la UI redundante, se selecciona el transporte real después de catálogo/WSS y se conserva el armado explícito con calibración obligatoria. API, RDS, WSS y ESP8266 se actualizan con mensajes concretos; la simulación local requiere selección explícita.
 
 Chromium local simulado confirmó vehículo autorizado, catálogo real simulado, WSS autenticado, ESP8266 conectado, cámara apagada y bloqueo de armado solo por calibración. DETENER desarmado devolvió HTTP 201 y ACK WSS; no se interpretó como movimiento físico. Consola: 0 errores. No se probaron servicios reales ni hardware.
+
+## CV-06.3.11 — control gestual continuo
+
+| Bloque | Resultado |
+|---|---|
+| Suite completa | 107/107 aprobadas |
+| STOP → gesto nuevo | Aprobado en simulación; conserva armado tras parada segura |
+| STOP fallido / ACK ausente | Aprobado: bloquea reanudación y desarma |
+| ACK WSS | Aprobado: filtra vehículo y `id_comando`, con timeout/cierre seguros |
+| Renovaciones y respuestas tardías | Aprobado: no reactivan ejecuciones canceladas |
+| Reconexión | Aprobado: no rearma ni reproduce comandos |
+| Assets | 5/5 hashes correctos |
+| Secretos | Sin patrones detectados |
+| Chromium | 0 errores de consola y 0 violaciones CSP de la aplicación |
+
+La validación Chromium utilizó HTML y módulos reales con REST/WSS, catálogo, dispositivo y ACK simulados en localhost. Las confirmaciones físicas del usuario se conservan como evidencia histórica, no como resultado nuevo.

@@ -202,8 +202,7 @@ function updateFullscreenState() {
 }
 
 function stopForFullscreenTransition(reason) {
-  controller.explicitStop();
-  controller.disarm(reason);
+  controller.abortAll(reason, { sendStop: true });
   const [hint, status] = armHint();
   ui.setArmHint(hint, status);
 }
@@ -267,12 +266,29 @@ const controller = new CommandController({
   vehicleId: 0,
   mode,
   log,
+  ackTimeoutMs: LIMITS.requestTimeoutMs,
+  awaitAck: ({ command, vehicleId, timeoutMs }) => ws.waitForAck({
+    commandId: command.id_comando,
+    vehicleId,
+    timeoutMs,
+  }),
   onStateChange: (snapshot) => {
     lastControllerSnapshot = snapshot;
     ui.setState(snapshot);
     ui.setCandidate(snapshot);
     ui.setRequested(snapshot.active ? catalog.resolveByCode(snapshot.active.code) : null);
     if (snapshot.state === CONTROL_STATES.PENDING) ui.setAck('Pendiente de evento WSS');
+    if (snapshot.state === CONTROL_STATES.ARMED) {
+      ui.setArmHint(snapshot.reason?.startsWith('detenido')
+        ? 'ARMADO — Movimiento detenido; esperando un gesto nuevo.'
+        : 'ARMADO — Esperando gesto estable.', 'ok');
+    } else if (snapshot.state === CONTROL_STATES.EXECUTING) {
+      ui.setArmHint('ARMADO — Ejecutando comando.', 'ok');
+    } else if (snapshot.state === CONTROL_STATES.CONFIRMING) {
+      ui.setArmHint('ARMADO — Validando gesto estable.', 'ok');
+    } else if (snapshot.state === CONTROL_STATES.DISARMED && snapshot.reason !== 'init') {
+      ui.setArmHint(`DESARMADO — ${snapshot.reason ?? 'motivo no especificado'}.`, 'warning');
+    }
   },
 });
 
@@ -791,7 +807,7 @@ document.getElementById('btn-armar').addEventListener('click', () => {
   log.add(ok ? 'info' : 'warn', ok ? 'Envío habilitado por acción explícita' : 'No se pudo armar: requisitos insuficientes', null, 'ui');
 });
 document.getElementById('btn-desarmar').addEventListener('click', () => {
-  controller.disarm('desarmado por el usuario');
+  controller.abortAll('desarmado por el usuario', { sendStop: true });
   const [hint, status] = armHint();
   ui.setArmHint(hint, status);
   log.add('info', 'Envío deshabilitado', null, 'ui');

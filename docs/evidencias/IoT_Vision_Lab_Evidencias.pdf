@@ -252,7 +252,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
 endobj
 11 0 obj
-<< /Length 1718 >>
+<< /Length 3382 >>
 stream
 BT
 /F1 10 Tf
@@ -279,6 +279,26 @@ BT
 (usaron credenciales reales, hardware ni servicios remotos. ACK/entrega no se presentan como) Tj T*
 (movimiento fisico.) Tj T*
 () Tj T*
+(16. CV-06.3.11 - CONTROL GESTUAL CONTINUO Y SEPARACION STOP/DESARMAR) Tj T*
+(La causa exacta era que sendStopInternal siempre desarmaba y que las transiciones normales) Tj T*
+(ejecutaban disarm. Se separaron detener movimiento y desarmar control. Cambio de gesto,) Tj T*
+(neutral, conflicto, puno y perdida normal de manos cancelan renovaciones, solicitan un unico) Tj T*
+(codigo 0 y conservan ARMADO cuando la parada es segura.) Tj T*
+(Mientras STOP esta pendiente no se acepta el siguiente candidato; el gesto nuevo debe) Tj T*
+(estabilizarse 250 ms. El cliente WSS espera ACK del vehiculo y comando correctos. Fallo de) Tj T*
+(transporte, respuesta no aceptada, ACK ausente, cierre o timeout desarman y bloquean la) Tj T*
+(reanudacion. Camara, inferencia, visibilidad, sesion, WSS, ESP8266, vehiculo, catalogo y) Tj T*
+(parametros conservan aborto seguro sin rearme automatico.) Tj T*
+(Se agregaron regresiones de secuencias consecutivas, ausencia normal de manos, fallo de) Tj T*
+(STOP, ACK ausente y waitForAck con filtro, timeout y cierre. Resultado: npm test 107/107,) Tj T*
+(verify-assets 5/5, check-secrets OK y sintaxis correcta.) Tj T*
+(Chromium local con HTML y modulos reales, autenticacion, REST/WSS, catalogo, dispositivo y) Tj T*
+(ACK simulados verifico modo real, WSS, DETENER visible, ACK_RECIBIDO y estado seguro.) Tj T*
+(Consola y CSP de la aplicacion: cero errores/violaciones observadas. La validacion fisica) Tj T*
+(continua y el rendimiento real quedan pendientes; las confirmaciones historicas del usuario) Tj T*
+(no se marcan como pruebas nuevas. No se realizo login real, comando remoto ni conexion de) Tj T*
+(hardware.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
@@ -299,5 +319,5 @@ xref
 trailer
 << /Size 12 /Root 1 0 R >>
 startxref
-18118
+19782
 %%EOF

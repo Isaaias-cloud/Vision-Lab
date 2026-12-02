@@ -197,3 +197,19 @@ Commit local verificado (`fix: corregir proporción nativa y pantalla completa`;
 ### Siguiente acción exacta CV-06.3.10
 
 Commit local verificado (`feat: automatizar conexión del control real`; consultar `git rev-parse HEAD`). Mantener el servidor en `http://localhost:5500/`, dejar el árbol limpio y detenerse. No iniciar CV-06.3.11 ni CV-07.1 sin autorización explícita.
+
+## CV-06.3.11 — control gestual continuo y separación de DETENER/DESARMAR (2026-12-01)
+
+- Punto de partida autorizado: `61cf474d2b2fac5f78c85369863d977a2fc6b920`.
+- Causa confirmada: `sendStopInternal()` siempre ponía `armed=false` y `DISARMED`; además, cambio de gesto, pérdida de manos y conflictos llamaban a `disarm()` después de solicitar STOP. Por eso cada transición normal exigía volver a armar.
+- Corrección localizada: STOP gestual/manual, neutral, conflicto y pérdida normal de seguimiento invalidan la ejecución, cancelan renovaciones, solicitan código 0 una sola vez y conservan `ARMED` si la respuesta/ACK es segura. Desarmar, fallo real de transporte, ACK ausente, cámara/inferencia/WSS/ESP8266/sesión/vehículo/catálogo/visibilidad siguen llevando a `DISARMED`.
+- El nuevo movimiento no inicia mientras STOP está pendiente; después requiere gesto nuevo y estable durante los 250 ms existentes. No se reutilizan tokens ni respuestas REST tardías. `WsClient.waitForAck()` filtra por vehículo/comando y resuelve falso por timeout o cierre.
+- El botón DETENER sigue disponible desarmado; el botón Desarmar usa la ruta de aborto seguro. La interfaz distingue `ARMADO — Esperando gesto`, `ARMADO — Ejecutando comando`, `ARMADO — Movimiento detenido` y `DESARMADO — motivo`.
+- Pruebas nuevas: control consecutivo sin rearmar, ausencia de manos con nuevo gesto, fallo de STOP, ACK de STOP ausente y ACK WSS correcto/incorrecto/timeout. Resultado actual: **107/107** pruebas automatizadas; assets 5/5, secretos limpios y sintaxis validada.
+- Chromium local simulado: login con identidad ficticia, vehículo/catálogo/WSS/ESP8266 simulados, botón DETENER visible y funcional, `ACK_RECIBIDO`, estado desarmado cuando se pulsa estando desarmado, y consola/CSP de la aplicación sin errores observados. No se ejecutaron gestos físicos ni comandos fuera del fixture.
+- Evidencia histórica del usuario (no repetida en esta fase): conexión real, ACK, movimiento físico, gesto sostenido, cambio de gesto, puño y retirada de manos. Se conserva como confirmación histórica, no como nueva aprobación automática.
+- Limitaciones: la secuencia física continua requiere validación manual del usuario; no se aprueba hardware, cámara real, WSS/REST de producción, FPS ni integración actual de CONTROL/FastAPI. El servidor local permanece en `http://localhost:5500/`.
+
+### Siguiente acción exacta CV-06.3.11
+
+PDF de evidencias regenerado a 4 páginas y revisado visualmente sin cortes ni solapamientos. Commit local creado; consultar `git rev-parse HEAD` para el hash verificado. No iniciar CV-06.3.12, CV-07.1 ni pruebas reales sin autorización explícita.

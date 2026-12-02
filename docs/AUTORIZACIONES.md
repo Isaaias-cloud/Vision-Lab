@@ -144,3 +144,11 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Mantener calibración obligatoria para armar, pero no para cargar catálogo, abrir WSS o seleccionar transporte. Mantener simulación local únicamente como elección explícita desde Ajustes.
 - Usar únicamente autenticación, REST, WSS y ESP8266 simulados en pruebas Chromium; verificar mensajes específicos, STOP desarmado, ACK, reconexión segura, cambio de vehículo, consola, CSP, assets, secretos y responsividad.
 - Actualizar pruebas, continuidad, documentación y PDF; crear commit local. No ejecutar comandos reales, login real, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/CORS/firmware, publicación ni push.
+
+## Continuación autorizada CV-06.3.11
+
+- Separar localmente la parada segura del desarmado: conservar `ARMED` después de STOP gestual, neutral, conflicto o pérdida normal de manos; exigir armado explícito tras fallos reales de seguridad.
+- Añadir regresiones del controlador y del cliente WSS para secuencias consecutivas, cancelación de renovaciones, respuestas tardías, ACK ausente, STOP duplicado y reconexión sin rearme.
+- Ejecutar Chromium únicamente con HTML/módulos reales y autenticación, REST/WSS y respuestas de ACK simuladas en localhost; comprobar consola, CSP, DOM y botones.
+- Actualizar continuidad, pruebas, evidencias y PDF; crear un commit local y detenerse al cerrar CV-06.3.11.
+- Prohibido login real, comandos remotos, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, modificación de geometría/umbrales/contratos, publicación o push.
