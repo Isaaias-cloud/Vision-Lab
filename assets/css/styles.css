@@ -16,6 +16,14 @@ body {
   color: var(--lab-text);
   min-height: 100vh;
 }
+.auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; }
+.auth-card { width: min(100%, 30rem); max-width: 30rem; padding: clamp(1.25rem, 4vw, 2.25rem); border: 1px solid var(--lab-border); border-radius: 1rem; background: rgba(17, 26, 43, .96); box-shadow: 0 1rem 3rem rgba(0,0,0,.28); }
+.auth-brand { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.eyebrow { color: var(--lab-accent); font-size: .72rem; font-weight: 700; letter-spacing: .12em; }
+.login-form { display: grid; gap: 1rem; margin: 1.25rem 0; }
+.login-feedback { min-height: 1.5rem; margin: 0; color: var(--lab-warn); }
+.login-feedback[data-status="ok"] { color: var(--lab-ok); }
+.login-feedback[data-status="error"] { color: var(--lab-error); }
 .app-header { background: rgba(8, 14, 25, .92); border-bottom: 1px solid var(--lab-border); }
 .app-footer { border-top: 1px solid var(--lab-border); background: rgba(8, 14, 25, .75); }
 .card, .card-header, .card-body { background: var(--lab-card) !important; border-color: var(--lab-border) !important; color: var(--lab-text); }
@@ -35,6 +43,13 @@ body {
 .status-badge[data-status="warn"] { border-color: var(--lab-warn); }
 .status-badge[data-status="error"] { border-color: var(--lab-error); }
 .status-badge[data-status="off"] { border-color: #52627d; }
+.vehicle-select { width: min(16rem, 100%); min-width: 12rem; }
+.user-chip { display: inline-flex; align-items: center; max-width: 15rem; padding: .3rem .6rem; border: 1px solid var(--lab-border); border-radius: 999px; color: var(--lab-accent); font-size: .8rem; overflow-wrap: anywhere; }
+.advanced-panel summary { cursor: pointer; color: var(--lab-accent); }
+.secondary-card { max-height: 30rem; overflow: auto; }
+.arm-dialog { width: min(92vw, 30rem); max-width: 30rem; border: 1px solid var(--lab-border); border-radius: .8rem; padding: 1.1rem; color: var(--lab-text); background: var(--lab-card); box-shadow: 0 1.5rem 4rem rgba(0,0,0,.45); }
+.arm-dialog::backdrop { background: rgba(0,0,0,.68); }
+.arm-dialog form { margin: 0; }
 
 .video-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05080f; border-radius: .6rem; overflow: hidden; border: 1px solid var(--lab-border); }
 .video-stage video, .video-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -71,8 +86,23 @@ body {
 .btn-outline-danger { color: #fca5a5 !important; border-color: #fca5a5 !important; }
 
 @media (max-width: 575.98px) {
+  .auth-screen { padding: .75rem; }
+  .auth-card { padding: 1.1rem; }
+  .auth-brand { align-items: flex-start; }
+  .vehicle-select { width: 100%; min-width: 0; }
+  .user-chip { max-width: 100%; }
   .video-stage { aspect-ratio: 4 / 3; }
   .estado-lista { grid-template-columns: 1fr; gap: .1rem; }
   .estado-lista dd { margin-bottom: .35rem; }
+}
+@media (min-width: 1200px) and (max-height: 820px) {
+  .app-header .container-xxl { padding-top: .65rem !important; padding-bottom: .65rem !important; }
+  #contenido { padding-top: .65rem !important; padding-bottom: .65rem !important; }
+  .card-body { padding: .75rem; }
+  .video-stage { max-height: 56vh; }
+  .secondary-card { max-height: 18rem; }
+}
+@media (min-width: 1200px) {
+  #panel-camara { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

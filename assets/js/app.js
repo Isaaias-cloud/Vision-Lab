@@ -46,9 +46,7 @@ const api = new ApiClient({
   onUnauthorized: () => {
     controller?.onSessionExpired();
     auth.clear();
-    ui.setAuth(false);
-    setAuthorizationState(AUTHORIZATION_STATES.EXPIRED);
-    ws?.disconnect({ silent: true });
+    returnToLogin('La sesión expiró. Inicia sesión nuevamente.', 'error');
   },
   onForbidden: () => {
     controller?.onHttpError(403);
@@ -62,10 +60,8 @@ const auth = new AuthSession({
   log,
   onExpired: () => {
     controller?.onSessionExpired();
-    ui.setAuth(false);
-    setAuthorizationState(AUTHORIZATION_STATES.EXPIRED);
-    ws?.disconnect({ silent: true });
-    updateModeCAvailability();
+    auth.clear();
+    returnToLogin('La sesión expiró. Inicia sesión nuevamente.', 'error');
   },
 });
 const connectivity = new Connectivity({
@@ -73,7 +69,12 @@ const connectivity = new Connectivity({
   onChange: (state) => ui.setIndicators(state),
 });
 let calibration = createCalibration();
-let catalog = createCatalog(simulatedCatalog(), { simulated: true });
+let catalog = createCatalog(simulatedCatalog(0), { simulated: true });
+let remoteCatalog = null;
+let authorizedVehicles = [];
+let selectedVehicle = null;
+let vehicleGeneration = 0;
+let loginInFlight = false;
 let interpretation = null;
 let latestHands = [];
 let autoCalibrationSince = null;
@@ -107,7 +108,7 @@ const simulation = new SimulationAdapter({
 });
 const remote = new RemoteCommandAdapter({
   api,
-  vehicleId: PROJECT_CONFIG.vehicleId,
+  vehicleId: 0,
   connected: () => connectivity.state.device === STATUS.CONNECTED,
   onResponse: ({ origin, payload }) => {
     ui.setHttp(`HTTP 201 · ${origin} · entregado=${payload?.entregado ?? '—'}`);
@@ -118,7 +119,7 @@ const remote = new RemoteCommandAdapter({
 const controller = new CommandController({
   adapter: simulation,
   catalog,
-  vehicleId: PROJECT_CONFIG.vehicleId,
+  vehicleId: 0,
   mode,
   log,
   onStateChange: (snapshot) => {
@@ -136,9 +137,9 @@ const ws = new WsClient({
     if (event.kind === 'auth_failure') {
       controller?.onSessionExpired();
       auth.clear();
-      ui.setAuth(false);
       setAuthorizationState(authorizationFromWsClose(event.code));
       ws.disconnect({ silent: true });
+      returnToLogin('La sesión WSS dejó de estar autorizada. Inicia sesión nuevamente.', 'error');
       updateModeCAvailability();
       return;
     }
@@ -168,8 +169,9 @@ const ws = new WsClient({
   log,
 });
 
-ui.setVehicle(PROJECT_CONFIG.vehicleId, PROJECT_CONFIG.vehicleName);
+ui.setVehicle(null);
 ui.setAuth(false);
+ui.setAuthenticatedView(false);
 ui.setAuthorization(AUTHORIZATION_STATES.UNAUTHENTICATED);
 ui.setMode(mode);
 ui.setCalibration(calibration, false);
@@ -181,6 +183,139 @@ ui.setOverlay('Cámara apagada', 'off');
 
 function setAdapterForMode(nextMode) {
   controller.adapter = nextMode === MODES.LOCAL_SIMULATION ? simulation : remote;
+}
+
+function currentVehicleId() {
+  return Number(selectedVehicle?.id_vehiculo ?? 0);
+}
+
+function currentVehicleLabel() {
+  return selectedVehicle?.vehiculo_nombre
+    ?? selectedVehicle?.modelo_nombre
+    ?? `Vehículo ${currentVehicleId()}`;
+}
+
+function authErrorMessage(error) {
+  if (error?.status === 401) return 'Correo o contraseña incorrectos.';
+  if (error?.status === 403) return 'La cuenta no tiene autorización para acceder al laboratorio.';
+  if (error?.status === 409) return 'La sesión no pudo establecerse porque ya existe otra sesión activa.';
+  return 'No se pudo conectar con el servicio de autenticación. Intenta nuevamente.';
+}
+
+function returnToLogin(message = '', status = '') {
+  controller?.abortAll('Sesión no autorizada', { sendStop: false });
+  cerrarCamara();
+  ws?.disconnect({ silent: true });
+  connectivity.stop();
+  authorizedVehicles = [];
+  selectedVehicle = null;
+  remoteCatalog = null;
+  vehicleGeneration += 1;
+  catalog = createCatalog(simulatedCatalog(0), { simulated: true });
+  controller?.setVehicle(0);
+  controller?.setCatalog(catalog, true);
+  setAdapterForMode(MODES.LOCAL_SIMULATION);
+  mode = MODES.LOCAL_SIMULATION;
+  ui.setMode(mode);
+  ui.setAuth(false);
+  ui.setAuthenticatedView(false);
+  ui.renderVehicles([], 0);
+  ui.setVehicleAvailability('Inicia sesión para consultar tus vehículos.', 'muted');
+  ui.resetVehicleReadouts();
+  ui.renderGestureTable(catalog);
+  setAuthorizationState(status === 'error' ? AUTHORIZATION_STATES.EXPIRED : AUTHORIZATION_STATES.UNAUTHENTICATED);
+  ui.setLoginFeedback(message, status);
+  updateModeCAvailability();
+}
+
+async function selectAuthorizedVehicle(vehicle) {
+  const generation = ++vehicleGeneration;
+  const nextId = Number(vehicle?.id_vehiculo ?? 0);
+  controller.abortAll('Cambio de vehículo', { sendStop: true });
+  ws.disconnect({ silent: true });
+  selectedVehicle = vehicle ?? null;
+  remoteCatalog = null;
+  controller.setVehicle(nextId);
+  if (nextId > 0) remote.setVehicle(nextId);
+  calibration = resetCalibration(calibration);
+  autoCalibrationSince = null;
+  autoCalibrationAttempted = false;
+  ui.setCalibration(calibration, false);
+  ui.resetVehicleReadouts();
+  ui.setVehicle(nextId > 0 ? nextId : null, currentVehicleLabel(), vehicle?.modelo_nombre);
+  ui.renderVehicles(authorizedVehicles, nextId);
+
+  catalog = createCatalog(simulatedCatalog(nextId), { simulated: true });
+  controller.setCatalog(catalog, true);
+  ui.renderGestureTable(catalog);
+  ui.setEntrega('Simulación local');
+  updateModeCAvailability();
+  if (!vehicle || nextId <= 0) {
+    ui.setVehicleAvailability('No hay vehículos autorizados disponibles.', 'warning');
+    return;
+  }
+  ui.setVehicleAvailability(`Vehículo seleccionado: ${currentVehicleLabel()}.`, 'ok');
+  try {
+    const payload = await api.getCommands(nextId);
+    if (generation !== vehicleGeneration || !auth.isAuthenticated()) return;
+    remoteCatalog = createCatalog(payload, { simulated: false });
+    if (mode !== MODES.LOCAL_SIMULATION) {
+      catalog = remoteCatalog;
+      controller.setCatalog(catalog, true);
+      ui.renderGestureTable(catalog);
+    }
+    if (auth.getAccessToken()) {
+      ws.setVehicle(nextId);
+      ws.connect(auth.getAccessToken());
+      sessions.ws += 1;
+    }
+    log.add('info', `Vehículo autorizado preparado: ${currentVehicleLabel()}`, {
+      idVehiculo: nextId,
+      comandos: remoteCatalog.list().length,
+    }, 'auth');
+    updateModeCAvailability();
+  } catch (error) {
+    if (generation !== vehicleGeneration || !auth.isAuthenticated()) return;
+    ui.setVehicleAvailability('No se pudo cargar el catálogo de este vehículo.', 'error');
+    setAuthorizationState(authorizationFromHttpStatus(error?.status));
+    log.add('error', 'No se pudo cargar el catálogo autorizado', { detail: error?.message ?? 'error' }, 'api');
+    updateModeCAvailability();
+  }
+}
+
+async function loadAuthorizedVehicles() {
+  const generation = ++vehicleGeneration;
+  ui.setVehicleAvailability('Consultando vehículos autorizados…', 'muted');
+  try {
+    const vehicles = await api.getAuthorizedVehicles();
+    if (generation !== vehicleGeneration || !auth.isAuthenticated()) return;
+    authorizedVehicles = vehicles;
+    ui.renderVehicles(authorizedVehicles, 0);
+    if (authorizedVehicles.length === 0) {
+      await selectAuthorizedVehicle(null);
+      return;
+    }
+    await selectAuthorizedVehicle(authorizedVehicles[0]);
+  } catch (error) {
+    if (generation !== vehicleGeneration || !auth.isAuthenticated()) return;
+    authorizedVehicles = [];
+    ui.renderVehicles([], 0);
+    ui.setVehicleAvailability('No se pudo consultar la autorización de vehículos.', 'error');
+    setAuthorizationState(authorizationFromHttpStatus(error?.status));
+    log.add('error', 'No se pudo consultar /me/vehiculos', { detail: error?.message ?? 'error' }, 'api');
+    await selectAuthorizedVehicle(null);
+  }
+}
+
+async function completeLogin(profile) {
+  ui.setAuthenticatedView(true);
+  ui.setAuth(true, profile);
+  setAuthorizationState(AUTHORIZATION_STATES.AUTHENTICATED);
+  ui.setLoginFeedback('Sesión iniciada. Consultando vehículos autorizados…', 'ok');
+  await connectivity.checkOnce();
+  await loadAuthorizedVehicles();
+  ui.setLoginFeedback('', '');
+  updateModeCAvailability();
 }
 
 function isCalibratedBoth() {
@@ -201,7 +336,7 @@ function updateModeCAvailability() {
     wssOpen: ws.isOpen(),
     deviceConnected: connectivity.state.device === STATUS.CONNECTED,
     calibrated: isCalibratedBoth(),
-    catalogReal: Boolean(catalog && !catalog.simulated),
+    catalogReal: Boolean(remoteCatalog && !remoteCatalog.simulated),
     confirmations: checklist,
   });
   const enabled = checklist && technical;
@@ -211,7 +346,7 @@ function updateModeCAvailability() {
     ? 'Requisitos mínimos comprobados. El servidor sigue siendo la autoridad; el apagado físico solo lo confirma el usuario.'
     : 'Bloqueado: se requieren sesión, API/RDS, WSS abierto, ESP8266 conectado, calibración, catálogo real y confirmaciones del usuario.');
   controller.setRequirements({
-    catalogValid: Boolean(catalog && !catalog.simulated),
+    catalogValid: Boolean(remoteCatalog && !remoteCatalog.simulated),
     authorization: authorizationState === AUTHORIZATION_STATES.AUTHORIZED,
     api: connectivity.state.api === STATUS.OK,
     ws: ws.isOpen(),
@@ -237,13 +372,18 @@ function changeMode(next) {
     document.getElementById('sel-modo').value = mode;
     return;
   }
+  if (next !== MODES.LOCAL_SIMULATION && remoteCatalog) {
+    catalog = remoteCatalog;
+    controller.setCatalog(catalog, true);
+    ui.renderGestureTable(catalog);
+  }
   mode = next;
   setAdapterForMode(mode);
   controller.setMode(mode);
   ui.setMode(mode);
   if (mode === MODES.LOCAL_SIMULATION) {
     connectivity.stop();
-    catalog = createCatalog(simulatedCatalog(), { simulated: true });
+    catalog = createCatalog(simulatedCatalog(currentVehicleId()), { simulated: true });
     controller.setCatalog(catalog, true);
     ui.renderGestureTable(catalog);
     ui.setEntrega('Simulación local');
@@ -257,6 +397,14 @@ function changeMode(next) {
 }
 
 async function iniciarCamara() {
+  if (!auth.isAuthenticated()) {
+    ui.setLoginFeedback('Inicia sesión antes de abrir la cámara.', 'error');
+    return;
+  }
+  if (!selectedVehicle) {
+    ui.setVehicleAvailability('Selecciona un vehículo autorizado antes de abrir la cámara.', 'warning');
+    return;
+  }
   try {
     await camera.start();
     sessions.camera += 1;
@@ -483,35 +631,50 @@ window.addEventListener('beforeunload', () => {
   cerrarCamara();
 });
 
+document.getElementById('btn-toggle-password').addEventListener('click', () => {
+  const visible = document.getElementById('input-password').type === 'text';
+  document.getElementById('input-password').type = visible ? 'password' : 'text';
+  document.getElementById('btn-toggle-password').textContent = visible ? 'Mostrar' : 'Ocultar';
+  document.getElementById('btn-toggle-password').setAttribute('aria-pressed', String(!visible));
+});
 document.getElementById('form-login').addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (loginInFlight) return;
   const email = document.getElementById('input-email').value;
   const password = document.getElementById('input-password').value;
+  loginInFlight = true;
+  ui.setLoginBusy(true);
+  ui.setLoginFeedback('Autenticando…', 'pending');
   try {
-    await auth.login(email, password);
-    ui.setAuth(true, auth.profile);
-    setAuthorizationState(AUTHORIZATION_STATES.AUTHENTICATED);
+    const profile = await auth.login(email, password);
     document.getElementById('input-password').value = '';
     log.add('info', 'Inicio de sesión completado; el control permanece desarmado', null, 'auth');
-    await connectivity.checkOnce();
-    updateModeCAvailability();
+    await completeLogin(profile ?? auth.profile);
   } catch (error) {
+    if (auth.isAuthenticated()) {
+      auth.clear();
+      returnToLogin(authErrorMessage(error), 'error');
+    } else {
+      ui.setAuthenticatedView(false);
+    }
+    ui.setLoginFeedback(authErrorMessage(error), 'error');
     setAuthorizationState(authorizationFromHttpStatus(error?.status));
     log.add('error', 'Inicio de sesión fallido', { detail: error?.message ?? 'error' }, 'auth');
+  } finally {
+    loginInFlight = false;
+    ui.setLoginBusy(false);
   }
 });
 document.getElementById('btn-logout').addEventListener('click', async () => {
   controller.abortAll('Cierre de sesión', { sendStop: true });
-  ws.disconnect();
+  ws.disconnect({ silent: true });
+  cerrarCamara();
   try {
     await auth.logout();
   } catch (error) {
     log.add('warn', 'Sesión local cerrada; el cierre remoto no fue confirmado', { detail: error?.message ?? 'error' }, 'auth');
   } finally {
-    ui.setAuth(false);
-    setAuthorizationState(AUTHORIZATION_STATES.UNAUTHENTICATED);
-    connectivity.resetRemote();
-    updateModeCAvailability();
+    returnToLogin('Sesión cerrada.', 'ok');
     log.add('info', 'Sesión cerrada', null, 'auth');
   }
 });
@@ -520,14 +683,17 @@ document.getElementById('btn-verificar-api').addEventListener('click', async () 
   log.add('info', 'Verificación de API/RDS completada', sanitizeObject(connectivity.state), 'api');
 });
 document.getElementById('btn-catalogo').addEventListener('click', async () => {
+  const vehicleId = currentVehicleId();
+  if (!auth.isAuthenticated() || vehicleId <= 0) return;
   try {
-    const payload = await api.getCommands(PROJECT_CONFIG.vehicleId);
-    catalog = createCatalog(payload, { simulated: false });
-    controller.setCatalog(catalog, true);
-    ui.renderGestureTable(catalog);
+    const payload = await api.getCommands(vehicleId);
+    remoteCatalog = createCatalog(payload, { simulated: false });
+    if (mode !== MODES.LOCAL_SIMULATION) catalog = remoteCatalog;
+    controller.setCatalog(mode === MODES.LOCAL_SIMULATION ? catalog : remoteCatalog, true);
+    ui.renderGestureTable(mode === MODES.LOCAL_SIMULATION ? catalog : remoteCatalog);
     ui.setRequested(null);
     setAuthorizationState(AUTHORIZATION_STATES.AUTHORIZED);
-    log.add('info', `Catálogo remoto cargado: ${catalog.list().length} comandos permitidos`, null, 'api');
+    log.add('info', `Catálogo remoto cargado: ${remoteCatalog.list().length} comandos permitidos`, null, 'api');
     updateModeCAvailability();
   } catch (error) {
     setAuthorizationState(authorizationFromHttpStatus(error?.status));
@@ -537,18 +703,24 @@ document.getElementById('btn-catalogo').addEventListener('click', async () => {
 });
 document.getElementById('btn-wss-conectar').addEventListener('click', () => {
   const token = auth.getAccessToken();
-  if (!token) {
+  if (!token || currentVehicleId() <= 0) {
     setAuthorizationState(AUTHORIZATION_STATES.UNVERIFIED, 'requiere sesión');
-    log.add('warn', 'Se requiere sesión para abrir WSS', null, 'wss');
+    log.add('warn', 'Se requiere sesión y vehículo autorizado para abrir WSS', null, 'wss');
     return;
   }
+  ws.setVehicle(currentVehicleId());
   ws.connect(token);
   sessions.ws += 1;
   log.add('info', `Intento de conexión WSS #${sessions.ws} (URL autenticada no registrada)`, null, 'wss');
 });
 document.getElementById('btn-wss-cerrar').addEventListener('click', () => {
-  ws.disconnect();
+  ws.disconnect({ silent: true });
   log.add('info', 'WSS cerrado por el usuario', null, 'wss');
+});
+document.getElementById('sel-vehiculo').addEventListener('change', async (event) => {
+  const vehicleId = Number(event.target.value);
+  const vehicle = authorizedVehicles.find((item) => Number(item.id_vehiculo) === vehicleId) ?? null;
+  await selectAuthorizedVehicle(vehicle);
 });
 for (const id of ['chk-c-esp', 'chk-c-efectos', 'chk-c-aislado']) {
   document.getElementById(id).addEventListener('change', updateModeCAvailability);
@@ -558,6 +730,17 @@ document.getElementById('btn-habilitar-c').addEventListener('click', () => {
     log.add('warn', 'Mode C continúa bloqueado', null, 'ui');
     return;
   }
+  const dialog = document.getElementById('dialog-confirmacion-c');
+  document.getElementById('detalle-confirmacion-c').textContent = `Vehículo: ${currentVehicleLabel()} · ID ${currentVehicleId()}`;
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+  } else {
+    document.getElementById('sel-modo').value = MODES.REMOTE_COMMANDS;
+    changeMode(MODES.REMOTE_COMMANDS);
+  }
+});
+document.getElementById('dialog-confirmacion-c').addEventListener('close', (event) => {
+  if (event.target.returnValue !== 'confirm') return;
   document.getElementById('sel-modo').value = MODES.REMOTE_COMMANDS;
   changeMode(MODES.REMOTE_COMMANDS);
 });

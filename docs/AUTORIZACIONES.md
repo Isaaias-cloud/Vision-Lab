@@ -94,3 +94,11 @@
 ## Criterio de evidencia
 
 Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gestos y rendimiento solo se marcarán como aprobadas con evidencia observable o confirmación explícita del usuario. Las pruebas no realizadas permanecerán como pendientes.
+
+## Continuación autorizada CV-06.3.2
+
+- Rediseñar exclusivamente la interfaz y el flujo de autenticación de `IoT_Vision_Lab`, partiendo del commit `aab7dea12a019b333895fe6f1e37e9be48bf1b2b`.
+- Mantener una pantalla inicial de login; tras sesión válida, consultar `GET /me/vehiculos`, mostrar solo vehículos autorizados y cargar catálogo/WSS por el vehículo seleccionado.
+- Mantener la simulación local disponible tras autenticación, sin autoarmado ni apertura automática de cámara; conservar el motor CV, sus umbrales, tabla y protecciones.
+- Añadir regresiones de contrato de interfaz/seguridad, actualizar continuidad, evidencias y PDF, y crear un commit local verificado.
+- No hacer login, no introducir credenciales, no enviar comandos, no conectar hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, no publicar ni hacer push.

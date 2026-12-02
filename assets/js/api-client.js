@@ -35,6 +35,13 @@ export function validateCommandList(payload) {
     && typeof item.nombre === 'string');
 }
 
+export function validateAuthorizedVehicleList(payload) {
+  return Array.isArray(payload) && payload.every((item) => isRecord(item)
+    && Number.isInteger(Number(item.id_vehiculo)) && Number(item.id_vehiculo) > 0
+    && typeof item.vehiculo_nombre === 'string'
+    && typeof item.estado === 'string');
+}
+
 export function validateCommandResponse(payload, expectedId) {
   return isRecord(payload)
     && Number(payload.id_comando) === Number(expectedId)
@@ -189,6 +196,14 @@ export class ApiClient {
     return this.request(`/vehiculos/${encodeURIComponent(id)}`);
   }
 
+  async getAuthorizedVehicles() {
+    const payload = await this.request('/me/vehiculos');
+    if (!validateAuthorizedVehicleList(payload)) {
+      throw new ApiError('La respuesta de vehículos autorizados tiene un formato inválido.');
+    }
+    return payload;
+  }
+
   async getCommands(vehicleId) {
     const payload = await this.request(`/comandos/vehiculo/${encodeURIComponent(vehicleId)}`);
     if (!validateCommandList(payload)) throw new ApiError('Catálogo remoto con formato inválido.');
@@ -224,6 +239,12 @@ export class RemoteCommandAdapter {
     this.connected = connected;
     this.onResponse = onResponse;
     this.inFlight = false;
+  }
+
+  setVehicle(vehicleId) {
+    const next = Number(vehicleId);
+    if (!Number.isInteger(next) || next <= 0) throw new TypeError('Vehículo remoto inválido');
+    this.vehicleId = next;
   }
 
   async _send(command, origin, idEjecucion) {

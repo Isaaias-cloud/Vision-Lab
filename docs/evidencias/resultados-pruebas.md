@@ -49,3 +49,17 @@ git diff --check        -> sin errores; solo advertencias de conversión CRLF de
 ```
 
 No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; el código 10, responsividad, foco, cierre, seguimiento y FPS quedan pendientes de confirmación. No se declara resuelto físicamente el código 10. La integración real queda preparada, no validada en vivo.
+
+## Registro CV-06.3.2 — interfaz y sesión
+
+```text
+npm test              -> 96/96 aprobadas, 0 fallidas
+npm run verify:assets -> OK, 5/5 hashes correctos
+npm run check:secrets -> OK, sin patrones de secretos
+node --check          -> OK en los módulos modificados
+git diff --check      -> OK
+```
+
+Se añadieron dos regresiones estáticas para mantener el login como pantalla inicial, ocultar `app-shell`, exigir selector de vehículo autorizado y cargar recursos protegidos por `/me/vehiculos`/vehículo seleccionado. En navegador local se observó la pantalla de acceso y se probó mostrar/ocultar contraseña sin introducir credenciales.
+
+No se realizó login, no se usó JWT real, no se abrió WSS, no se enviaron comandos ni se conectó hardware. Responsividad completa, dispositivos físicos, cámara/gestos y rendimiento continúan pendientes cuando requieran confirmación del usuario.

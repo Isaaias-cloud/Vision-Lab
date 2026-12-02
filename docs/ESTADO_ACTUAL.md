@@ -96,3 +96,18 @@ Iniciar `PORT=5500 npm run dev` y entregar `http://localhost:5500/`. Esperar al 
 ## Integridad externa
 
 La integridad actual de CONTROL y backend permanece **desconocida** por limitación de acceso directo. Se conserva la última evidencia histórica disponible y no se atribuyen cambios nuevos a esos repositorios.
+
+## CV-06.3.2 — avance actual (2026-12-01)
+
+- Punto de partida autorizado: `aab7dea12a019b333895fe6f1e37e9be48bf1b2b`; se conserva el motor CV y la integración de CV-06.3.
+- Commit local CV-06.3.2: `3f2a758c6277f996b1fcd6b5dfab358f4ea95902` (sin push).
+- Interfaz inicial protegida por login; `app-shell` permanece oculto hasta `AuthSession.login()` + `/auth/me`. La cámara, MediaPipe y WSS requieren sesión; la cámara conserva acción explícita y no existe autoarmado.
+- Tras autenticar, el flujo consulta `GET /me/vehiculos`, selecciona dinámicamente un vehículo autorizado, carga `/comandos/vehiculo/{id}` y prepara `/ws/vehiculo/{id}`. Cambiar vehículo invalida respuestas tardías, desarma, limpia contexto y exige nuevo armado.
+- REST/WSS y herramientas de diagnóstico fueron movidos a panel avanzado; se añadió confirmación modal compacta para control real. Los códigos, umbrales y algoritmo CV no cambiaron.
+- `npm test`: **96/96**; `npm run verify:assets`: **5/5**; `npm run check:secrets`: **OK**; sintaxis y diff: **OK**.
+- Navegador local: pantalla de login observada en `http://127.0.0.1:4173/`; mostrar/ocultar contraseña verificado sin credenciales. No se hizo login, no se abrieron REST/WSS autenticados y no se enviaron comandos.
+- Responsividad 360/390/768/1024 px y escritorio físico, pruebas de cámara/gestos, código 10, foco, cierre, pérdida de seguimiento y FPS: **pendientes**. La emulación no equivale a dispositivo real.
+
+### Siguiente acción exacta CV-06.3.2
+
+Esperar confirmación del usuario para iniciar una validación guiada local. El usuario deberá introducir sus propias credenciales si decide probar autenticación; el agente no realizará login. No iniciar CV-06.3.3 ni CV-07.1.

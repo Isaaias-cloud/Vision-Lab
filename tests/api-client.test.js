@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {
   ApiClient, ApiError, buildCommandPayload, validateHealth, validateRdsHealth,
-  validateCommandList, validateCommandResponse, RemoteCommandAdapter,
+  validateCommandList, validateAuthorizedVehicleList, validateCommandResponse, RemoteCommandAdapter,
 } from '../assets/js/api-client.js';
 
 function response(body, { status = 200, contentType = 'application/json' } = {}) {
@@ -42,6 +42,14 @@ test('validadores de contrato real', () => {
   assert.equal(validateCommandList([{ id_comando: 24 }]), false);
   assert.equal(validateCommandResponse({ message: 'ok', id_comando: 25, entregado: false }, 25), true);
   assert.equal(validateCommandResponse({ message: 'ok', id_comando: 24 }, 25), false);
+});
+
+test('valida únicamente la lista autorizada de /me/vehiculos', () => {
+  assert.equal(validateAuthorizedVehicleList([]), true);
+  assert.equal(validateAuthorizedVehicleList([{
+    id_vehiculo: 1, vehiculo_nombre: 'Excavadora IoT', estado: 'ACTIVA',
+  }]), true);
+  assert.equal(validateAuthorizedVehicleList([{ id_vehiculo: 1, nombre: 'global' }]), false);
 });
 
 test('payload exacto: sin id_ejecucion inventado', () => {

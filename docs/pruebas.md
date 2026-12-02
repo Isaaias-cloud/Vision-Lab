@@ -97,3 +97,26 @@ Ver `docs/rendimiento.md`. Mediciones reales de cámara/inferencia pendientes; e
 | Compatibilidad GitHub Pages | rutas relativas + `.nojekyll` | Verificado por inspección; no publicado |
 | CORS remoto | auditoría | Bloqueado |
 | GitHub/Vercel | `despliegue.md` | Pendiente de autorización |
+
+## Registro CV-06.3.2 — 2026-12-01
+
+### Automatizadas
+
+- `npm test`: **96/96 aprobadas, 0 fallidas**. Se conservaron las regresiones CV-06.2/CV-06.3 y se añadieron dos comprobaciones estáticas de pantalla inicial protegida, selección autorizada y ausencia de catálogo global en el flujo de interfaz.
+- `npm run verify:assets`: **5/5 recursos verificados**.
+- `npm run check:secrets`: **sin patrones de secretos**.
+- `node --check assets/js/app.js assets/js/ui.js assets/js/api-client.js assets/js/ws-client.js`: correcto; `git diff --check`: correcto.
+
+### Verificación local de interfaz
+
+- `http://127.0.0.1:4173/` recargado en navegador local: observada únicamente la pantalla de login; `#app-shell` permaneció oculto.
+- El botón Mostrar/Ocultar contraseña respondió y cambió su estado accesible; no se introdujeron credenciales ni se envió el formulario.
+- Se verificó visualmente que la implementación no inicia cámara, MediaPipe, API protegida ni WSS antes de una sesión válida. Esta comprobación es de código/DOM, no una autenticación real.
+- Responsividad en 360/390/768/1024 px y escritorio: **pendiente de verificación completa**; no se marcan como aprobadas pruebas físicas ni de dispositivo real.
+
+### Cambios funcionales cubiertos
+
+- Login obligatorio con estados de carga, errores 401/403/red, Enter y prevención de doble envío.
+- Carga de `GET /me/vehiculos`, selector dinámico y catálogo por vehículo autorizado.
+- Invalidación al cambiar vehículo, logout o expiración; simulación local separada y armado siempre explícito.
+- Panel técnico avanzado y diálogo compacto de confirmación de control real.

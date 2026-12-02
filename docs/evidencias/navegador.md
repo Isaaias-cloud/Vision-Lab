@@ -46,3 +46,10 @@
 - Calibración: pendiente; el primer intento no completó la captura instantánea.
 - Gestos individuales, STOP, pérdida de seguimiento, conflictos, cierre, cambio de pestaña, foco, responsividad y FPS: pendientes.
 - No se ejecutó login ni se abrieron REST/WSS autenticados; las confirmaciones son de simulación local y cámara local.
+
+## Registro CV-06.3.2 — 2026-12-01
+
+- Se recargó `http://127.0.0.1:4173/` tras el rediseño: la única superficie accesible fue la pantalla de login; `app-shell`, cámara y controles quedaron ocultos.
+- Se verificó el control Mostrar/Ocultar contraseña y su estado accesible. No se introdujeron credenciales ni se envió el formulario.
+- No se validó autenticación real, selección de vehículos, REST autenticado ni WSS. La carga de `/me/vehiculos` y la selección dinámica quedan cubiertas por código y pruebas estáticas, no por una sesión real.
+- Responsividad 360/390/768/1024 px, escritorio físico, permisos de cámara, gestos y FPS: pendientes. La emulación de navegador no se presenta como prueba en dispositivo real.

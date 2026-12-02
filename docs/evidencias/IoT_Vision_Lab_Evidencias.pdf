@@ -3,7 +3,7 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R] /Count 3 >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
@@ -92,7 +92,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
 endobj
 7 0 obj
-<< /Length 3623 >>
+<< /Length 4917 >>
 stream
 BT
 /F1 10 Tf
@@ -150,21 +150,54 @@ BT
 (sin haber enviado comandos fisicos. No se declara validada la integracion autenticada remota) Tj T*
 (ni la resolucion fisica del codigo 10.) Tj T*
 () Tj T*
+(9. CV-06.3.2 - INTERFAZ Y AUTENTICACION OBLIGATORIA) Tj T*
+(La interfaz inicia exclusivamente en login. El formulario solicita correo y contrasena,) Tj T*
+(permite mostrar u ocultar la contrasena, evita doble envio y comunica carga, 401, 403, red y) Tj T*
+(expiracion. Los tokens continuan solo en memoria.) Tj T*
+(Despues de una sesion valida, el cliente consulta GET /me/vehiculos y muestra unicamente) Tj T*
+(vehiculos autorizados por CONTROL. El vehiculo seleccionado determina el catalogo real y la) Tj T*
+(ruta WSS; cambiarlo cancela operaciones, cierra el canal anterior cuando es posible,) Tj T*
+(invalida respuestas tardias, limpia estado/ACK y exige un nuevo armado explicito. No se usa) Tj T*
+(un listado global como autorizacion.) Tj T*
+(La camara, MediaPipe y WSS no se abren antes de autenticarse; la camara requiere el boton) Tj T*
+(explicito y la simulacion local permanece separada de API/RDS/WSS/hardware. REST/WSS) Tj T*
+(quedaron en un panel avanzado y el control real tiene confirmacion modal compacta. La tabla) Tj T*
+(de gestos y los umbrales CV no fueron modificados.) Tj T*
+(Verificacion: npm test 96/96; verify-assets 5/5; check-secrets sin patrones; pantalla de) Tj T*
+(login observada en 127.0.0.1:4173 y mostrar/ocultar contrasena verificado sin introducir) Tj T*
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 206 >>
+stream
+BT
+/F1 10 Tf
+11 TL
+40 805 Td
+(credenciales. No se realizo login, no se enviaron comandos y no se conecto hardware.) Tj T*
+(Responsividad completa y pruebas fisicas permanecen pendientes.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
 xref
-0 8
+0 10
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000121 00000 n 
-0000000218 00000 n 
-0000000344 00000 n 
-0000005698 00000 n 
-0000005824 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000350 00000 n 
+0000005704 00000 n 
+0000005830 00000 n 
+0000010798 00000 n 
+0000010924 00000 n 
 trailer
-<< /Size 8 /Root 1 0 R >>
+<< /Size 10 /Root 1 0 R >>
 startxref
-9498
+11180
 %%EOF

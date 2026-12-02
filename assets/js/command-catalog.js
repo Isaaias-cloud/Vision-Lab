@@ -10,12 +10,12 @@ function positiveId(value) {
 }
 
 /** Catálogo local de referencia, claramente simulado (ids 9000 + código). */
-export function simulatedCatalog() {
+export function simulatedCatalog(vehicleId = PROJECT_CONFIG.vehicleId) {
   return {
     simulated: true,
     items: REFERENCE_CATALOG.map((entry) => ({
       id_comando: 9000 + entry.code,
-      id_vehiculo: PROJECT_CONFIG.vehicleId,
+      id_vehiculo: Number(vehicleId),
       nombre: entry.nombre,
       codigo: entry.code,
       activo: entry.code !== 7,

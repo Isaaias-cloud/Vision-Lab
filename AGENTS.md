@@ -58,3 +58,13 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - El ESP8266 conectado es esperado en modo C; una pérdida de dispositivo o WSS cancela renovaciones, desarma y solicita DETENER cuando el canal esté disponible. Reconectar nunca rearma ni reproduce movimientos.
 - Mantener la distribución y umbrales de gestos congelados en CV-06.3. HTTP 201, `entregado=true`, WSS o ACK no prueban movimiento físico.
 - Las pruebas autenticadas y físicas requieren intervención expresa del usuario; registrar pendientes como pendientes.
+
+## CV-06.3.2 — interfaz y sesión
+
+- La pantalla inicial es exclusivamente el formulario de sesión; `#app-shell` debe permanecer oculto hasta que `AuthSession.login()` obtenga JWT y `/auth/me` confirme el perfil.
+- Después de autenticar, consultar `GET /me/vehiculos`; nunca usar un listado global como fuente de autorización. El selector solo puede mostrar vehículos devueltos por el backend.
+- La cámara, el catálogo real y WSS no se inician antes de una sesión válida. La cámara requiere acción explícita; el control nunca se arma automáticamente.
+- Un cambio de vehículo invalida respuestas pendientes, desarma, cierra el WSS anterior cuando sea posible, limpia ACK/estado, reinicia calibración y carga un catálogo nuevo antes de permitir control remoto.
+- El modo A conserva simulación local; no depende de API, RDS, WSS ni hardware, pero queda accesible desde la vista autenticada. Los modos B/C mantienen sus compuertas existentes.
+- Los tokens solo viven en memoria. 401, 403, expiración, cierre WSS no autorizado y errores de carga deben devolver la interfaz a un estado seguro y no revelar credenciales.
+- Los cambios de UX no autorizan login del agente, comandos remotos, hardware, COM, cambios de umbrales, alteraciones de CONTROL/FastAPI ni publicación.

@@ -72,3 +72,15 @@ Los contratos se revisaron por código fuente y pruebas simuladas. Las consultas
 ## Conclusión
 
 El laboratorio queda preparado para una primera prueba real supervisada en `http://localhost:5500/`. No se presenta como validada ninguna integración autenticada remota ni la resolución física del código 10. El usuario debe realizar personalmente el login y la conexión del carrito; el agente debe detenerse antes del primer comando real.
+
+## CV-06.3.2 — rediseño de interfaz y autenticación obligatoria
+
+La interfaz inicia exclusivamente en login. El formulario solicita correo y contraseña, permite mostrar u ocultar la contraseña, evita doble envío y comunica carga, 401, 403, red y expiración. Los tokens continúan solo en memoria.
+
+Después de una sesión válida, el cliente consulta `GET /me/vehiculos` y muestra únicamente vehículos autorizados por CONTROL. El vehículo seleccionado determina el catálogo real y la ruta WSS; al cambiarlo se cancelan operaciones, se cierra el canal anterior cuando es posible, se invalidan respuestas tardías, se limpia estado/ACK y se exige un nuevo armado explícito. No se usa un listado global como autorización.
+
+La cámara, MediaPipe y WSS no se abren antes de autenticarse; la cámara requiere el botón explícito y la simulación local permanece separada de API/RDS/WSS/hardware. Las herramientas REST/WSS quedaron en un panel avanzado y el control real tiene confirmación modal compacta. La tabla de gestos y los umbrales CV no fueron modificados.
+
+La verificación local mostró la pantalla de login en `http://127.0.0.1:4173/` y probó mostrar/ocultar contraseña sin introducir credenciales. La regresión final alcanzó **96/96 pruebas**, los 5 assets conservaron sus hashes y el detector de secretos no encontró patrones. No se realizó login, no se enviaron comandos, no se conectó hardware y no se validó REST/WSS autenticado en producción.
+
+Responsividad completa en 360, 390, 768, 1024 px, escritorio y dispositivos físicos, además de las pruebas de cámara/gestos previamente pendientes, permanecen pendientes hasta validación guiada del usuario. Las consultas públicas de API no se presentan como autenticación REST/WSS.

@@ -12,6 +12,37 @@
   <link rel="stylesheet" href="./assets/css/styles.css">
 </head>
 <body>
+  <main id="auth-screen" class="auth-screen" aria-labelledby="titulo-login">
+    <section class="auth-card" aria-describedby="login-help">
+      <div class="auth-brand">
+        <img src="./assets/icons/favicon.svg" alt="" width="56" height="56" aria-hidden="true">
+        <div>
+          <p class="eyebrow mb-1">CONTROL GESTUAL IOT</p>
+          <h1 class="h2 mb-1" id="titulo-login">IoT Vision Lab</h1>
+          <p class="text-muted mb-0">Acceso seguro al laboratorio de vehículos autorizados</p>
+        </div>
+      </div>
+      <p class="small text-muted" id="login-help">Inicia sesión para consultar tus vehículos y acceder a la simulación o al control supervisado.</p>
+      <form id="form-login" class="login-form" novalidate>
+        <div>
+          <label class="form-label" for="input-email">Correo electrónico</label>
+          <input class="form-control" id="input-email" type="email" autocomplete="username" inputmode="email" required>
+        </div>
+        <div>
+          <label class="form-label" for="input-password">Contraseña</label>
+          <div class="input-group">
+            <input class="form-control" id="input-password" type="password" autocomplete="current-password" required>
+            <button class="btn btn-outline-secondary" id="btn-toggle-password" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
+        <button class="btn btn-primary w-100" id="btn-login" type="submit">Iniciar sesión</button>
+        <p class="login-feedback" id="login-feedback" role="status" aria-live="polite"></p>
+      </form>
+      <p class="small text-muted mb-0">Los tokens permanecen únicamente en memoria. No se almacenan contraseñas.</p>
+    </section>
+  </main>
+
+  <div id="app-shell" hidden>
   <a class="skip-link" href="#panel-camara">Saltar al contenido principal</a>
 
   <header class="app-header">
@@ -24,12 +55,18 @@
             <p class="small text-muted mb-0">Control gestual de excavadora · laboratorio experimental</p>
           </div>
         </div>
-        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Estado general">
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2" role="group" aria-label="Estado general">
+          <label class="visually-hidden" for="sel-vehiculo">Vehículo autorizado</label>
+          <select class="form-select form-select-sm vehicle-select" id="sel-vehiculo" disabled aria-label="Vehículo autorizado">
+            <option value="">Sin vehículo seleccionado</option>
+          </select>
           <span class="status-badge" id="badge-modo" data-status="info"><span aria-hidden="true">◆</span> Modo: <strong>Simulación local</strong></span>
           <span class="status-badge" id="badge-auth" data-status="off"><span aria-hidden="true">◇</span> Autenticación: <strong>Sin sesión</strong></span>
           <span class="status-badge" id="badge-autorizacion" data-status="off"><span aria-hidden="true">◇</span> Autorización: <strong>Sin autenticar</strong></span>
-          <span class="status-badge" id="badge-vehiculo" data-status="info"><span aria-hidden="true">▣</span> Vehículo: <strong>1</strong></span>
+          <span class="status-badge" id="badge-vehiculo" data-status="info"><span aria-hidden="true">▣</span> Vehículo: <strong>sin selección</strong></span>
           <span class="status-badge" id="badge-estado" data-status="off"><span aria-hidden="true">■</span> Estado: <strong>DESARMADO</strong></span>
+          <span class="user-chip" id="auth-user">Sin sesión</span>
+          <button class="btn btn-sm btn-outline-light" id="btn-logout" type="button">Cerrar sesión</button>
         </div>
       </div>
     </div>
@@ -116,7 +153,7 @@
           </div>
         </section>
 
-        <section class="card shadow-sm" aria-labelledby="titulo-parametros">
+        <section class="card shadow-sm secondary-card" aria-labelledby="titulo-parametros">
           <div class="card-header h6 mb-0" id="titulo-parametros">Parámetros ajustables</div>
           <div class="card-body">
             <form id="form-parametros">
@@ -131,7 +168,7 @@
             </form>
           </div>
         </section>
-        <section class="card shadow-sm mt-3" aria-labelledby="titulo-diagnostico">
+        <section class="card shadow-sm mt-3 secondary-card" aria-labelledby="titulo-diagnostico">
           <div class="card-header h6 mb-0" id="titulo-diagnostico">Diagnóstico CV opcional</div>
           <div class="card-body">
             <div class="form-check">
@@ -164,18 +201,16 @@
         <section class="card shadow-sm h-100" aria-labelledby="titulo-remoto">
           <div class="card-header h6 mb-0" id="titulo-remoto">Diagnóstico remoto y autenticación</div>
           <div class="card-body">
-            <form id="form-login" class="row g-2">
-              <div class="col-12 col-sm-6"><label class="form-label small" for="input-email">Correo autorizado</label><input class="form-control form-control-sm" id="input-email" type="email" autocomplete="username" required></div>
-              <div class="col-12 col-sm-6"><label class="form-label small" for="input-password">Contraseña</label><input class="form-control form-control-sm" id="input-password" type="password" autocomplete="current-password" required></div>
-              <div class="col-6"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Iniciar sesión</button></div>
-              <div class="col-6"><button class="btn btn-sm btn-outline-secondary w-100" id="btn-logout" type="button">Cerrar sesión</button></div>
-            </form>
-            <div class="d-flex flex-wrap gap-2 mt-3">
+            <p class="small text-muted mb-2" id="estado-vehiculos">La selección de vehículo y las verificaciones se realizan automáticamente después del acceso.</p>
+            <details class="advanced-panel">
+              <summary class="small">Herramientas técnicas avanzadas</summary>
+              <div class="d-flex flex-wrap gap-2 mt-3">
               <button class="btn btn-sm btn-outline-info" id="btn-verificar-api" type="button">Verificar API / RDS</button>
               <button class="btn btn-sm btn-outline-info" id="btn-catalogo" type="button">Cargar catálogo real</button>
               <button class="btn btn-sm btn-outline-info" id="btn-wss-conectar" type="button">Abrir WSS</button>
               <button class="btn btn-sm btn-outline-secondary" id="btn-wss-cerrar" type="button">Cerrar WSS</button>
-            </div>
+              </div>
+            </details>
             <details class="mt-3" id="detalle-modo-c">
               <summary class="small">Habilitar modo C — control real supervisado</summary>
               <div class="mt-2">
@@ -215,12 +250,25 @@
     </section>
   </main>
 
+  <dialog class="arm-dialog" id="dialog-confirmacion-c" aria-labelledby="titulo-confirmacion-c">
+    <form method="dialog">
+      <h2 class="h6" id="titulo-confirmacion-c">Confirmar control real</h2>
+      <p class="small text-muted">Se solicitará el armado del vehículo seleccionado. La autorización final, el estado del ESP8266 y la detención siguen bajo control del backend.</p>
+      <p class="small mb-3" id="detalle-confirmacion-c">Vehículo: sin selección</p>
+      <div class="d-flex justify-content-end gap-2">
+        <button class="btn btn-sm btn-outline-secondary" value="cancel" type="submit">Cancelar</button>
+        <button class="btn btn-sm btn-danger" id="btn-confirmar-c" value="confirm" type="submit">Confirmar y armar</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="app-footer py-3 mt-4">
     <div class="container-xxl">
       <p class="small mb-1">IoT Vision Lab · desarrollado por Isaaias Arrieta Prado · 2026 · proyecto independiente de CONTROL.</p>
       <p class="small text-muted mb-0">Privacidad: video y landmarks se procesan solo en el navegador; sin grabación ni envío externo. Un HTTP 2xx o un evento WSS no prueba movimiento físico.</p>
     </div>
   </footer>
+  </div>
 
   <script type="module" src="./assets/js/app.js"></script>
 </body>

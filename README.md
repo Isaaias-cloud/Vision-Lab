@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-06.3 prepara el cliente real sin enviar comandos físicos. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; 10 continúa pendiente. La ejecución real requiere login del usuario, autorización del backend, catálogo, WSS, ESP8266 conectado, calibración y armado explícito.
+> **Estado actual:** CV-06.3.2 prepara la interfaz con login obligatorio y selección de vehículos autorizados, sin enviar comandos físicos. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; 10 continúa pendiente. La ejecución real requiere login del usuario, autorización del backend, catálogo, WSS, ESP8266 conectado, calibración y armado explícito.
 
 ## Objetivo y alcance
 
@@ -10,7 +10,7 @@ Laboratorio web **independiente** de visión por computadora para reconocer gest
 - Interpretación geométrica y temporal determinista.
 - Calibración personalizada, simulación local y diagnóstico remoto de solo lectura.
 - Cliente de control real preparado contra los contratos existentes de FastAPI/WSS; pruebas autenticadas y físicas aún no realizadas.
-- Simulación local disponible sin autenticación y claramente separada del cliente real.
+- Simulación local disponible después de la sesión, claramente separada del cliente real y sin depender de API/RDS/WSS/hardware.
 
 **Fuera de alcance de esta entrega:** ejecución física y pruebas autenticadas en vivo. No se modifican CONTROL, backend, RDS, firmware, CORS ni infraestructura; la primera conexión real queda para una sesión supervisada del usuario.
 
@@ -61,17 +61,18 @@ Node v24.13.1 y npm 11.8.0 verificados. La cámara requiere HTTPS o localhost.
 
 | Modo | Comportamiento |
 |---|---|
-| **A — Simulación local** (predeterminado) | Sin red, sin WSS, catálogo `9000+código` marcado como simulado, eventos `simulated: true` |
+| **A — Simulación local** (predeterminado tras login) | Sin red, sin WSS, catálogo `9000+código` marcado como simulado, eventos `simulated: true` |
 | **B — Diagnóstico remoto** | Requiere login autorizado; API/RDS, catálogo real y WSS; **no envía movimientos ni arma** |
 | **C — Control real supervisado** | Requiere autorización del backend, ESP8266 conectado, WSS, calibración y armado explícito; no se activa solo |
 
 ## Uso de cámara y calibración
 
-1. «Iniciar cámara» (permiso explícito; nunca automático).
-2. La calibración automática comienza con ambas manos neutrales; «Calibrar» también captura una mano visible por vez con el control desarmado.
-3. Ajustar parámetros si hace falta; cualquier cambio desarma y cancela.
-4. «Habilitar envío» solo cuando exista una intención confirmada de controlar.
-5. «DETENER» (o Escape) siempre disponible y prioritario.
+1. Iniciar sesión con una cuenta autorizada; el selector se llena desde `GET /me/vehiculos`.
+2. «Iniciar cámara» (permiso explícito; nunca automático).
+3. La calibración automática comienza con ambas manos neutrales; «Calibrar» también captura una mano visible por vez con el control desarmado.
+4. Ajustar parámetros si hace falta; cualquier cambio desarma y cancela.
+5. «Habilitar envío» solo cuando exista una intención confirmada de controlar.
+6. «DETENER» (o Escape) siempre disponible y prioritario.
 
 El panel «Diagnóstico CV opcional» permanece oculto por defecto y solo muestra métricas derivadas efímeras para depurar dedos, ángulos, normal, orientación y rechazo.
 

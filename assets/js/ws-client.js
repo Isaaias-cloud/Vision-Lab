@@ -114,6 +114,14 @@ export class WsClient {
     });
   }
 
+  setVehicle(vehicleId) {
+    const next = Number(vehicleId);
+    if (!Number.isInteger(next) || next <= 0) throw new TypeError('Vehículo WSS inválido');
+    if (next === this.vehicleId) return;
+    this.disconnect({ silent: true });
+    this.vehicleId = next;
+  }
+
   handleMessage(raw) {
     let payload;
     try {

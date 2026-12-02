@@ -35,6 +35,10 @@ function el(id) {
 export class LabUI {
   constructor() {
     this.refs = {
+      authScreen: el('auth-screen'), appShell: el('app-shell'), loginButton: el('btn-login'),
+      loginFeedback: el('login-feedback'), passwordInput: el('input-password'),
+      passwordToggle: el('btn-toggle-password'), vehicleSelect: el('sel-vehiculo'),
+      vehicleState: el('estado-vehiculos'), user: el('auth-user'),
       badgeModo: el('badge-modo'), badgeAuth: el('badge-auth'),
       badgeAutorizacion: el('badge-autorizacion'),
       badgeVehiculo: el('badge-vehiculo'), badgeEstado: el('badge-estado'),
@@ -77,6 +81,73 @@ export class LabUI {
     node.textContent = authenticated
       ? `◇ Autenticación: ${Array.isArray(profile?.roles) ? profile.roles.join(', ') : 'sesión activa'}`
       : '◇ Autenticación: Sin sesión';
+    this.refs.user.textContent = authenticated
+      ? `${profile?.nombre ?? profile?.email ?? 'Sesión activa'} · ${Array.isArray(profile?.roles) ? profile.roles.join(', ') : '—'}`
+      : 'Sin sesión';
+  }
+
+  setAuthenticatedView(authenticated) {
+    const value = Boolean(authenticated);
+    this.refs.authScreen.hidden = value;
+    this.refs.appShell.hidden = !value;
+    if (!value) this.refs.loginButton?.focus?.();
+  }
+
+  setLoginBusy(busy) {
+    const value = Boolean(busy);
+    this.refs.loginButton.disabled = value;
+    this.refs.loginButton.textContent = value ? 'Autenticando…' : 'Iniciar sesión';
+  }
+
+  setLoginFeedback(message = '', status = '') {
+    this.refs.loginFeedback.textContent = String(message ?? '');
+    this.refs.loginFeedback.dataset.status = status;
+  }
+
+  setPasswordVisible(visible) {
+    const value = Boolean(visible);
+    this.refs.passwordInput.type = value ? 'text' : 'password';
+    this.refs.passwordToggle.textContent = value ? 'Ocultar' : 'Mostrar';
+    this.refs.passwordToggle.setAttribute('aria-label', `${value ? 'Ocultar' : 'Mostrar'} contraseña`);
+    this.refs.passwordToggle.setAttribute('aria-pressed', String(value));
+  }
+
+  renderVehicles(vehicles, selectedId = null) {
+    const select = this.refs.vehicleSelect;
+    select.textContent = '';
+    if (!Array.isArray(vehicles) || vehicles.length === 0) {
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'Sin vehículos autorizados';
+      select.append(option);
+      select.disabled = true;
+      return;
+    }
+    for (const vehicle of vehicles) {
+      const option = document.createElement('option');
+      option.value = String(vehicle.id_vehiculo);
+      option.textContent = `${vehicle.vehiculo_nombre} · ${vehicle.modelo_nombre ?? vehicle.modelo_clave ?? 'modelo'} · ${vehicle.estado}`;
+      option.title = vehicle.identificador_unico ?? '';
+      option.selected = Number(vehicle.id_vehiculo) === Number(selectedId);
+      select.append(option);
+    }
+    select.disabled = false;
+  }
+
+  setVehicleAvailability(message, status = '') {
+    this.refs.vehicleState.textContent = String(message ?? '');
+    this.refs.vehicleState.dataset.status = status;
+  }
+
+  resetVehicleReadouts() {
+    this.setVehicle(null);
+    this.setInterpretation(null);
+    this.setRequested(null);
+    this.setHttp('—');
+    this.setWs('—');
+    this.setEntrega('Sin verificar');
+    this.setReadout('left', {});
+    this.setReadout('right', {});
   }
 
   setAuthorization(state, detail = '') {
@@ -94,8 +165,10 @@ export class LabUI {
     this.refs.badgeAutorizacion.textContent = `${symbol} Autorización: ${label}${detail ? ` · ${detail}` : ''}`;
   }
 
-  setVehicle(id, name = '') {
-    this.refs.badgeVehiculo.textContent = `▣ Vehículo: ${id}${name ? ` · ${name}` : ''}`;
+  setVehicle(id, name = '', detail = '') {
+    this.refs.badgeVehiculo.textContent = id
+      ? `▣ Vehículo: ${id}${name ? ` · ${name}` : ''}${detail ? ` · ${detail}` : ''}`
+      : '▣ Vehículo: sin selección';
   }
 
   setState(snapshot) {
