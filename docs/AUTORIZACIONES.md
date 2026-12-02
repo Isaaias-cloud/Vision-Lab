@@ -168,3 +168,11 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Instrumentar transiciones sanitizadas de habilitación, último motivo/hora de desarmado, edad del fotograma e FPS; permitir copia local del diagnóstico sin credenciales, tokens, imágenes ni landmarks.
 - Mantener sin cambios geometría, catálogo, umbrales, intervalos de renovación, contratos REST/WSS, diseño aprobado y protecciones críticas. Validar con 110 pruebas existentes más regresiones, HTML/módulos reales y servicios simulados locales.
 - No realizar login real, comandos REST/WSS remotos, conexión de hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, publicación ni push.
+
+## Continuación autorizada CV-06.3.14
+
+- Corregir exclusivamente la correlación local del ACK WSS real de DETENER y sus diagnósticos/regresiones.
+- Aceptar el formato observado con `registro.sesion`, `registro.secuencia`, `registro.codigo` y `registro.estado`, normalizando cadenas sin inventar un identificador REST↔WSS.
+- Mantener filtros de vehículo, código 0, validez, estado aceptado, frontera temporal, cursor, secuencia, sesión/generación y conexión; ACK ausente o incierto debe conservar el desarme seguro.
+- Ejecutar solo fixtures locales, pruebas automatizadas y navegador simulado. No hacer login real, enviar REST/WSS remoto, conectar hardware/COM, publicar ni modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware.
+- Actualizar continuidad, pruebas y evidencias; registrar un commit local y detenerse antes de CV-06.3.15/CV-07.1.

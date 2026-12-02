@@ -540,6 +540,31 @@ test('pérdida del ESP8266 cancela la ejecución real y no la reactiva', async (
   assert.equal(controller.armed, false);
 });
 
+test('ACK real correlacionado de DETENER conserva armado y permite el siguiente gesto', async () => {
+  let ackArgs = null;
+  const { controller, ad, c } = makeController({
+    mode: MODES.REMOTE_COMMANDS,
+    awaitAck: async (args) => { ackArgs = args; return true; },
+  });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(0, { stop: true, reason: 'cambio de gesto' }), 1300);
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(ackArgs.commandCode, 0);
+  assert.equal(controller.armed, true);
+  assert.equal(controller.state, CONTROL_STATES.ARMED);
+  controller.onInterpretation(interpretation(3), 1400);
+  c.advance(250);
+  controller.onInterpretation(interpretation(3), 1650);
+  await flush();
+  assert.equal(ad.state.counts.initial, 2);
+  assert.equal(controller.active.command.codigo, 3);
+});
+
 test('pérdida del WSS cancela renovaciones y solicita DETENER una sola vez', async () => {
   const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
   controller.arm();

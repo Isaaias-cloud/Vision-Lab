@@ -332,7 +332,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 13 0 R >>
 endobj
 13 0 obj
-<< /Length 1122 >>
+<< /Length 2288 >>
 stream
 BT
 /F1 10 Tf
@@ -351,6 +351,21 @@ BT
 (La prueba es emulada. No hay fuentes locales de CONTROL/firmware para inspeccion nueva, no) Tj T*
 (se hizo login real, no se enviaron comandos remotos y no se conecto hardware. Continuidad) Tj T*
 (fisica pendiente de validacion manual.) Tj T*
+() Tj T*
+(19. CV-06.3.14 - CORRELACION DEL ACK REAL DE DETENER) Tj T*
+(La reproduccion previa confirmo que el ACK anidado real llegaba a la interfaz pero no) Tj T*
+(resolvia waitForAck porque el cliente exigia id_comando top-level. Se normalizan valido,) Tj T*
+(id_vehiculo y registro.sesion/secuencia/codigo/estado sin asumir tipos. Un STOP se confirma) Tj T*
+(solo con ACK valido, estado ACEPTADO, codigo 0, vehiculo esperado, sesion vigente cuando se) Tj T*
+(conoce y secuencia/cursor posteriores.) Tj T*
+(Se regresaron los tres casos observados: AVANZAR con secuencia 34, RETROCEDER con 41 y) Tj T*
+(GIRAR_DERECHA con 46. Tambien se rechazo ACK previo, duplicado, de otra sesion, codigo) Tj T*
+(incorrecto y valido=false. Un ACK aceptado conserva ARMADO y permite el siguiente gesto; un) Tj T*
+(ACK ausente o incierto mantiene la parada segura.) Tj T*
+(Resultado: npm test 119/119. La variante es evidencia observada y fixture local; no es) Tj T*
+(validacion autenticada de REST/WSS ni prueba de movimiento fisico. No se hizo login real, no) Tj T*
+(se enviaron comandos remotos ni se conecto hardware. Backend y firmware no estan en el) Tj T*
+(workspace.) Tj T*
 () Tj T*
 ET
 endstream
@@ -374,5 +389,5 @@ xref
 trailer
 << /Size 14 /Root 1 0 R >>
 startxref
-23287
+24453
 %%EOF

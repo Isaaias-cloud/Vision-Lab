@@ -273,3 +273,21 @@ La falla reproducible era la exclusión de solicitudes del adaptador remoto: una
 El fixture cargó el HTML y módulos reales en `http://127.0.0.1:4173/tests/browser-fixture.html?cv639`, con login ficticio y REST/WSS simulados. Se verificaron panel autenticado, WSS simulado, diálogo Diagnóstico, IDs únicos de la instrumentación, botón de copia sanitizada y DETENER visible. Medición del viewport del fixture: `scrollWidth=604`, `clientWidth=604`, sin overflow horizontal; consola de aplicación: 0 errores y 0 rechazos no controlados; CSP de aplicación: 0 violaciones.
 
 La prueba es emulada: no valida cámara física, rendimiento real, ACK físico, ESP8266 ni continuidad con el vehículo. La única evidencia disponible del backend/firmware es histórica y estática en `docs/contratos-api.md` y `docs/contratos-wss.md`; no hay fuentes de CONTROL/firmware en este workspace.
+
+## Registro CV-06.3.14 — correlación del ACK real de DETENER
+
+La reproducción previa con el payload histórico anidado confirmó que el cliente recibía `estado_ack` pero no resolvía `waitForAck()`, porque buscaba únicamente `id_comando` top-level. La corrección normaliza tipos y campos anidados; el código 0 se compara con `commandCode`, mientras el `id_comando` REST permanece opaco y no se inventa dentro del ACK.
+
+| Caso | Fixture local | Resultado |
+|---|---|---|
+| AVANZAR → STOP | sesión 2, secuencia 34, código 0, `ACEPTADO` | ACK correlacionado; conserva `ARMED` |
+| RETROCEDER → STOP | sesión 2, secuencia 41, código 0, `ACEPTADO` | ACK correlacionado; conserva `ARMED` |
+| GIRAR_DERECHA → STOP | sesión 2, secuencia 46, código 0, `ACEPTADO` | ACK correlacionado; conserva `ARMED` |
+| ACK anterior/duplicado | secuencia no posterior a la frontera | rechazado; vence de forma segura |
+| Otra sesión/código/validez | sesión 3, código 1 o `valido=false` | rechazado |
+
+Regresión total: **119/119**. Los fixtures verifican también el siguiente gesto después de un ACK aceptado y rechazan registros, sesiones o secuencias ausentes. No se valida aquí WSS/REST de producción, ACK físico, hardware ni ejecución física; el navegador y los servicios usados para pruebas siguen siendo locales y simulados.
+
+### Cierre técnico
+
+La suite completa terminó en **119/119**; recursos **5/5**, secretos **OK**, sintaxis **31/31** y `git diff --check` correctos. El PDF de evidencias quedó en 5 páginas y fue revisado visualmente. Chromium local en `127.0.0.1:5500` cargó el HTML real con login ficticio, sin IDs duplicados, sin overflow horizontal y con los tres controles de seguridad visibles; no se observaron errores ni advertencias de consola. La validación física y autenticada de producción permanece pendiente.

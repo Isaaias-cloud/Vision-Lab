@@ -175,3 +175,18 @@ La prueba Chromium usó respuestas locales simuladas. El autoarmado con cámara 
 | Assets/secretos/sintaxis | Pendiente de verificación final de cierre; no se modificaron recursos vendorificados |
 
 La prueba local no equivale a cámara, ACK físico, ESP8266 ni vehículo real. No hay fuentes locales de CONTROL/firmware; contratos históricos permanecen en `docs/contratos-api.md` y `docs/contratos-wss.md`.
+
+## CV-06.3.14 — ACK real de DETENER
+
+| Verificación | Resultado |
+|---|---|
+| Reproducción antes de corregir | Fallaba: ACK anidado visible, `waitForAck()` vencía |
+| AVANZAR → STOP, secuencia 34 | Correlacionado en fixture local |
+| RETROCEDER → STOP, secuencia 41 | Correlacionado en fixture local |
+| GIRAR_DERECHA → STOP, secuencia 46 | Correlacionado en fixture local |
+| ACK anterior/duplicado/otra sesión/código/validez | Rechazado de forma segura |
+| Continuidad armada tras ACK | Aprobada sintéticamente; siguiente gesto permitido |
+| Suite automatizada | **119/119** |
+| Producción/hardware | Pendiente; no ejecutado |
+
+La variante anidada observada se normaliza localmente. No se presenta como contrato autenticado ni como evidencia de movimiento físico.

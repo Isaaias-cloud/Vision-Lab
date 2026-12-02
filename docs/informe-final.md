@@ -200,3 +200,11 @@ El controlador mantiene un registro efímero y sanitizado de transiciones de hab
 Regresión: **114/114** pruebas automatizadas, incluyendo las 110 existentes y casos de renovación+STOP con 409, ACK previo, inferencia lenta y registro sanitizado. Chromium con HTML y módulos reales y servicios locales simulados verificó login ficticio, WSS, Diagnóstico, IDs únicos, DETENER visible, 0 errores JavaScript, 0 rechazos no controlados y 0 CSP de la aplicación. El servidor local queda en `http://127.0.0.1:4173/`.
 
 No se pudo reproducir la integración física en este entorno: no hay fuentes locales de CONTROL/firmware, no se realizó login real, no se enviaron comandos remotos ni se conectó hardware. La confirmación de continuidad con cámara y vehículo reales permanece pendiente del usuario.
+
+## CV-06.3.14 — correlación del ACK real de DETENER
+
+La causa raíz fue una discrepancia de forma y tipos: `WsClient` exigía `id_comando` numérico en el nivel superior, mientras la evidencia real entregó `valido` y `id_vehiculo` como cadenas y puso `sesion`, `secuencia`, `codigo` y `estado` dentro de `registro`. Por eso el evento era visible, pero la espera interna vencía y desarmaba.
+
+Se añadió normalización estricta, correlación por vehículo/código 0/estado aceptado/validez, sesión conocida, secuencia nueva y frontera temporal/cursor de la conexión. Se conservó compatibilidad limitada con fixtures antiguos y se mantuvo la regla de que ACK/entrega no prueban movimiento físico. La interfaz muestra rechazo cuando el ACK no es válido o correlacionable.
+
+Regresiones: tres secuencias observadas (`34`, `41`, `46`), ACK previo/duplicado, sesión/código/vehículo inválidos, `valido=false`, campos anidados ausentes y continuidad armada hacia el siguiente gesto. Resultado: **119/119** pruebas automatizadas. El backend/firmware no está en el workspace; la integración real queda pendiente de confirmación manual sin presentar el fixture como validación autenticada de producción.

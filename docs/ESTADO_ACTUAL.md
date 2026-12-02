@@ -244,3 +244,29 @@ PDF de evidencias regenerado a 4 páginas y revisado visualmente sin cortes ni s
 ### Siguiente acción exacta CV-06.3.13
 
 Ejecutar verificación final de assets, secretos, sintaxis, PDF y árbol Git; crear commit local y detenerse para validación manual. No iniciar CV-06.3.14 ni CV-07.1.
+
+## CV-06.3.14 — correlación del ACK real de DETENER (2026-12-01)
+
+- Punto de partida autorizado: `e0d90fef1b55387bffb8e37d68625082bce5c73f`.
+- Reproducción previa: el ACK físico observado llegaba como `estado_ack` con `id_vehiculo:"1"`, `valido:"true"` y `registro:{sesion:"2", secuencia:"34", codigo:"0", estado:"ACEPTADO"}`. La implementación solo buscaba `id_comando` numérico en el nivel superior: la interfaz mostraba ACK, pero `waitForAck()` vencía.
+- Corrección: `ws-client.js` normaliza el ACK real, admite `codigo=0` cuando el `id_comando` REST no viaja en el ACK, y correlaciona vehículo, estado/validez, sesión conocida, secuencia nueva, generación WSS y frontera de cursor/tiempo. Conserva compatibilidad limitada con fixtures top-level históricos. `app.js` ya no presenta como aceptado un ACK inválido; el controlador pasa explícitamente `commandCode`.
+- Protecciones: ACK previo, duplicado, código distinto, vehículo distinto, sesión distinta, socket/generación obsoleta o falta de ACK no resuelven la espera. No se amplió el timeout, no se fabricó un correlador REST/WSS ni se aceptó ejecución física.
+- Regresiones nuevas: formato anidado real, secuencias observadas `34/41/46`, ACK previo/duplicado, otra sesión, otro código, `valido=false`, campos anidados ausentes y continuidad `ARMED` → siguiente gesto. Resultado actual: **119/119** pruebas automatizadas.
+- El workspace no contiene fuentes de CONTROL ni firmware; la sesión, secuencia y payload real se conservan como evidencia histórica sanitizada. La confirmación con WSS/REST/hardware reales sigue pendiente y no se marca aprobada.
+
+### Siguiente acción exacta CV-06.3.14
+
+Ejecutar verificación final de assets, secretos, sintaxis, Chromium local con respuestas simuladas, PDF y árbol Git; actualizar evidencias, crear commit local y detenerse. No iniciar CV-06.3.15 ni CV-07.1.
+
+### Verificación final CV-06.3.14
+
+- `npm test`: **119/119**.
+- `verify-assets`: **5/5**; `check-secrets`: **OK**; sintaxis: **31/31**; `git diff --check`: **OK**.
+- PDF regenerado a 5 páginas y revisado visualmente sin cortes, solapamientos ni texto ilegible.
+- Chromium local simulado en `http://127.0.0.1:5500/tests/browser-fixture.html?cv639`: login ficticio, panel autenticado, IDs únicos, `scrollWidth=clientWidth=1280`, Armar/Desarmar/DETENER visibles y 0 errores/advertencias observados.
+- No se realizó login real, no se enviaron comandos remotos ni se conectó hardware. La correlación física WSS/REST continúa pendiente de validación manual y no se marca aprobada.
+- Commit local verificado: `fix: correlate real stop acknowledgements` (hash final en Git).
+
+### Siguiente acción exacta
+
+Crear el commit local verificado de CV-06.3.14 y detenerse. No iniciar CV-06.3.15, CV-06.3.3 ni CV-07.1.

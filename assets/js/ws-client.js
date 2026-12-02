@@ -13,6 +13,60 @@ export const KNOWN_EVENTS = Object.freeze([
   'auto_stop', 'demo_stop', 'handshake_ack',
 ]);
 
+function parseBoolean(value) {
+  if (value === true || value === 'true' || value === 1 || value === '1') return true;
+  if (value === false || value === 'false' || value === 0 || value === '0') return false;
+  return null;
+}
+
+function positiveNumber(value) {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? number : null;
+}
+
+/** Normaliza el ACK del firmware sin conservar datos sensibles ni asumir tipos JSON. */
+export function normalizeAckPayload(payload) {
+  if (!isRecord(payload) || payload.event !== 'estado_ack') {
+    return { accepted: false, reason: 'evento_no_es_estado_ack' };
+  }
+  const hasRegistro = Object.prototype.hasOwnProperty.call(payload, 'registro');
+  const registro = isRecord(payload.registro) ? payload.registro : null;
+  const nested = Boolean(registro);
+  const vehicleId = positiveNumber(payload.id_vehiculo);
+  const commandId = positiveNumber(registro?.id_comando ?? payload.id_comando);
+  const code = Number.isInteger(Number(registro?.codigo ?? payload.codigo))
+    ? Number(registro?.codigo ?? payload.codigo) : null;
+  const valid = parseBoolean(payload.valido ?? registro?.valido);
+  const state = typeof (registro?.estado ?? payload.estado) === 'string'
+    ? String(registro?.estado ?? payload.estado).trim().toUpperCase() : null;
+  const session = positiveNumber(registro?.sesion ?? payload.sesion);
+  const sequence = positiveNumber(registro?.secuencia ?? payload.secuencia);
+  const acceptedState = state === null || ['ACEPTADO', 'ACCEPTED', 'OK'].includes(state);
+  let reason = 'aceptado';
+  if (vehicleId === null) reason = 'vehiculo_invalido';
+  else if (hasRegistro && !nested) reason = 'registro_invalido';
+  else if (valid === false) reason = 'valido_false';
+  else if (nested && valid !== true) reason = 'valido_ausente_o_invalido';
+  else if (nested && state === null) reason = 'estado_ausente';
+  else if (!acceptedState) reason = `estado_${state.toLowerCase()}`;
+  else if (nested && code === null) reason = 'codigo_ausente_o_invalido';
+  else if (nested && code !== 0) reason = 'codigo_no_stop';
+  else if (nested && session === null) reason = 'sesion_ausente_o_invalida';
+  else if (nested && sequence === null) reason = 'secuencia_ausente_o_invalida';
+  return {
+    accepted: reason === 'aceptado',
+    reason,
+    vehicleId,
+    commandId,
+    code,
+    valid,
+    state,
+    session,
+    sequence,
+    nested,
+  };
+}
+
 export function buildWsUrl({ baseUrl = PROJECT_CONFIG.wsBaseUrl, vehicleId, token, authMode = 'query' } = {}) {
   const url = new URL(`${vehicleWsPath(vehicleId)}`, baseUrl);
   if (authMode === 'query' && token) url.searchParams.set('token', token);
@@ -50,6 +104,10 @@ export class WsClient {
     this.lastValidEventSequence = 0;
     this.eventSequence = 0;
     this.ackWaiters = new Set();
+    this.lastAck = null;
+    this.lastAckDiagnostic = null;
+    this.deviceSession = null;
+    this.lastDeviceSequenceBySession = new Map();
   }
 
   setState(state, detail) {
@@ -62,6 +120,8 @@ export class WsClient {
     this.token = token;
     this.closedByUser = false;
     this.generation += 1;
+    this.deviceSession = null;
+    this.lastDeviceSequenceBySession.clear();
     const generation = this.generation;
     const url = buildWsUrl({
       baseUrl: this.baseUrl,
@@ -149,31 +209,80 @@ export class WsClient {
     this.lastValidEvent = payload;
     this.lastValidEventAt = Date.now();
     this.lastValidEventSequence = ++this.eventSequence;
-    if (payload.event === 'estado_ack' && Number(payload.id_comando) > 0) {
+    if (payload.event === 'handshake_ack' || payload.event === 'device_ready') {
+      const session = positiveNumber(payload.sesion ?? payload.registro?.sesion);
+      if (session !== null) this.deviceSession = session;
+    }
+    if (payload.event === 'estado_ack') {
+      const ack = normalizeAckPayload(payload);
+      this.lastAck = ack;
+      const sessionKey = ack.session === null ? 'unknown' : String(ack.session);
+      const previousDeviceSequence = this.lastDeviceSequenceBySession.get(sessionKey) ?? 0;
+      const duplicate = ack.sequence !== null && ack.sequence <= previousDeviceSequence;
+      if (ack.sequence !== null && ack.sequence > previousDeviceSequence) {
+        this.lastDeviceSequenceBySession.set(sessionKey, ack.sequence);
+      }
+      this.lastAckDiagnostic = {
+        ...ack,
+        receivedAt: this.lastValidEventAt,
+        eventSequence: this.lastValidEventSequence,
+        generation: this.generation,
+        duplicate,
+        waitResolution: 'pending',
+      };
       for (const waiter of [...this.ackWaiters]) {
-        if (Number(waiter.commandId) !== Number(payload.id_comando)
-          || Number(waiter.vehicleId) !== Number(payload.id_vehiculo)
+        const expectedSession = waiter.expectedSession;
+        const sessionMatches = ack.nested
+          ? expectedSession !== null && ack.session === expectedSession
+          : expectedSession === null || ack.session === expectedSession;
+        const commandMatches = (ack.commandId !== null && Number(waiter.commandId) === ack.commandId)
+          || (ack.commandId === null && waiter.commandCode !== null && ack.code === waiter.commandCode);
+        const deviceSequenceAtRequest = waiter.deviceSequences.get(sessionKey) ?? 0;
+        if (!ack.accepted || !sessionMatches || !commandMatches
+          || ack.vehicleId !== waiter.vehicleId
+          || this.generation !== waiter.generation
+          || duplicate || (ack.sequence !== null && ack.sequence <= deviceSequenceAtRequest)
           || this.lastValidEventAt < waiter.afterAt
           || this.lastValidEventSequence <= waiter.afterSequence) continue;
         this.ackWaiters.delete(waiter);
         clearTimeout(waiter.timer);
+        this.lastAckDiagnostic = {
+          ...this.lastAckDiagnostic,
+          waitResolution: 'resolved',
+          correlation: ack.commandId !== null ? 'vehiculo+id_comando+cursor' : 'vehiculo+codigo+sesion+secuencia+cursor',
+        };
         waiter.resolve(true);
       }
     }
     this.onEvent(payload);
   }
 
-  waitForAck({ commandId, vehicleId = this.vehicleId, timeoutMs = LIMITS.requestTimeoutMs, afterAt = 0, afterSequence = 0 } = {}) {
-    if (this.lastValidEvent?.event === 'estado_ack'
-      && Number(this.lastValidEvent.id_comando) === Number(commandId)
-      && Number(this.lastValidEvent.id_vehiculo) === Number(vehicleId)
+  waitForAck({ commandId, commandCode = null, vehicleId = this.vehicleId, timeoutMs = LIMITS.requestTimeoutMs, afterAt = 0, afterSequence = 0 } = {}) {
+    const expectedSession = this.deviceSession;
+    const deviceSequences = new Map(this.lastDeviceSequenceBySession);
+    const currentAck = this.lastAck;
+    if (currentAck?.accepted
+      && currentAck.vehicleId === Number(vehicleId)
+      && (currentAck.commandId === Number(commandId)
+        || (currentAck.commandId === null && commandCode !== null && currentAck.code === Number(commandCode)))
+      && (currentAck.nested
+        ? expectedSession !== null && currentAck.session === expectedSession
+        : expectedSession === null || currentAck.session === expectedSession)
       && this.lastValidEventAt >= Number(afterAt || 0)
-      && this.lastValidEventSequence > Number(afterSequence || 0)) return Promise.resolve(true);
+      && this.lastValidEventSequence > Number(afterSequence || 0)
+      && (currentAck.sequence === null
+        || currentAck.sequence > (deviceSequences.get(currentAck.session === null ? 'unknown' : String(currentAck.session)) ?? 0))) {
+      return Promise.resolve(true);
+    }
     if (!this.isOpen()) return Promise.resolve(false);
     return new Promise((resolve) => {
       const waiter = {
         commandId: Number(commandId),
+        commandCode: commandCode === null ? null : Number(commandCode),
         vehicleId: Number(vehicleId),
+        expectedSession,
+        generation: this.generation,
+        deviceSequences,
         afterAt: Number(afterAt || 0),
         afterSequence: Number(afterSequence || 0),
         timer: setTimeout(() => {
@@ -231,6 +340,10 @@ export class WsClient {
 
   getEventCursor() {
     return this.eventSequence;
+  }
+
+  getAckDiagnostic() {
+    return this.lastAckDiagnostic ? { ...this.lastAckDiagnostic } : null;
   }
 
   describe() {

@@ -105,3 +105,13 @@ Existe correlación aproximada por `id_vehiculo`, `id_comando`, `codigo`, `orige
 ## 9. Prueba con cliente independiente (pendiente)
 
 Procedimiento en `docs/pruebas.md`: abrir la sesión del laboratorio y una segunda sesión con cliente WebSocket equivalente, con autenticación legítima de navegador, sin credenciales en evidencias. **No ejecutada**: sin acceso remoto ni autorización para escrituras REST en producción.
+
+## 10. Evidencia CV-06.3.14: variante observada de `estado_ack`
+
+La evidencia física histórica recibida por el usuario mostró una variante donde el ACK no repite `id_comando` en el nivel superior:
+
+```json
+{"event":"estado_ack","id_vehiculo":"1","valido":"true","registro":{"sesion":"2","secuencia":"34","codigo":"0","estado":"ACEPTADO"},"origen":"DISPOSITIVO"}
+```
+
+El cliente normaliza esta variante y correlaciona DETENER por vehículo, código 0, estado/validez, sesión conocida, secuencia nueva y frontera local de conexión/solicitud. Esto no convierte la relación REST↔WSS en un identificador inequívoco ni prueba movimiento físico. El backend y firmware no están presentes en el workspace; la variante se mantiene como evidencia observada, no como una modificación del contrato del servidor.

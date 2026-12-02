@@ -535,6 +535,7 @@ export class CommandController {
           timeoutMs: this.ackTimeoutMs,
           afterAt: stopRequestedAt,
           afterSequence: stopAckCursor,
+          commandCode: stopCommand.codigo,
         });
         if (!acknowledged) throw new Error('ACK de DETENER no recibido dentro del plazo');
       }

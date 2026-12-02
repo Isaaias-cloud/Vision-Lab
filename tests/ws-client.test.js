@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WsClient, buildWsUrl, KNOWN_EVENTS } from '../assets/js/ws-client.js';
+import { WsClient, buildWsUrl, KNOWN_EVENTS, normalizeAckPayload } from '../assets/js/ws-client.js';
 
 class FakeSocket {
   constructor(url, protocols) {
@@ -176,4 +176,112 @@ test('waitForAck ignora un ACK anterior a la frontera de la nueva parada', async
   socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 1, id_comando: 24 }) });
   assert.equal(await pending, true);
   ws.disconnect({ silent: true });
+});
+
+test('normaliza el ACK real anidado y resuelve por vehículo, código, sesión y secuencia', async () => {
+  const { ws } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.open();
+  socket.emit('message', { data: JSON.stringify({
+    event: 'handshake_ack', id_vehiculo: '1', sesion: '2', protocolo: 2,
+  }) });
+  const pending = ws.waitForAck({
+    commandId: 24, commandCode: 0, vehicleId: 1, timeoutMs: 25,
+    afterSequence: ws.getEventCursor(),
+  });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true', motivo: 'ok',
+    registro: { sesion: '2', secuencia: '34', codigo: '0', estado: 'ACEPTADO' },
+    origen: 'DISPOSITIVO',
+  }) });
+  assert.equal(await pending, true);
+  assert.equal(ws.getAckDiagnostic().waitResolution, 'resolved');
+  assert.equal(ws.getAckDiagnostic().sequence, 34);
+  ws.disconnect({ silent: true });
+});
+
+test('correlaciona los tres ACK reales observados de DETENER', async () => {
+  const cases = [
+    { movementCode: 1, stopSequence: '34' },
+    { movementCode: 3, stopSequence: '41' },
+    { movementCode: 4, stopSequence: '46' },
+  ];
+  for (const item of cases) {
+    const { ws } = makeClient();
+    ws.connect('token');
+    const socket = FakeSocket.instances.at(-1);
+    socket.open();
+    socket.emit('message', { data: JSON.stringify({
+      event: 'handshake_ack', id_vehiculo: '1', sesion: '2', protocolo: 2,
+    }) });
+    socket.emit('message', { data: JSON.stringify({
+      event: 'nuevo_movimiento', id_vehiculo: '1', codigo: item.movementCode,
+    }) });
+    const pending = ws.waitForAck({
+      commandId: 24, commandCode: 0, vehicleId: 1, timeoutMs: 25,
+      afterSequence: ws.getEventCursor(),
+    });
+    socket.emit('message', { data: JSON.stringify({
+      event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+      registro: { sesion: '2', secuencia: item.stopSequence, codigo: '0', estado: 'ACEPTADO' },
+      origen: 'DISPOSITIVO',
+    }) });
+    assert.equal(await pending, true, `código de movimiento ${item.movementCode}`);
+    ws.disconnect({ silent: true });
+  }
+});
+
+test('rechaza ACK real inválido, antiguo, duplicado, de otra sesión o de otro código', async () => {
+  const { ws } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.open();
+  socket.emit('message', { data: JSON.stringify({
+    event: 'handshake_ack', id_vehiculo: '1', sesion: '2', protocolo: 2,
+  }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+    registro: { sesion: '2', secuencia: '33', codigo: '0', estado: 'ACEPTADO' },
+  }) });
+  const pending = ws.waitForAck({
+    commandId: 24, commandCode: 0, vehicleId: 1, timeoutMs: 25,
+    afterSequence: ws.getEventCursor(),
+  });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+    registro: { sesion: '2', secuencia: '33', codigo: '0', estado: 'ACEPTADO' },
+  }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+    registro: { sesion: '3', secuencia: '35', codigo: '0', estado: 'ACEPTADO' },
+  }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+    registro: { sesion: '2', secuencia: '36', codigo: '1', estado: 'ACEPTADO' },
+  }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'false',
+    registro: { sesion: '2', secuencia: '37', codigo: '0', estado: 'ACEPTADO' },
+  }) });
+  assert.equal(await pending, false);
+  assert.equal(normalizeAckPayload({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+    registro: { sesion: '2', secuencia: '38', codigo: '0', estado: 'ACEPTADO' },
+  }).accepted, true);
+  ws.disconnect({ silent: true });
+});
+
+test('no acepta ACK anidado sin sesión/secuencia conocidas', () => {
+  assert.equal(normalizeAckPayload({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+    registro: { codigo: '0', estado: 'ACEPTADO' },
+  }).reason, 'sesion_ausente_o_invalida');
+  assert.equal(normalizeAckPayload({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true',
+    registro: { sesion: '2', codigo: '0', estado: 'ACEPTADO' },
+  }).reason, 'secuencia_ausente_o_invalida');
+  assert.equal(normalizeAckPayload({
+    event: 'estado_ack', id_vehiculo: '1', valido: 'true', registro: 'invalid',
+  }).reason, 'registro_invalido');
 });

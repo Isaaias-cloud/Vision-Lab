@@ -140,3 +140,12 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Diferenciar inferencia lenta funcional de ausencia explícita y congelación. Mantener sin cambios la estabilidad de 250 ms y pérdida de 200 ms: el umbral de 200 ms se aplica a ausencia reportada; una congelación sin resultados conserva el watchdog crítico.
 - Mantener un historial efímero y sanitizado de transiciones de habilitación con hora, motivo, origen, código, tipo de STOP, transporte, ACK/entrega, correlación opaca, edad de fotograma e FPS. No registrar JWT, contraseñas, `device_token`, `id_ejecucion` ni URLs autenticadas.
 - Diagnóstico debe conservar el último motivo/hora de desarmado aunque cambie la conectividad y ofrecer copia explícita del texto sanitizado. Las pruebas Chromium solo usan servicios locales simulados; la continuidad física real queda pendiente de confirmación manual.
+
+## CV-06.3.14 — correlación del ACK real de DETENER
+
+- Normalizar `estado_ack` sin asumir tipos: el formato observado puede usar `id_vehiculo`, `valido` y `registro.{sesion,secuencia,codigo,estado}` como cadenas.
+- Para una parada real aceptar únicamente ACK válido, estado `ACEPTADO`, código 0, vehículo esperado, sesión/generación WSS vigente cuando esté disponible, secuencia nueva y cursor posterior a la solicitud.
+- Mantener compatibilidad con eventos simulados históricos que traen `id_comando` en el nivel superior; no aceptar un `codigo` distinto de 0 como confirmación de DETENER.
+- Rechazar ACK anterior, duplicado, de otra sesión, vehículo, código, generación o conexión; un ACK no correlacionado no conserva `ARMED` ni permite reanudar.
+- El diagnóstico puede mostrar solo campos normalizados, razón de rechazo, cursor, secuencia, sesión y latencia local; nunca tokens, credenciales, `id_ejecucion`, imágenes o landmarks.
+- El backend/firmware no está en este workspace. Los contratos históricos y la evidencia física se distinguen de los fixtures; no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware ni enviar comandos remotos.

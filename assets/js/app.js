@@ -278,8 +278,9 @@ const controller = new CommandController({
   log,
   ackTimeoutMs: LIMITS.requestTimeoutMs,
   getAckCursor: () => ws.getEventCursor(),
-  awaitAck: ({ command, vehicleId, timeoutMs, afterAt, afterSequence }) => ws.waitForAck({
+  awaitAck: ({ command, vehicleId, timeoutMs, afterAt, afterSequence, commandCode }) => ws.waitForAck({
     commandId: command.id_comando,
+    commandCode: commandCode ?? command.codigo,
     vehicleId,
     timeoutMs,
     afterAt,
@@ -329,8 +330,15 @@ const ws = new WsClient({
       });
     }
     if (event.event === 'estado_ack') {
-      ui.setAck('ACK recibido · no prueba movimiento físico');
-      controller.setRuntimeDiagnostics({ wss: 'estado_ack', ack: 'ACK recibido' });
+      const diagnostic = ws.getAckDiagnostic();
+      const ackText = diagnostic?.accepted
+        ? 'ACK recibido · no prueba movimiento físico'
+        : `ACK rechazado · ${diagnostic?.reason ?? 'formato inválido'}`;
+      ui.setAck(ackText);
+      controller.setRuntimeDiagnostics({
+        wss: 'estado_ack',
+        ack: diagnostic?.accepted ? `ACK aceptado · ${diagnostic.correlation ?? 'pendiente de correlación'}` : ackText,
+      });
     } else if (event.estado_entrega === 'ACK_RECIBIDO') {
       ui.setAck('ACK recibido · no prueba movimiento físico');
       controller.setRuntimeDiagnostics({ wss: event.event, ack: 'ACK recibido' });
