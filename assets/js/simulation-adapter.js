@@ -62,6 +62,7 @@ export class SimulationAdapter {
         idEjecucion: kind === 'initial' ? this.active.idEjecucion : null,
         httpStatus: 201,
         sentAt,
+        completedAt: Date.now(),
         ackBoundary,
       };
     } finally {

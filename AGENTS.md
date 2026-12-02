@@ -156,3 +156,10 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Una solicitud inicial pendiente bloquea reentrada del mismo gesto; un gesto distinto cancela la intención sin encolarla. `DETENER` se deduplica por vehículo y conserva el contexto del envío aunque cambie la selección durante una espera.
 - La frontera de ACK WSS se captura justo antes del envío efectivo y debe filtrar generación, sesión, cursor, secuencia, vehículo, código y estado; no se inventa una correlación REST/WSS.
 - Los diagnósticos son efímeros y sanitizados: no registrar credenciales, JWT, URLs autenticadas, `id_ejecucion`, imágenes, video ni landmarks.
+
+## CV-06.3.15-C — reglas de confirmación STOP y ACK
+
+- Un `estado_ack` solo es válido cuando conserva vehículo, validez verdadera, estado aceptado, código entero en rango, sesión y secuencia enteras positivas; no aceptar eventos incompletos, arrays, objetos, booleanos, espacios o fracciones.
+- La validez general de un ACK de movimiento no equivale a elegibilidad para confirmar DETENER. La espera de STOP exige además código 0 y correlación compatible con la frontera de operación.
+- HTTP 201, `entregado`, `ACK_RECIBIDO` y un ACK observado se mantienen como estados separados. `acknowledged=true` solo se establece ante ACK correlacionado; la simulación usa una confirmación explícitamente no física.
+- Una deshabilitación crítica invalida la operación anterior incluso si llega un ACK tardío; una operación obsoleta nunca puede completar, rearmar ni liberar el bloqueo vigente.

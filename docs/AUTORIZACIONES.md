@@ -185,3 +185,11 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Exportar los módulos corregidos y pruebas nuevas a la carpeta externa de auditoría indicada, sin credenciales, tokens, video ni landmarks.
 - Actualizar continuidad, pruebas, informe y PDF; ejecutar tests, recursos, secretos, sintaxis y diff; crear únicamente un commit local.
 - Prohibido login real, comandos REST/WSS remotos, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, publicación o push. No marcar como aprobadas pruebas físicas ni responsividad no medida en esta fase.
+
+## Continuación autorizada CV-06.3.15-C
+
+- Reproducir y corregir puntualmente H-01 a H-07 sobre ACK, confirmación STOP, deshabilitación crítica, normalización, prioridad, latencia simulada y contexto inmutable.
+- Integrar en pruebas los módulos reales `CommandController`, `RemoteCommandAdapter`, `ApiClient` y `WsClient`; simular únicamente Fetch, WebSocket, temporizadores y servicios locales.
+- Mantener sin cambios gestos, calibración, umbrales, diseño, autenticación, contratos, CONTROL, backend, firmware, RDS, EC2 y CORS.
+- No realizar login real, comandos remotos, pruebas físicas, publicación ni push. No presentar HTTP, entrega o ACK aislado como movimiento físico.
+- Actualizar continuidad, pruebas, evidencias y PDF; exportar código, pruebas, dependencias locales, matriz, métricas y limitaciones a `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups\auditoria_cv0615c`.

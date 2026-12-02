@@ -269,6 +269,7 @@ export class RemoteCommandAdapter {
         idEjecucion: typeof payload.id_ejecucion === 'string' ? payload.id_ejecucion : null,
         httpStatus: 201,
         sentAt,
+        completedAt: Date.now(),
         ackBoundary,
       };
     })();

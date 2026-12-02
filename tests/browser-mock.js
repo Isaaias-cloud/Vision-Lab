@@ -6,6 +6,7 @@ const testState = {
   fetches: [],
   websocketConnections: 0,
   remoteCommands: [],
+  ackSequence: 0,
   lastWebSocket: null,
 };
 window.__cv0636 = testState;
@@ -65,6 +66,13 @@ window.fetch = async (input, init = {}) => {
     setTimeout(() => testState.lastWebSocket?.emit('message', {
       data: JSON.stringify({
         event: 'estado_ack', id_vehiculo: 1, id_comando: body.id_comando,
+        valido: true,
+        registro: {
+          sesion: 1,
+          secuencia: ++testState.ackSequence,
+          codigo: body.id_comando === 100 ? 0 : 1,
+          estado: 'ACEPTADO',
+        },
         estado_entrega: 'ACK_RECIBIDO', entregado: true,
       }),
     }), 0);
@@ -89,6 +97,7 @@ class SimulatedWebSocket {
       this.emit('open', {});
       const vehicleId = Number(new URL(this.url).pathname.split('/').pop());
       this.emit('message', { data: JSON.stringify({ event: 'estado_actual', id_vehiculo: vehicleId, device_conectado: true }) });
+      this.emit('message', { data: JSON.stringify({ event: 'handshake_ack', id_vehiculo: vehicleId, sesion: 1 }) });
       this.emit('message', { data: JSON.stringify({ event: 'device_connected', id_vehiculo: vehicleId }) });
     }, 0);
   }

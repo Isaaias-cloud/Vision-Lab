@@ -143,9 +143,13 @@ test('waitForAck resuelve únicamente con ACK del comando y vehículo esperados'
   ws.connect('token');
   const socket = FakeSocket.instances.at(-1);
   socket.open();
+  socket.emit('message', { data: JSON.stringify({ event: 'handshake_ack', id_vehiculo: 1, sesion: 1 }) });
   const pending = ws.waitForAck({ commandId: 100, vehicleId: 1, timeoutMs: 25 });
   socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 2, id_comando: 100 }) });
-  socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 1, id_comando: 100 }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: 1, id_comando: 100, codigo: 0,
+    valido: true, estado: 'ACEPTADO', sesion: 1, secuencia: 1,
+  }) });
   assert.equal(await pending, true);
   ws.disconnect({ silent: true });
 });
@@ -167,13 +171,20 @@ test('waitForAck ignora un ACK anterior a la frontera de la nueva parada', async
   ws.connect('token');
   const socket = FakeSocket.instances.at(-1);
   socket.open();
-  socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 1, id_comando: 24 }) });
+  socket.emit('message', { data: JSON.stringify({ event: 'handshake_ack', id_vehiculo: 1, sesion: 1 }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: 1, id_comando: 24, codigo: 0,
+    valido: true, estado: 'ACEPTADO', sesion: 1, secuencia: 1,
+  }) });
   const afterAt = ws.lastValidEventAt + 1;
   const afterSequence = ws.getEventCursor();
   const pending = ws.waitForAck({ commandId: 24, vehicleId: 1, afterAt, afterSequence, timeoutMs: 25 });
   assert.equal(ws.ackWaiters.size, 1);
   await new Promise((resolve) => setTimeout(resolve, 2));
-  socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 1, id_comando: 24 }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: 1, id_comando: 24, codigo: 0,
+    valido: true, estado: 'ACEPTADO', sesion: 1, secuencia: 2,
+  }) });
   assert.equal(await pending, true);
   ws.disconnect({ silent: true });
 });

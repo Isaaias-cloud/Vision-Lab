@@ -292,3 +292,19 @@ Ejecutar la verificación final del árbol, crear el commit local verificado y d
 
 Commit local creado con mensaje `fix: serialize controller operations and correlate early acks`; el hash final debe consultarse con `git rev-parse HEAD`. El árbol quedó limpio tras la creación; no se hicieron push ni publicaciones.
 Servidor local disponible en `http://localhost:5500/`, enlazado únicamente a `127.0.0.1`; no se abrió exposición externa.
+
+## CV-06.3.15-C — cierre de hallazgos de auditoría independiente (2026-12-02)
+
+- Punto de partida: `4fff99aa79e3bbe6b66acbb28d5dc915f0164254`.
+- Reproducción antes de corregir: fallaban H-01 (ACK incompleto aceptado), H-02 (REST aceptado marcado como confirmado sin ACK), H-04 (metadatos no enteros aceptados) y H-05 (ACK de movimiento marcado como no válido). Quedaron registradas en `tests/cv06315c.test.js`.
+- Correcciones: normalización estricta y con rango, separación `messageValid`/`deviceAccepted`/`stopEligible`, STOP solo por código 0, confirmación remota únicamente por ACK correlacionado, confirmación simulada explícita, mediciones de parada y aislamiento de operación obsoleta.
+- Contexto STOP conserva catálogo, vehículo, adaptador, modo y comando; cambios de sesión/generación descartan confirmaciones antiguas. Deshabilitación crítica no permite rearme por ACK tardío.
+- Suite: **137/137** (**128** previas + **9** nuevas); la cobertura integrada usa `CommandController`, `RemoteCommandAdapter`, `ApiClient` y `WsClient` reales con Fetch/WebSocket locales simulados.
+- Métricas simuladas observadas en una ejecución: manual sin movimiento `total=1 ms`, sin ACK `total=32 ms`, ACK temprano `total=1 ms`, ACK tardío `total=15 ms`, STOP durante inicial `intent→REST≈1.35 ms`, renovación 409 `intent→STOP≈1.36 ms`, respuesta REST≈0–2 ms. Timeout REST: observado como `REST_TIMEOUT`. No son latencias físicas ni de producción.
+- Chromium local con fixture y módulos reales: login ficticio, panel autenticado, STOP manual, Diagnóstico con `REST_ACEPTADO_ACK_PENDIENTE`, 0 errores/advertencias de consola observados. No se realizó login real, no se enviaron comandos remotos ni se conectó hardware.
+- Se mantienen pendientes la cámara/vehículo físicos, WSS/REST de producción, FPS y cualquier confirmación de movimiento físico. La integridad actual de CONTROL/backend sigue **desconocida** desde este workspace.
+
+### Siguiente acción exacta CV-06.3.15-C
+
+Ejecutar verificaciones finales, actualizar PDF y exportación externa en `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups\auditoria_cv0615c`, crear un commit local y detenerse. No iniciar CV-06.3.16 ni CV-07.1.
+Chromium final: fixture real con auth/REST/WSS simulados, STOP manual y Diagnóstico visibles; `1280x720`, `scrollWidth=clientWidth=1280`, `scrollHeight=clientHeight=720`, Canvas/video alineados, DETENER visible, IDs duplicados ausentes y consola sin errores/advertencias.

@@ -208,7 +208,9 @@ export class LabUI {
       : 'Ninguna';
     this.refs.diagParada.textContent = snapshot?.pendingStop
       ? `#${snapshot.pendingStop.id} · vehículo ${snapshot.pendingStop.vehicleId} · código ${snapshot.pendingStop.code}`
-      : 'Ninguna';
+      : snapshot?.lastStopCompleted
+        ? `Última #${snapshot.lastStopCompleted.id} · REST ${snapshot.lastStopCompleted.transportAccepted ? 'aceptado' : 'no aceptado'} · ${snapshot.lastStopCompleted.confirmation ?? 'sin confirmación'}`
+        : 'Ninguna';
     this.refs.diagFrontera.textContent = snapshot?.runtimeDiagnostics?.ackBoundary ?? '—';
     this.refs.diagTiempos.textContent = snapshot?.runtimeDiagnostics?.stopDuration ?? '—';
     this.refs.diagTardias.textContent = String(snapshot?.runtimeDiagnostics?.lateResponses ?? 0);

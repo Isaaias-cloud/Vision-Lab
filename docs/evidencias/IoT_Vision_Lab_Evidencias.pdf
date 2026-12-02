@@ -3,7 +3,7 @@
 << /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R] /Count 5 >>
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R] /Count 6 >>
 endobj
 3 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
@@ -332,7 +332,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 13 0 R >>
 endobj
 13 0 obj
-<< /Length 4337 >>
+<< /Length 5594 >>
 stream
 BT
 /F1 10 Tf
@@ -391,27 +391,63 @@ BT
 (El tiempo maximo extremo a extremo de parada no fue medido: los fixtures usan promesas) Tj T*
 (controladas y no representan latencia REST/WSS de produccion. No se inventa una metrica.) Tj T*
 () Tj T*
+(21. CV-06.3.15-C - CIERRE DE HALLAZGOS DE AUDITORIA INDEPENDIENTE) Tj T*
+(La reproduccion sobre el commit de CV-06.3.15-B confirmo cuatro fallos directos: ACK) Tj T*
+(incompleto aceptado, REST 201 usado como confirmacion STOP, metadatos no enteros aceptados y) Tj T*
+(ACK de movimiento considerado invalido. Se corrigieron con esquema completo, normalizacion) Tj T*
+(estricta y separacion entre validez general, elegibilidad STOP y confirmacion de operacion.) Tj T*
+(La deshabilitacion critica invalida operaciones anteriores; un ACK tardio queda obsoleto y) Tj T*
+(no rearma. El contexto de STOP conserva vehiculo, catalogo, adaptador, modo y generacion. Un) Tj T*
+(cambio de sesion WSS deja la confirmacion desconocida y descarta el socket anterior. No se) Tj T*
+(inventa correlacion REST/WSS.) Tj T*
+(Las pruebas integradas usan CommandController, RemoteCommandAdapter, ApiClient y WsClient) Tj T*
+(reales con Fetch/WebSocket/temporizadores simulados. Resultado: npm test 137/137 \(128) Tj T*
+(previas + 9 nuevas\). Chromium local con fixture real, autenticacion simulada, STOP manual y) Tj T*
+(Diagnostico: cero errores/advertencias observados.) Tj T*
+(Mediciones simuladas observadas: manual sin movimiento 1 ms total y ACK pendiente; STOP sin) Tj T*
+ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 15 0 R >>
+endobj
+15 0 obj
+<< /Length 553 >>
+stream
+BT
+/F1 10 Tf
+11 TL
+40 805 Td
+(ACK 32 ms y ACK incierto; ACK temprano 1 ms; ACK tardio 15 ms; inicial pendiente) Tj T*
+(intent-to-REST aproximado 1.35 ms; renovacion 409 aproximado 1.36 ms hasta STOP; timeout) Tj T*
+(REST observado. No son latencias de produccion ni pruebas fisicas.) Tj T*
+(No se hizo login real, no se enviaron comandos remotos, no se conecto hardware y no se) Tj T*
+(modificaron CONTROL, backend, firmware, RDS, EC2 ni CORS. La integridad actual de esos) Tj T*
+(sistemas permanece desconocida desde este workspace.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
 xref
-0 14
+0 16
 0000000000 65535 f 
 0000000009 00000 n 
 0000000058 00000 n 
-0000000141 00000 n 
-0000000238 00000 n 
-0000000364 00000 n 
-0000005718 00000 n 
-0000005844 00000 n 
-0000010812 00000 n 
-0000010938 00000 n 
-0000016227 00000 n 
-0000016355 00000 n 
-0000021985 00000 n 
-0000022113 00000 n 
+0000000148 00000 n 
+0000000245 00000 n 
+0000000371 00000 n 
+0000005725 00000 n 
+0000005851 00000 n 
+0000010819 00000 n 
+0000010945 00000 n 
+0000016234 00000 n 
+0000016362 00000 n 
+0000021992 00000 n 
+0000022120 00000 n 
+0000027766 00000 n 
+0000027894 00000 n 
 trailer
-<< /Size 14 /Root 1 0 R >>
+<< /Size 16 /Root 1 0 R >>
 startxref
-26502
+28498
 %%EOF

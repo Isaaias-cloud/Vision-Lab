@@ -313,3 +313,37 @@ La suite completa terminó en **119/119**; recursos **5/5**, secretos **OK**, si
 Las 9 regresiones nuevas cubren: solicitud inicial pendiente, gesto distinto durante la solicitud, STOP manual sin movimiento, parada antigua frente a una operación posterior, cancelación por supervisión, ACK temprano, frontera WSS obsoleta/código vacío, STOP conservando el vehículo original y el orden seguro de cambio de adaptador.
 
 El tiempo máximo extremo a extremo de parada no fue medido: los tests son deterministas y no incluyen latencia real de REST/WSS. Se conserva esta limitación para no presentar una métrica inventada.
+
+## CV-06.3.15-C — matriz integrada de hallazgos
+
+| Escenario | Prueba | Resultado |
+|---|---|---|
+| ACK incompleto `event/id_vehiculo/id_comando` | `cv06315c.test.js` H-01 | Rechazado; no confirma STOP |
+| REST aceptado sin ACK | `cv06315c.test.js` H-02 | Desarmado; `acknowledged=false`; confirmación pendiente |
+| Booleano, array, objeto, espacios y fracción | `cv06315c.test.js` H-04 | Rechazados |
+| ACK válido de movimiento | `cv06315c.test.js` H-05 | Válido general; `stopEligible=false` |
+| Flujo inicial → REST → ACK temprano → STOP | `cv06315c-integration.test.js` | Integrado; `ACK_VALIDO`, conserva ARMADO |
+| STOP gestual + fallo crítico + ACK tardío | `cv06315c-integration.test.js` H-03 | Deshabilitado; operación obsoleta no completa ni rearma |
+| Cambio de sesión/generación WSS | `cv06315c-integration.test.js` H-07 | Confirmación desconocida; ACK de socket anterior descartado |
+| STOP manual sin movimiento, inicial pendiente, renovación 409 | `cv06315c-integration.test.js` H-06 | STOP enviado en contexto original |
+| Timeout REST y STOP sin ACK | `cv06315c-integration.test.js` H-06 | Error/ACK incierto; no se oculta con espera ampliada |
+
+### Mediciones simuladas observadas
+
+| Caso | Intento→REST | REST→respuesta | REST→ACK | Total | Estado |
+|---|---:|---:|---:|---:|---|
+| Manual sin movimiento | 0 ms | 1 ms | — | 1 ms | REST aceptado, ACK pendiente |
+| STOP sin ACK | 0 ms | 1 ms | — | 32 ms | ACK ausente/incierto |
+| ACK temprano | 0 ms | 0 ms | 1 ms | 1 ms | ACK válido |
+| ACK tardío | 0 ms | 0 ms | 15 ms | 15 ms | ACK válido |
+| Inicial pendiente | ≈1.35 ms | 0–1 ms | — | — | STOP posterior enviado |
+| Renovación 409 | ≈1.36 ms | ≈1 ms | — | — | STOP posterior enviado |
+| Timeout REST | — | timeout | — | — | error seguro |
+
+Estas cifras son de transportes simulados controlados y no representan REST/WSS de producción, firmware ni movimiento físico.
+
+### Reproducción histórica
+
+Antes de la corrección, el archivo nuevo reprodujo cuatro fallos: H-01, H-02, H-04 y H-05. H-03, H-06 y H-07 se cubrieron mediante escenarios integrados de seguridad y contexto; no se modificaron pruebas para ocultar fallos.
+
+Resultado posterior: **137/137**. Se conservan las 128 pruebas previas y se añaden 9 pruebas de CV-06.3.15-C.

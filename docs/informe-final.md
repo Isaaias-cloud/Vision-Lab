@@ -244,3 +244,21 @@ La responsividad en los cinco viewports solicitados para esta corrección y toda
 | F-10 supervisión incompleta | supervisor considera `pendingInitial`, STOP y congelación | cancelación de solicitud inicial sin `active` ni `candidate` |
 
 El tiempo máximo de parada extremo a extremo no se midió en esta fase: los fixtures usan promesas controladas y no representan latencia REST/WSS de producción. No se inventa una métrica.
+
+## CV-06.3.15-C — cierre de H-01 a H-07
+
+La reproducción sobre `4fff99a` confirmó cuatro fallos directos: ACK incompleto aceptado, REST 201 tratado como confirmación STOP, metadatos no enteros aceptados y ACK de movimiento considerado inválido. H-03, H-06 y H-07 se verificaron mediante escenarios integrados con los módulos reales.
+
+| Hallazgo | Ajuste puntual | Resultado integrado |
+|---|---|---|
+| H-01 ACK incompleto | esquema completo obligatorio para ACK de protocolo 2 | rechazado y no elegible |
+| H-02 confirmación ficticia | REST/entrega/ACK separados; `acknowledged` solo por ACK correlacionado | STOP seguro sin confirmación física ficticia |
+| H-03 fallo crítico | generación y contexto obsoletos no completan ni rearman | deshabilitado tras ACK tardío |
+| H-04 normalización | enteros seguros/rango 0–13; sin coerción de booleanos, arrays, objetos, espacios o fracciones | entradas inválidas rechazadas |
+| H-05 ACK movimiento | validez general separada de `stopEligible` | movimiento válido no confirma STOP |
+| H-06 latencia/prioridad | instrumentación de envío, respuesta y ACK sin ampliar timeouts | STOP posterior a inicial/409; timeout seguro |
+| H-07 contexto/sesión | catálogo, vehículo, adaptador y generación capturados | ACK de socket anterior desconocido |
+
+La máquina conserva `ARMED` solo tras ACK remoto correlacionado o confirmación explícitamente simulada; una deshabilitación manual/crítica permanece deshabilitada. El control físico no se infiere de HTTP 201, `entregado`, `ACK_RECIBIDO` ni de un ACK aislado.
+
+La suite final es **137/137**. La prueba Chromium local con fixture real, auth/REST/WSS simulados y Diagnóstico no mostró errores ni advertencias. Las métricas de STOP son exclusivamente simuladas; no se validó producción, firmware, cámara física ni movimiento.

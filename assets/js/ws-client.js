@@ -19,15 +19,22 @@ function parseBoolean(value) {
   return null;
 }
 
-function positiveNumber(value) {
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 ? number : null;
+function integerNumber(value, { min = Number.MIN_SAFE_INTEGER, max = Number.MAX_SAFE_INTEGER } = {}) {
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) return null;
+  } else if (typeof value === 'string') {
+    const text = value.trim();
+    if (!/^-?\d+$/.test(text)) return null;
+    value = Number(text);
+    if (!Number.isSafeInteger(value)) return null;
+  } else {
+    return null;
+  }
+  return value >= min && value <= max ? value : null;
 }
 
-function integerNumber(value) {
-  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
-  const number = Number(value);
-  return Number.isInteger(number) ? number : null;
+function positiveNumber(value) {
+  return integerNumber(value, { min: 1 });
 }
 
 /** Normaliza el ACK del firmware sin conservar datos sensibles ni asumir tipos JSON. */
@@ -38,28 +45,32 @@ export function normalizeAckPayload(payload) {
   const hasRegistro = Object.prototype.hasOwnProperty.call(payload, 'registro');
   const registro = isRecord(payload.registro) ? payload.registro : null;
   const nested = Boolean(registro);
+  const source = registro ?? payload;
   const vehicleId = positiveNumber(payload.id_vehiculo);
-  const commandId = positiveNumber(registro?.id_comando ?? payload.id_comando);
-  const code = integerNumber(registro?.codigo ?? payload.codigo);
-  const valid = parseBoolean(payload.valido ?? registro?.valido);
-  const state = typeof (registro?.estado ?? payload.estado) === 'string'
-    ? String(registro?.estado ?? payload.estado).trim().toUpperCase() : null;
-  const session = positiveNumber(registro?.sesion ?? payload.sesion);
-  const sequence = positiveNumber(registro?.secuencia ?? payload.secuencia);
-  const acceptedState = state === null || ['ACEPTADO', 'ACCEPTED', 'OK'].includes(state);
+  const commandId = positiveNumber(source.id_comando);
+  const code = integerNumber(source.codigo, { min: 0, max: 13 });
+  const valid = parseBoolean(payload.valido ?? source.valido);
+  const state = typeof source.estado === 'string'
+    ? source.estado.trim().toUpperCase() : null;
+  const session = positiveNumber(source.sesion);
+  const sequence = positiveNumber(source.secuencia);
+  const acceptedState = state !== null && ['ACEPTADO', 'ACCEPTED', 'OK'].includes(state);
   let reason = 'aceptado';
   if (vehicleId === null) reason = 'vehiculo_invalido';
   else if (hasRegistro && !nested) reason = 'registro_invalido';
   else if (valid === false) reason = 'valido_false';
-  else if (nested && valid !== true) reason = 'valido_ausente_o_invalido';
-  else if (nested && state === null) reason = 'estado_ausente';
+  else if (valid !== true) reason = 'valido_ausente_o_invalido';
+  else if (state === null) reason = 'estado_ausente';
   else if (!acceptedState) reason = `estado_${state.toLowerCase()}`;
-  else if (nested && code === null) reason = 'codigo_ausente_o_invalido';
-  else if (nested && code !== 0) reason = 'codigo_no_stop';
-  else if (nested && session === null) reason = 'sesion_ausente_o_invalida';
-  else if (nested && sequence === null) reason = 'secuencia_ausente_o_invalida';
+  else if (code === null) reason = 'codigo_ausente_o_invalido';
+  else if (session === null) reason = 'sesion_ausente_o_invalida';
+  else if (sequence === null) reason = 'secuencia_ausente_o_invalida';
+  const accepted = reason === 'aceptado';
   return {
-    accepted: reason === 'aceptado',
+    accepted,
+    messageValid: accepted,
+    deviceAccepted: accepted,
+    stopEligible: accepted && code === 0,
     reason,
     vehicleId,
     commandId,
@@ -263,12 +274,12 @@ export class WsClient {
   isAckEligible(record, waiter) {
     if (!record || record.consumed || !record.accepted || record.duplicate) return false;
     if (record.vehicleId !== waiter.vehicleId || record.generation !== waiter.generation) return false;
-    const sessionMatches = record.nested
-      ? waiter.expectedSession !== null && record.session === waiter.expectedSession
-      : waiter.expectedSession === null || record.session === waiter.expectedSession;
-    const commandMatches = (record.commandId !== null && Number(waiter.commandId) === record.commandId)
-      || (record.commandId === null && waiter.commandCode !== null && record.code === waiter.commandCode);
-    if (!sessionMatches || !commandMatches) return false;
+    if (waiter.expectedSession === null || record.session !== waiter.expectedSession) return false;
+    if (waiter.commandCode === 0 && !record.stopEligible) return false;
+    const idMatches = record.commandId === null || waiter.commandId === null
+      || Number(waiter.commandId) === record.commandId;
+    const codeMatches = waiter.commandCode === null || record.code === waiter.commandCode;
+    if (!idMatches || !codeMatches) return false;
     if (record.receivedAt < waiter.afterAt || record.eventSequence <= waiter.afterSequence) return false;
     const deviceSequenceAtRequest = waiter.deviceSequences.get(record.session === null ? 'unknown' : String(record.session)) ?? 0;
     return record.sequence === null || record.sequence > deviceSequenceAtRequest;
