@@ -129,6 +129,7 @@ export class CommandController {
         completed: this.lastStopCompleted.completed,
         confirmation: this.lastStopCompleted.confirmation,
         timings: this.lastStopCompleted.timings ? { ...this.lastStopCompleted.timings } : null,
+        timestamps: this.lastStopCompleted.timestamps ? { ...this.lastStopCompleted.timestamps } : null,
       } : null,
       stabilizationMs: this.stabilizationMs,
       stabilizationReason: this.stabilizationReason,
@@ -440,6 +441,7 @@ export class CommandController {
         keepArmed,
         stopType,
         context: pending.context,
+        renewalsCancelledAt: Date.now(),
       });
     } else if (keepArmed) {
       this.armed = true;
@@ -585,6 +587,7 @@ export class CommandController {
     });
     this.active = null;
     this.clearRenewal();
+    const renewalsCancelledAt = Date.now();
     this.generation += 1;
     this.logEvent('info', `Ejecución cancelada: ${reason}`, { code: previous.command.codigo });
     if (sendStop) {
@@ -596,6 +599,7 @@ export class CommandController {
         keepArmed,
         stopType: keepArmed ? 'gestural' : 'critical',
         context,
+        renewalsCancelledAt,
       });
     }
     else if (keepArmed) this.setState(CONTROL_STATES.ARMED, reason);
@@ -609,6 +613,7 @@ export class CommandController {
     this.generation += 1;
     this.lastStopGeneration = this.generation;
     this.clearRenewal();
+    const renewalsCancelledAt = Date.now();
     this.clearCandidate();
     const context = this.pendingInitial?.context ?? this.active?.context ?? this.operationContext();
     const hadWork = explicit || Boolean(this.pendingInitial) || Boolean(this.active) || this.state === CONTROL_STATES.PENDING;
@@ -630,6 +635,7 @@ export class CommandController {
       keepArmed,
       stopType: explicit ? 'manual' : 'gestural',
       context,
+      renewalsCancelledAt,
     });
     return true;
   }
@@ -638,6 +644,8 @@ export class CommandController {
     keepArmed = false,
     stopType = 'critical',
     context = this.operationContext(),
+    renewalsCancelledAt = null,
+    disabledAt = null,
   } = {}) {
     if (this.stopPending) return false;
     const stopCommand = context.catalog?.resolveByCode?.(0) ?? null;
@@ -659,6 +667,10 @@ export class CommandController {
       sentAt: null,
       restCompletedAt: null,
       ackCompletedAt: null,
+      ackReceivedAt: null,
+      ackCorrelatedAt: null,
+      renewalsCancelledAt: Number.isFinite(renewalsCancelledAt) ? renewalsCancelledAt : null,
+      disabledAt: Number.isFinite(disabledAt) ? disabledAt : null,
     };
     this.pendingStop = operation;
     this.stopPending = true;
@@ -712,6 +724,10 @@ export class CommandController {
           afterSequence: operation.frontier?.cursor ?? Number(this.getAckCursor?.() ?? 0),
           frontier: operation.frontier,
           commandCode: operation.command.codigo,
+          onCorrelated: ({ receivedAt, correlatedAt } = {}) => {
+            operation.ackReceivedAt = Number(receivedAt) || Date.now();
+            operation.ackCorrelatedAt = Number(correlatedAt) || Date.now();
+          },
         });
         if (!acknowledged) throw new Error('ACK de DETENER no recibido dentro del plazo');
         operation.acknowledged = true;
@@ -736,10 +752,20 @@ export class CommandController {
           ? 'ACK_VALIDO_CONTEXTO_OBSOLETO' : operation.confirmation;
         const timings = {
           intentToSendMs: operation.sentAt === null ? null : Math.max(0, operation.sentAt - operation.startedAt),
+          intentToRenewalCancelMs: operation.renewalsCancelledAt === null
+            ? null : Math.max(0, operation.renewalsCancelledAt - operation.startedAt),
+          intentToRestMs: operation.restCompletedAt === null
+            ? null : Math.max(0, operation.restCompletedAt - operation.startedAt),
           restResponseMs: operation.sentAt === null || operation.restCompletedAt === null
             ? null : Math.max(0, operation.restCompletedAt - operation.sentAt),
           ackMs: operation.sentAt === null || operation.ackCompletedAt === null
             ? null : Math.max(0, operation.ackCompletedAt - operation.sentAt),
+          ackReceiveMs: operation.sentAt === null || operation.ackReceivedAt === null
+            ? null : Math.max(0, operation.ackReceivedAt - operation.sentAt),
+          ackCorrelationMs: operation.sentAt === null || operation.ackCorrelatedAt === null
+            ? null : Math.max(0, operation.ackCorrelatedAt - operation.sentAt),
+          disabledAfterIntentMs: operation.disabledAt === null
+            ? null : Math.max(0, operation.disabledAt - operation.startedAt),
           totalMs: Math.max(0, Date.now() - operation.startedAt),
         };
         this.lastStopCompleted = {
@@ -752,6 +778,16 @@ export class CommandController {
           completed,
           confirmation,
           timings,
+          timestamps: {
+            intentAt: operation.startedAt,
+            renewalsCancelledAt: operation.renewalsCancelledAt,
+            requestResolvedAt: operation.restCompletedAt,
+            stopSentAt: operation.sentAt,
+            restResponseAt: operation.restCompletedAt,
+            ackReceivedAt: operation.ackReceivedAt,
+            ackCorrelatedAt: operation.ackCorrelatedAt,
+            disabledAt: operation.disabledAt,
+          },
           at: Date.now(),
         };
         this.setRuntimeDiagnostics({
@@ -791,10 +827,11 @@ export class CommandController {
     if (this.closed) return;
     if (now - this.lastFrameAt > Math.max(this.params.trackingLostMs * 4, 1000)) {
       this.logEvent('warn', 'Inferencia detenida o fotogramas obsoletos');
-      if (this.pendingInitial || this.active || this.candidate) {
+      if (this.pendingInitial || this.active || this.candidate || this.pendingStop) {
         this.abortAll('inferencia detenida', { sendStop: true });
+      } else {
+        this.disarm('inferencia detenida');
       }
-      this.disarm('inferencia detenida');
       return;
     }
     if (now - this.lastObservationAt > this.params.trackingLostMs && !this.lastResultHadHands) {
@@ -855,12 +892,25 @@ export class CommandController {
     }
   }
 
+  /** Una nueva sesión física invalida el contexto anterior y nunca rearma. */
+  onDeviceSessionChanged(change = {}) {
+    const previousSession = Number(change.previousSession);
+    const session = Number(change.session);
+    this.logEvent('warn', 'Sesión del dispositivo cambiada; contexto invalidado', {
+      previousSession: Number.isSafeInteger(previousSession) ? previousSession : null,
+      session: Number.isSafeInteger(session) ? session : null,
+    });
+    this.abortAll('Cambio de sesión del dispositivo', { sendStop: true, stopType: 'critical' });
+  }
+
   /** Cancela todo, desarma y solicita DETENER si existía trabajo remoto. */
   abortAll(reason, { sendStop = true, stopType = 'critical', forceStop = false } = {}) {
     const pending = this.pendingInitial;
     const active = this.active;
     const context = pending?.context ?? active?.context ?? this.operationContext();
     this.clearRenewal();
+    const renewalsCancelledAt = Date.now();
+    const disabledAt = Date.now();
     this.clearCandidate();
     const hadWork = Boolean(pending) || Boolean(active) || this.state === CONTROL_STATES.PENDING;
     const commandCode = this.active?.command?.codigo ?? this.candidate?.code ?? null;
@@ -874,7 +924,12 @@ export class CommandController {
     this.awaitNeutral = false;
     this.pendingStopContext = { commandCode, stopType };
     if (sendStop && !this.stopPending && ((hadWork || forceStop) && !(forceStop && alreadyStopped && !hadWork))) {
-      void this.sendStopInternal(reason, false, { stopType, context });
+      void this.sendStopInternal(reason, false, {
+        stopType,
+        context,
+        renewalsCancelledAt,
+        disabledAt,
+      });
     } else {
       this.setState(CONTROL_STATES.DISARMED, reason);
       if (!this.stopPending) this.pendingStopContext = null;

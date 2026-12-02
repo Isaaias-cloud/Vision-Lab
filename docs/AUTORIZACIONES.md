@@ -186,6 +186,14 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Actualizar continuidad, pruebas, informe y PDF; ejecutar tests, recursos, secretos, sintaxis y diff; crear únicamente un commit local.
 - Prohibido login real, comandos REST/WSS remotos, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, publicación o push. No marcar como aprobadas pruebas físicas ni responsividad no medida en esta fase.
 
+## Continuación autorizada CV-06.3.15-D
+
+- Reproducir y corregir exclusivamente D-01 a D-04: inferencia congelada con STOP pendiente, cambio de sesión física en el mismo WebSocket, medición simulada de STOP y regresiones integradas.
+- Usar las implementaciones reales de `CommandController`, `RemoteCommandAdapter`, `ApiClient` y `WsClient`; simular únicamente Fetch, WebSocket y temporizadores en local.
+- Mantener sin cambios CONTROL, FastAPI, firmware, RDS, EC2, Caddy, CORS, gestos, geometría, calibración, umbrales, interfaz, catálogo, contratos y timeouts de producción.
+- No realizar login real, comandos remotos, conexión de hardware/COM, pruebas físicas, publicación ni push. No presentar ACK, HTTP 201 o `entregado` como movimiento físico.
+- Actualizar continuidad, pruebas, autorizaciones, informe y PDF; exportar a `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups\auditoria_cv0615d`, verificar hashes y crear `auditoria_cv0615d.zip` únicamente tras las verificaciones finales.
+
 ## Continuación autorizada CV-06.3.15-C
 
 - Reproducir y corregir puntualmente H-01 a H-07 sobre ACK, confirmación STOP, deshabilitación crítica, normalización, prioridad, latencia simulada y contexto inmutable.

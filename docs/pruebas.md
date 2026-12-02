@@ -347,3 +347,31 @@ Estas cifras son de transportes simulados controlados y no representan REST/WSS 
 Antes de la corrección, el archivo nuevo reprodujo cuatro fallos: H-01, H-02, H-04 y H-05. H-03, H-06 y H-07 se cubrieron mediante escenarios integrados de seguridad y contexto; no se modificaron pruebas para ocultar fallos.
 
 Resultado posterior: **137/137**. Se conservan las 128 pruebas previas y se añaden 9 pruebas de CV-06.3.15-C.
+
+## CV-06.3.15-D — condiciones de carrera residuales
+
+| Hallazgo | Reproducción previa | Corrección | Regresión |
+|---|---|---|---|
+| D-01 inferencia congelada durante STOP | ACK tardío podía rearmar después de `onSupervisionTick()` | `pendingStop` entra en aborto crítico y la generación se invalida | `cv06315d-integration.test.js` D-01, D-04.01–D-04.04 |
+| D-02 cambio de sesión en el mismo socket | waiter e historial de sesión anterior seguían elegibles | generación de sesión independiente, waiters invalidados e historial marcado | D-02, D-04.05–D-04.10 |
+| D-03 solicitudes bloqueadas | no había instantes separados para timeout/cancelación/ACK | timestamps y duraciones sanitizadas en STOP | D-03, D-04.11–D-04.17 |
+| D-04 cobertura integrada | faltaba secuencia completa con módulos reales | Fetch/WebSocket/timers locales y aserciones de estado/orden | 21 pruebas nuevas |
+
+La reproducción previa de la suite D presentó **9/20 fallos**. Después de la corrección: **158/158** (**137** previas + **21** nuevas). No se cambió ningún timeout de producción.
+
+### Métricas simuladas D-03
+
+| Escenario | intención→solicitud | resolución/timeout | envío STOP | REST | ACK recibido | ACK correlacionado | resultado |
+|---|---:|---:|---:|---:|---:|---:|---|
+| A inicial bloqueada | 0.39 ms | 14.42 ms | — | — | — | — | timeout/cancelación simulada |
+| B renovación bloqueada | 0.18 ms | 14.98 ms | — | — | — | — | timeout/cancelación simulada |
+| C renovación 409 | 0.17 ms | 0.24 ms | — | — | — | — | rechazo HTTP 409 |
+| D respuesta cercana al timeout | 0.09 ms | 30.32 ms | — | — | — | — | respuesta HTTP observada |
+| E fetch cancelado | 0.32 ms | 15.89 ms | — | — | — | — | backend incierto |
+| F STOP sin ACK | 0 ms | 1 ms | 0 ms | 1 ms | — | — | ACK ausente/incierto; total 30 ms |
+| G ACK temprano | 0 ms | 0 ms | 0 ms | 0 ms | 0 ms | 1 ms | ACK válido; total 1 ms |
+| G ACK tardío | 0 ms | 0 ms | 0 ms | 0 ms | 15 ms | 15 ms | ACK válido; total 15 ms |
+
+A–E usan timeouts reducidos solo para terminar determinísticamente el arnés local; el valor real sigue siendo **8000 ms**. La ventana de autorización del dispositivo sigue siendo **1500 ms**. Ninguna cifra representa latencia física, REST/WSS de producción ni movimiento.
+
+Chromium local con HTML/módulos reales y servicios simulados: `1280×720`, sin overflow, video/Canvas alineados, DETENER visible, DOM sin IDs duplicados y 0 errores/advertencias de consola. Es emulación; no sustituye cámara, hardware o producción.

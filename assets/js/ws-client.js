@@ -95,6 +95,7 @@ export class WsClient {
     vehicleId = PROJECT_CONFIG.vehicleId,
     WebSocketImpl = globalThis.WebSocket,
     onEvent = () => {},
+    onSessionChange = () => {},
     onState = () => {},
     log = { add() {} },
     authMode = 'query',
@@ -105,6 +106,7 @@ export class WsClient {
     this.vehicleId = Number(vehicleId);
     this.WebSocketImpl = WebSocketImpl;
     this.onEvent = onEvent;
+    this.onSessionChange = onSessionChange;
     this.onState = onState;
     this.log = log;
     this.authMode = authMode;
@@ -124,6 +126,7 @@ export class WsClient {
     this.lastAckDiagnostic = null;
     this.ackHistory = [];
     this.deviceSession = null;
+    this.deviceSessionGeneration = 0;
     this.lastDeviceSequenceBySession = new Map();
   }
 
@@ -138,6 +141,7 @@ export class WsClient {
     this.closedByUser = false;
     this.generation += 1;
     this.deviceSession = null;
+    this.deviceSessionGeneration = 0;
     this.lastDeviceSequenceBySession.clear();
     this.lastAck = null;
     this.lastAckDiagnostic = null;
@@ -206,6 +210,42 @@ export class WsClient {
     this.vehicleId = next;
   }
 
+  updateDeviceSession(session) {
+    if (session === null) return;
+    if (this.deviceSession === null) {
+      this.deviceSession = session;
+      return;
+    }
+    if (session === this.deviceSession) return;
+    const previousSession = this.deviceSession;
+    this.deviceSession = session;
+    this.deviceSessionGeneration += 1;
+    for (const waiter of [...this.ackWaiters]) {
+      this.ackWaiters.delete(waiter);
+      clearTimeout(waiter.timer);
+      waiter.resolve(false);
+    }
+    for (const record of this.ackHistory) {
+      if (record.session === previousSession) record.invalidatedReason = 'cambio_sesion_dispositivo';
+    }
+    this.lastAckDiagnostic = {
+      accepted: false,
+      reason: 'cambio_sesion_dispositivo',
+      previousSession,
+      session,
+      sessionGeneration: this.deviceSessionGeneration,
+      at: Date.now(),
+    };
+    this.onSessionChange({
+      vehicleId: this.vehicleId,
+      previousSession,
+      session,
+      sessionGeneration: this.deviceSessionGeneration,
+      generation: this.generation,
+      at: Date.now(),
+    });
+  }
+
   handleMessage(raw) {
     let payload;
     try {
@@ -231,7 +271,7 @@ export class WsClient {
     this.lastValidEventSequence = ++this.eventSequence;
     if (payload.event === 'handshake_ack' || payload.event === 'device_ready') {
       const session = positiveNumber(payload.sesion ?? payload.registro?.sesion);
-      if (session !== null) this.deviceSession = session;
+      this.updateDeviceSession(session);
     }
     if (payload.event === 'estado_ack') {
       const ack = normalizeAckPayload(payload);
@@ -247,6 +287,7 @@ export class WsClient {
         receivedAt: this.lastValidEventAt,
         eventSequence: this.lastValidEventSequence,
         generation: this.generation,
+        sessionGeneration: this.deviceSessionGeneration,
         duplicate,
         waitResolution: 'pending',
         consumed: false,
@@ -265,6 +306,10 @@ export class WsClient {
           waitResolution: 'resolved',
           correlation: ack.commandId !== null ? 'vehiculo+id_comando+cursor' : 'vehiculo+codigo+sesion+secuencia+cursor',
         };
+        waiter.onCorrelated?.({
+          receivedAt: record.receivedAt,
+          correlatedAt: Date.now(),
+        });
         waiter.resolve(true);
       }
     }
@@ -272,8 +317,9 @@ export class WsClient {
   }
 
   isAckEligible(record, waiter) {
-    if (!record || record.consumed || !record.accepted || record.duplicate) return false;
+    if (!record || record.consumed || !record.accepted || record.duplicate || record.invalidatedReason) return false;
     if (record.vehicleId !== waiter.vehicleId || record.generation !== waiter.generation) return false;
+    if (record.sessionGeneration !== waiter.sessionGeneration) return false;
     if (waiter.expectedSession === null || record.session !== waiter.expectedSession) return false;
     if (waiter.commandCode === 0 && !record.stopEligible) return false;
     const idMatches = record.commandId === null || waiter.commandId === null
@@ -285,12 +331,13 @@ export class WsClient {
     return record.sequence === null || record.sequence > deviceSequenceAtRequest;
   }
 
-  waitForAck({ commandId, commandCode = null, vehicleId = this.vehicleId, timeoutMs = LIMITS.requestTimeoutMs, afterAt = 0, afterSequence = 0, frontier = null } = {}) {
+  waitForAck({ commandId, commandCode = null, vehicleId = this.vehicleId, timeoutMs = LIMITS.requestTimeoutMs, afterAt = 0, afterSequence = 0, frontier = null, onCorrelated = null } = {}) {
     const boundary = frontier && typeof frontier === 'object' ? frontier : null;
     const hasSessionBoundary = Boolean(
       boundary && Object.prototype.hasOwnProperty.call(boundary, 'session'),
     );
     const expectedSession = hasSessionBoundary ? boundary.session : this.deviceSession;
+    const expectedSessionGeneration = Number(boundary?.sessionGeneration ?? this.deviceSessionGeneration);
     const expectedGeneration = Number(boundary?.generation ?? this.generation);
     const deviceSequences = boundary?.lastSequence !== undefined
       ? new Map([[expectedSession === null ? 'unknown' : String(expectedSession), Number(boundary.lastSequence) || 0]])
@@ -300,6 +347,7 @@ export class WsClient {
       commandCode: commandCode === null ? null : Number(commandCode),
       vehicleId: Number(vehicleId),
       expectedSession,
+      sessionGeneration: expectedSessionGeneration,
       generation: expectedGeneration,
       deviceSequences,
       afterAt: Number(boundary?.capturedAt ?? afterAt ?? 0),
@@ -313,6 +361,10 @@ export class WsClient {
         waitResolution: 'resolved',
         correlation: early.commandId !== null ? 'vehiculo+id_comando+cursor' : 'vehiculo+codigo+sesion+secuencia+cursor',
       };
+      onCorrelated?.({
+        receivedAt: early.receivedAt,
+        correlatedAt: Date.now(),
+      });
       return Promise.resolve(true);
     }
     if (!this.isOpen()) return Promise.resolve(false);
@@ -324,6 +376,7 @@ export class WsClient {
           resolve(false);
         }, Math.max(1, Number(timeoutMs) || LIMITS.requestTimeoutMs)),
         resolve,
+        onCorrelated,
       };
       this.ackWaiters.add(waiter);
     });
@@ -382,6 +435,7 @@ export class WsClient {
     return Object.freeze({
       generation: this.generation,
       session,
+      sessionGeneration: this.deviceSessionGeneration,
       cursor: this.eventSequence,
       lastSequence: this.lastDeviceSequenceBySession.get(key) ?? 0,
       capturedAt: Date.now(),

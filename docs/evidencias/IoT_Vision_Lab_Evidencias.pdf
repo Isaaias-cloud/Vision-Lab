@@ -412,7 +412,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 15 0 R >>
 endobj
 15 0 obj
-<< /Length 553 >>
+<< /Length 2988 >>
 stream
 BT
 /F1 10 Tf
@@ -424,6 +424,35 @@ BT
 (No se hizo login real, no se enviaron comandos remotos, no se conecto hardware y no se) Tj T*
 (modificaron CONTROL, backend, firmware, RDS, EC2 ni CORS. La integridad actual de esos) Tj T*
 (sistemas permanece desconocida desde este workspace.) Tj T*
+() Tj T*
+(22. CV-06.3.15-D - CIERRE PUNTUAL DE CONDICIONES DE CARRERA) Tj T*
+(Punto de partida autorizado: 32eee32cd8021e74ad73b3a1993089f4fb1bf6c1. La revision de) Tj T*
+(contratos locales confirma que device_ready/handshake_ack establecen sesion y estado_ack usa) Tj T*
+(sesion/secuencia. Backend y firmware no estan en IoT_Vision_Lab y no fueron modificados.) Tj T*
+(Antes de corregir, la suite D presento 9 de 20 fallos: inferencia congelada con STOP) Tj T*
+(pendiente podia rehabilitar con ACK tardio; cambio de sesion en el mismo socket no) Tj T*
+(invalidaba waiters ni historial anterior; el controlador no invalidaba el contexto operativo) Tj T*
+(de la nueva sesion.) Tj T*
+(D-01: onSupervisionTick incluye pendingStop y abortAll incrementa generation antes de) Tj T*
+(deshabilitar. D-02: WsClient usa deviceSessionGeneration, invalida esperas, conserva) Tj T*
+(diagnostico sanitizado pero excluye el historial anterior, y notifica al controlador;) Tj T*
+(device_ready repetido de la misma sesion no cambia el estado. D-03: se registran instantes) Tj T*
+(separados de intencion, cancelacion, envio, REST, recepcion/correlacion ACK y) Tj T*
+(deshabilitacion.) Tj T*
+(Pruebas nuevas: tests/cv06315d-integration.test.js, 21 escenarios con CommandController,) Tj T*
+(RemoteCommandAdapter, ApiClient y WsClient reales; Fetch, WebSocket y temporizadores son) Tj T*
+(simulados. Resultado final de la suite: npm test 158/158.) Tj T*
+(Metricas simuladas: A inicial bloqueada 0.39 ms a solicitud y 14.42 ms a resolucion; B) Tj T*
+(renovacion bloqueada 0.18/14.98 ms; C renovacion 409 0.17/0.24 ms; D respuesta cercana) Tj T*
+(0.09/30.32 ms; E fetch cancelado 0.32/15.89 ms; STOP sin ACK envio 0, REST 1, total 30 ms;) Tj T*
+(ACK temprano 0/0/0?1, total 1 ms; ACK tardio 0/0/15?15, total 15 ms. Arneses A-E usan) Tj T*
+(timeouts de prueba reducidos; la configuracion real conserva REST 8000 ms y ventana de) Tj T*
+(dispositivo 1500 ms. Ninguna cifra es produccion ni latencia fisica.) Tj T*
+(Chromium local simulado: fixture HTML/modulos reales, 1280x720, scrollWidth/clientWidth) Tj T*
+(1280, scrollHeight/clientHeight 720, video y Canvas alineados, DETENER dentro del viewport,) Tj T*
+(IDs unicos y cero errores/advertencias observados. No hubo login real, comandos remotos,) Tj T*
+(hardware, COM, publicacion ni cambios fuera de IoT_Vision_Lab. Las pruebas fisicas,) Tj T*
+(produccion y movimiento fisico permanecen pendientes.) Tj T*
 () Tj T*
 ET
 endstream
@@ -449,5 +478,5 @@ xref
 trailer
 << /Size 16 /Root 1 0 R >>
 startxref
-28498
+30934
 %%EOF

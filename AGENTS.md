@@ -163,3 +163,12 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - La validez general de un ACK de movimiento no equivale a elegibilidad para confirmar DETENER. La espera de STOP exige además código 0 y correlación compatible con la frontera de operación.
 - HTTP 201, `entregado`, `ACK_RECIBIDO` y un ACK observado se mantienen como estados separados. `acknowledged=true` solo se establece ante ACK correlacionado; la simulación usa una confirmación explícitamente no física.
 - Una deshabilitación crítica invalida la operación anterior incluso si llega un ACK tardío; una operación obsoleta nunca puede completar, rearmar ni liberar el bloqueo vigente.
+
+## CV-06.3.15-D — condiciones de carrera residuales
+
+- `onSupervisionTick()` debe tratar `pendingStop` como trabajo crítico: una inferencia congelada invalida la generación, deshabilita y no permite que el ACK posterior rearme.
+- Una nueva sesión física se establece únicamente por `device_ready` o `handshake_ack` válido. La repetición de la misma sesión es idempotente; un cambio incrementa una generación de sesión independiente de la generación del socket.
+- Al cambiar la sesión, `WsClient` resuelve las esperas anteriores como no confirmadas, conserva el historial solo para diagnóstico sanitizado y excluye esos ACK de toda correlación posterior. No se reproducen comandos.
+- El controlador recibe el cambio de sesión, cancela renovaciones y operaciones del contexto anterior, deshabilita y solo permite una operación nueva después de una habilitación explícita y los requisitos vigentes.
+- Las métricas de STOP separan intención, cancelación de renovaciones, envío, respuesta REST, recepción/correlación ACK y deshabilitación. Los valores simulados no son latencia física ni de producción; se conservan `requestTimeoutMs=8000` y `deviceAuthorizationWindowMs=1500`.
+- Las regresiones D usan `CommandController`, `RemoteCommandAdapter`, `ApiClient` y `WsClient` reales; solo Fetch, WebSocket y temporizadores son simulados. No modificar gestos, geometría, calibración, umbrales, contratos ni infraestructura.

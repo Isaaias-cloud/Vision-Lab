@@ -279,7 +279,7 @@ const controller = new CommandController({
   ackTimeoutMs: LIMITS.requestTimeoutMs,
   getAckCursor: () => ws.getEventCursor(),
   getAckFrontier: () => ws.getAckFrontier(),
-  awaitAck: ({ command, vehicleId, timeoutMs, afterAt, afterSequence, commandCode, frontier }) => ws.waitForAck({
+  awaitAck: ({ command, vehicleId, timeoutMs, afterAt, afterSequence, commandCode, frontier, onCorrelated }) => ws.waitForAck({
     commandId: command.id_comando,
     commandCode: commandCode ?? command.codigo,
     vehicleId,
@@ -287,6 +287,7 @@ const controller = new CommandController({
     afterAt,
     afterSequence,
     frontier,
+    onCorrelated,
   }),
   onStateChange: (snapshot) => {
     lastControllerSnapshot = snapshot;
@@ -313,6 +314,7 @@ const controller = new CommandController({
 controller.setCatalog(catalog, true);
 
 const ws = new WsClient({
+  onSessionChange: (change) => controller.onDeviceSessionChanged(change),
   onEvent: (event) => {
     if (event.kind === 'auth_failure') {
       controller?.onSessionExpired();

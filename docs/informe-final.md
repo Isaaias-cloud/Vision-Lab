@@ -262,3 +262,39 @@ La reproducción sobre `4fff99a` confirmó cuatro fallos directos: ACK incomplet
 La máquina conserva `ARMED` solo tras ACK remoto correlacionado o confirmación explícitamente simulada; una deshabilitación manual/crítica permanece deshabilitada. El control físico no se infiere de HTTP 201, `entregado`, `ACK_RECIBIDO` ni de un ACK aislado.
 
 La suite final es **137/137**. La prueba Chromium local con fixture real, auth/REST/WSS simulados y Diagnóstico no mostró errores ni advertencias. Las métricas de STOP son exclusivamente simuladas; no se validó producción, firmware, cámara física ni movimiento.
+
+## CV-06.3.15-D — cierre puntual de condiciones de carrera
+
+### Hallazgos y correcciones
+
+| Hallazgo | Evidencia previa | Corrección implementada | Resultado |
+|---|---|---|---|
+| D-01 | `onSupervisionTick()` desarmaba mientras `pendingStop` seguía vivo sin invalidar su generación | `pendingStop` entra en `abortAll()` crítico; el ACK posterior queda obsoleto | No rearma ni libera renovaciones |
+| D-02 | cambio de `sesion` en el mismo socket no invalidaba waiters ni historial anterior | `deviceSessionGeneration`, invalidación inmediata de waiters, historial no elegible y callback de cambio | ACK viejo/nuevo para operación antigua rechazado |
+| D-03 | no se separaban todos los instantes de la parada | timestamps y duraciones de intención, cancelación, envío, REST, ACK y deshabilitación | Medición local reproducible |
+| D-04 | cobertura insuficiente de la secuencia integrada | 21 regresiones con `CommandController`, `RemoteCommandAdapter`, `ApiClient` y `WsClient` reales | 158/158 |
+
+La suite D fallaba en **9/20** escenarios antes de la corrección. Posteriormente pasan **21/21** escenarios D y **158/158** pruebas completas. La repetición de `device_ready` con la misma sesión es idempotente. Una sesión nueva invalida el contexto anterior y exige habilitación explícita posterior; no reproduce comandos.
+
+### Medición simulada de STOP
+
+| Escenario | intención→solicitud | resolución | STOP/REST | ACK recibido→correlacionado | resultado |
+|---|---:|---:|---:|---:|---|
+| Inicial bloqueada | 0.39 ms | 14.42 ms | — | — | timeout/cancelación simulada |
+| Renovación bloqueada | 0.18 ms | 14.98 ms | — | — | timeout/cancelación simulada |
+| Renovación 409 | 0.17 ms | 0.24 ms | — | — | rechazo HTTP 409 |
+| Respuesta cercana al timeout | 0.09 ms | 30.32 ms | — | — | respuesta HTTP observada |
+| Fetch cancelado | 0.32 ms | 15.89 ms | — | — | ejecución backend incierta |
+| STOP sin ACK | 0 ms | 1 ms | envío 0 / REST 1 ms | — | ACK ausente/incierto; total 30 ms |
+| ACK temprano | 0 ms | 0 ms | envío 0 / REST 0 ms | 0→1 ms | ACK válido; total 1 ms |
+| ACK tardío | 0 ms | 0 ms | envío 0 / REST 0 ms | 15→15 ms | ACK válido; total 15 ms |
+
+Los escenarios A–E reducen el timeout solo dentro del arnés para terminar rápido; la configuración de producción permanece en **8000 ms**. La ventana de autorización del dispositivo permanece en **1500 ms**. Estas métricas son locales, no físicas, no productivas y no demuestran movimiento.
+
+### Verificación D
+
+- `npm test`: **158/158**.
+- `verify:assets`: **5/5**.
+- `check:secrets`, sintaxis JS/MJS y `git diff --check`: **OK**; Chromium local ejecutado con servicios simulados.
+- Chromium simulado: `1280×720`, video/Canvas alineados, STOP visible, sin overflow, IDs únicos y sin errores de consola/CSP observados.
+- No se modificaron CONTROL, FastAPI, firmware, RDS, EC2, Caddy, CORS, cámara, gestos, calibración, umbrales, interfaz o contratos.

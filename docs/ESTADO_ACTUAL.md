@@ -321,3 +321,19 @@ Chromium final: fixture real con auth/REST/WSS simulados, STOP manual y Diagnós
 ### Siguiente acción exacta
 
 Esperar autorización explícita. No iniciar CV-06.3.16 ni CV-07.1.
+
+## CV-06.3.15-D — cierre puntual de condiciones de carrera (2026-12-02)
+
+- Punto de partida autorizado: `32eee32cd8021e74ad73b3a1993089f4fb1bf6c1`.
+- Contrato local revisado: `device_ready`/`handshake_ack` establecen `sesion`; `estado_ack` usa sesión y secuencia. Las fuentes backend/firmware no pertenecen a este workspace y no se modificaron.
+- Reproducción antes de corregir: la nueva suite D tenía **9/20 fallos**: ACK tardío podía rehabilitar tras inferencia congelada; esperas y ACK históricos de sesión anterior seguían elegibles; el controlador no invalidaba el contexto al cambiar sesión.
+- D-01 corregido: `onSupervisionTick()` incluye `pendingStop` y usa `abortAll()` para incrementar generación antes de deshabilitar. El ACK posterior puede conservar diagnóstico, pero queda `ACK_VALIDO_CONTEXTO_OBSOLETO` y no rearma.
+- D-02 corregido: `WsClient` mantiene `deviceSessionGeneration`, invalida waiters al cambiar sesión, marca historial anterior como no elegible y notifica `onSessionChange`. La misma sesión repetida es idempotente. El controlador cancela renovaciones/operaciones y exige habilitación explícita posterior.
+- D-03/D-04: métricas separadas en `lastStopCompleted` y 21 regresiones integradas con módulos reales; Fetch, WebSocket y temporizadores son los únicos servicios simulados.
+- Métricas observadas en fixture: timeout inicial 14.4 ms y renovación 15.0 ms con arneses de 8 ms; 409 en 0.24 ms; respuesta cercana a timeout 30.3 ms con arnés de 30 ms; fetch cancelado 15.9 ms; STOP sin ACK total 30 ms; ACK temprano 1 ms; ACK tardío 15 ms. Son mediciones locales del arnés, no producción.
+- Límites reales conservados: REST `8000 ms`; ventana de autorización del dispositivo `1500 ms`. No se derivan garantías físicas desde esos valores.
+- Chromium local: fixture real, autenticación/REST/WSS simulados, viewport `1280x720`, `scrollWidth=clientWidth=1280`, `scrollHeight=clientHeight=720`, video `747.25×419.74`, Canvas `746.20×419.74`, DETENER dentro del viewport, IDs duplicados ausentes y 0 errores/advertencias observados.
+
+### Siguiente acción exacta CV-06.3.15-D
+
+Ejecutar verificaciones finales, regenerar PDF, crear exportación y ZIP con manifiesto, crear commit local y detenerse. No iniciar CV-06.3.16, CV-07.1 ni pruebas físicas.
