@@ -120,6 +120,7 @@ Esperar confirmación del usuario para iniciar una validación guiada local. El 
 - Se corrigieron únicamente las etiquetas descriptivas 9/10: pulgar derecho interior hacia la izquierda y exterior hacia la derecha. No se modificaron geometría, umbrales, calibración ni códigos.
 - `npm test`: **97/97**; `verify:assets`: **5/5**; `check:secrets`: **OK**; sintaxis y diff: **OK**.
 - Navegador local: `http://localhost:5500/` activo. Se verificó login en 1366×768 y 390×844 sin credenciales. La vista principal autenticada, mediciones de scroll y capturas completas quedan pendientes porque no se realizó login automatizado.
+- Commit local CV-06.3.4: `0cd6d0d` (sin push).
 
 ### Siguiente acción exacta CV-06.3.4
 
