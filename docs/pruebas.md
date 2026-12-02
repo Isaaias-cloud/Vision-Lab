@@ -375,3 +375,17 @@ La reproducción previa de la suite D presentó **9/20 fallos**. Después de la 
 A–E usan timeouts reducidos solo para terminar determinísticamente el arnés local; el valor real sigue siendo **8000 ms**. La ventana de autorización del dispositivo sigue siendo **1500 ms**. Ninguna cifra representa latencia física, REST/WSS de producción ni movimiento.
 
 Chromium local con HTML/módulos reales y servicios simulados: `1280×720`, sin overflow, video/Canvas alineados, DETENER visible, DOM sin IDs duplicados y 0 errores/advertencias de consola. Es emulación; no sustituye cámara, hardware o producción.
+## CV-07.2-B — demostración remota (pendiente de validación remota)
+
+| Prueba | Resultado | Evidencia / limitación |
+|---|---|---|
+| Contrato del endpoint DEMO_REMOTA | Aprobada local | 6 pruebas backend aisladas |
+| Publicación solo a clientes JWT | Aprobada en fixture | el manager no entrega al canal de dispositivo |
+| Códigos 7/11 | Aprobada en fixture | rechazados con 403 |
+| Hardware conectado | Aprobada en fixture | publicación bloqueada con 409 |
+| Rate limit | Aprobada en fixture | 200 ms por usuario/vehículo, DETENER exento |
+| Frontend modo explícito | Aprobada local | `npm test`: 164/164 |
+| WSS externo con JWT | Pendiente | no se realizó conexión remota |
+| REST/WSS de producción y ejecución física | Pendiente | prohibidos en esta fase |
+
+La suite backend completa terminó en 166 aprobadas, 43 omitidas y 2 advertencias no bloqueantes. La publicación `DEMO_REMOTA` no es ACK, entrega al ESP ni movimiento físico.

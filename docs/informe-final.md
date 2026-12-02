@@ -298,3 +298,10 @@ Los escenarios A–E reducen el timeout solo dentro del arnés para terminar rá
 - `check:secrets`, sintaxis JS/MJS y `git diff --check`: **OK**; Chromium local ejecutado con servicios simulados.
 - Chromium simulado: `1280×720`, video/Canvas alineados, STOP visible, sin overflow, IDs únicos y sin errores de consola/CSP observados.
 - No se modificaron CONTROL, FastAPI, firmware, RDS, EC2, Caddy, CORS, cámara, gestos, calibración, umbrales, interfaz o contratos.
+## CV-07.2-B — cierre local de implementación
+
+Se implementó un canal de demostración remota separado del control físico. El cliente debe seleccionar `DEMO_REMOTA` explícitamente; el backend exige JWT y autorización por vehículo, no requiere dispositivo, no escribe RDS y publica solo a clientes WSS autorizados. `entregado=false`, `ejecutado_fisico=false` y `ack=NO_APLICA` son parte del contrato y no se fabrican confirmaciones.
+
+Resultado local: frontend 164/164; backend aislado 6/6; backend completo 166 aprobadas, 43 omitidas y 2 advertencias. Se conservaron las pruebas físicas/producción como pendientes. No hubo login real, comandos remotos, hardware, firmware, RDS de producción, push ni despliegue.
+
+La causa posible de un cierre 1006 externo no puede determinarse sin handshake y logs: se debe revisar ruta/esquema, HTTP 101, TLS, proxy/Caddy, autenticación JWT, expiración/revocación, `Origin` y red. El código 1006 es sintético del cliente, no una trama enviada por el backend.

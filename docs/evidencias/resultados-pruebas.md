@@ -190,3 +190,12 @@ La prueba local no equivale a cámara, ACK físico, ESP8266 ni vehículo real. N
 | Producción/hardware | Pendiente; no ejecutado |
 
 La variante anidada observada se normaliza localmente. No se presenta como contrato autenticado ni como evidencia de movimiento físico.
+
+## CV-07.2-B
+
+- Frontend: **164/164**.
+- Backend aislado: **6/6**.
+- Backend completo: **166 aprobadas, 43 omitidas, 2 advertencias**.
+- DEMO_REMOTA: evento solo para clientes JWT; `entregado=false`, `ejecutado_fisico=false`, `ack=NO_APLICA`.
+- WSS externo, REST/WSS de producción y ejecución física: **pendientes**; no se realizaron.
+- Cierre 1006: diagnóstico documentado, sin atribución concluyente sin handshake y logs de infraestructura.

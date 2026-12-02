@@ -4,6 +4,7 @@ import {
   AUTHORIZATION_STATES,
   authorizationFromHttpStatus,
   authorizationFromWsClose,
+  canUseRemoteDemo,
   canUseRemoteCommands,
 } from '../assets/js/authorization.js';
 
@@ -79,5 +80,21 @@ test('el control real exige hardware conectado y no lo confunde con diagnóstico
   assert.equal(canUseRemoteCommands(base), true);
   assert.equal(canUseRemoteCommands({ ...base, deviceConnected: false }), false);
   assert.equal(canUseRemoteCommands({ ...base, authorization: AUTHORIZATION_STATES.AUTHENTICATED }), false);
+});
+
+test('la demostración remota exige preparación y rechaza hardware conectado', () => {
+  const base = {
+    authorization: AUTHORIZATION_STATES.AUTHORIZED,
+    authenticated: true,
+    apiOk: true,
+    rdsConnected: true,
+    wssOpen: true,
+    calibrated: true,
+    catalogReal: true,
+  };
+  assert.equal(canUseRemoteDemo({ ...base, deviceConnected: false }), true);
+  assert.equal(canUseRemoteDemo({ ...base, deviceConnected: true }), false);
+  assert.equal(canUseRemoteDemo({ ...base, blocked: true }), false);
+  assert.equal(canUseRemoteDemo({ ...base, calibrated: false }), false);
 });
 

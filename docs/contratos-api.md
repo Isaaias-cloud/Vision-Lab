@@ -182,3 +182,9 @@ El backend publica `id_vehiculo`, `id_comando`, `codigo`, `origen` y `timestamp`
 ## 24. Código local vs desplegado
 
 No es verificable desde este entorno (sin respuesta HTTP remota). El backend local tiene cambios sin commitear listados en `auditoria-inicial.md`; se documenta la diferencia como **pendiente**, no se asume despliegue.
+
+## 25. Endpoint local de demostración remota CV-07.2-B
+
+El backend local añade `POST /vehiculos/{id_vehiculo}/demo-remota/comando` para publicar un evento efímero únicamente a clientes WSS JWT autorizados. Solicita `{"id_comando": 25}` y responde `202` con `modo: "DEMO_REMOTA"`, `estado_entrega: "PUBLICADO_DEMO_REMOTA"`, `entregado: false`, `ejecutado_fisico: false`, `ack: "NO_APLICA"` y `clientes_publicados`.
+
+No actualiza estado, historial, ejecución manual ni RDS, no requiere ESP8266 y no llama a `broadcast_to_devices`. Se rechazan códigos 7 y 11, publicaciones demasiado rápidas (`429`) y cualquier conexión de hardware presente (`409`). La autorización de vehículo conserva las reglas ADMIN/USUARIO existentes. Este endpoint es una publicación de demostración, no una validación autenticada de REST/WSS de producción: su disponibilidad remota y despliegue no han sido comprobados.

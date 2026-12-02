@@ -412,7 +412,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 15 0 R >>
 endobj
 15 0 obj
-<< /Length 2988 >>
+<< /Length 4317 >>
 stream
 BT
 /F1 10 Tf
@@ -454,6 +454,23 @@ BT
 (hardware, COM, publicacion ni cambios fuera de IoT_Vision_Lab. Las pruebas fisicas,) Tj T*
 (produccion y movimiento fisico permanecen pendientes.) Tj T*
 () Tj T*
+(23. CV-07.2-B - DEMOSTRACION REMOTA JWT/WSS) Tj T*
+(Se implemento un endpoint local separado: POST /vehiculos/{id_vehiculo}/demo-remota/comando.) Tj T*
+(Requiere JWT y autorizacion por vehiculo, valida el catalogo, bloquea codigos 7 y 11, limita) Tj T*
+(la frecuencia y rechaza cualquier conexion de hardware. Publica solo a clientes WSS) Tj T*
+(autorizados; no escribe RDS, no crea ACK, no invoca el canal de dispositivos y no representa) Tj T*
+(ejecucion fisica.) Tj T*
+(El evento demo_remota_comando informa modo DEMO_REMOTA, PUBLICADO_DEMO_REMOTA,) Tj T*
+(entregado=false, ejecutado_fisico=false y ack=NO_APLICA. El frontend exige modo explicito,) Tj T*
+(calibracion, catalogo, API/RDS/WSS y ausencia de hardware. La simulacion local y las) Tj T*
+(protecciones del control fisico se conservan.) Tj T*
+(Resultado local: npm test 164/164; backend aislado 6/6; suite backend 166 aprobadas, 43) Tj T*
+(omitidas y 2 advertencias. No se realizo login real, conexion WSS remota, escritura RDS,) Tj T*
+(comando remoto, hardware, push ni despliegue.) Tj T*
+(Un cierre WebSocket 1006 es sintetico del cliente y no permite atribuir por si solo un fallo) Tj T*
+(al JWT. Deben revisarse ruta, HTTP 101, TLS, proxy Upgrade, expiracion/autorizacion, Origin,) Tj T*
+(red y logs correlacionados. Validacion remota pendiente.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
@@ -478,5 +495,5 @@ xref
 trailer
 << /Size 16 /Root 1 0 R >>
 startxref
-30934
+32263
 %%EOF

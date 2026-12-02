@@ -5,7 +5,7 @@ import {
 } from './config.js';
 import { EventLog, sanitizeObject } from './event-log.js';
 import { LabUI } from './ui.js';
-import { ApiClient, RemoteCommandAdapter } from './api-client.js';
+import { ApiClient, RemoteCommandAdapter, RemoteDemoAdapter } from './api-client.js';
 import { AuthSession } from './auth-session.js';
 import { Connectivity, STATUS } from './connectivity.js';
 import { createCatalog, simulatedCatalog } from './command-catalog.js';
@@ -28,6 +28,7 @@ import {
   AUTHORIZATION_STATES,
   authorizationFromHttpStatus,
   authorizationFromWsClose,
+  canUseRemoteDemo,
   canUseRemoteCommands,
 } from './authorization.js';
 
@@ -89,6 +90,7 @@ let cameraFrames = 0;
 let inferenceFrames = 0;
 let sessions = { camera: 0, ws: 0 };
 let mode = MODES.LOCAL_SIMULATION;
+let remoteDemoBlocked = false;
 let lastControllerSnapshot = null;
 
 const camera = new CameraController({
@@ -270,6 +272,21 @@ const remote = new RemoteCommandAdapter({
   },
 });
 
+const remoteDemo = new RemoteDemoAdapter({
+  api,
+  vehicleId: 0,
+  onResponse: ({ payload }) => {
+    controller?.setRuntimeDiagnostics({
+      rest: 'HTTP 202 · DEMO_REMOTA',
+      delivery: 'PUBLICADO_DEMO_REMOTA · sin movimiento físico',
+      ack: 'NO_APLICA · demostración remota',
+    });
+    ui.setHttp('HTTP 202 · DEMO_REMOTA');
+    ui.setEntrega('PUBLICADO_DEMO_REMOTA · sin movimiento físico');
+    ui.setAck(`No aplica · clientes=${payload?.clientes_publicados ?? '—'}`);
+  },
+});
+
 const controller = new CommandController({
   adapter: simulation,
   catalog,
@@ -325,6 +342,16 @@ const ws = new WsClient({
       updateRemoteReadiness();
       return;
     }
+    const physicalDeviceDetected = event.event === 'device_connected'
+      || event.event === 'device_ready'
+      || (event.event === 'estado_actual' && event.device_conectado === true);
+    if (mode === MODES.REMOTE_DEMO && physicalDeviceDetected) {
+      remoteDemoBlocked = true;
+      controller.disable('Dispositivo físico detectado: demostración remota bloqueada');
+      ui.setVehicleAvailability('Demostración remota bloqueada: se detectó una conexión de hardware.', 'warning');
+      ui.setEntrega('DEMO_REMOTA BLOQUEADA · hardware detectado');
+      log.add('warn', 'Dispositivo físico detectado durante DEMO_REMOTA; publicación detenida', null, 'wss');
+    }
     ui.setWs(`${event.event} · id_vehículo=${event.id_vehiculo}`);
     if (typeof event.entregado === 'boolean') {
       ui.setEntrega(`${event.estado_entrega ?? (event.entregado ? 'entregado' : 'sin dispositivo')}`);
@@ -346,6 +373,13 @@ const ws = new WsClient({
     } else if (event.estado_entrega === 'ACK_RECIBIDO') {
       ui.setAck('ACK recibido · no prueba movimiento físico');
       controller.setRuntimeDiagnostics({ wss: event.event, ack: 'ACK recibido' });
+    } else if (event.event === 'demo_remota_comando') {
+      ui.setAck('No aplica · demostración remota sin ACK físico');
+      controller.setRuntimeDiagnostics({
+        wss: 'demo_remota_comando',
+        delivery: 'PUBLICADO_DEMO_REMOTA · sin movimiento físico',
+        ack: 'NO_APLICA · demostración remota',
+      });
     }
     // Un evento WSS nunca sustituye al resultado HTTP ni prueba ejecución física.
     connectivity.observeWsEvent(event);
@@ -361,6 +395,10 @@ const ws = new WsClient({
     controller?.setRuntimeDiagnostics({ wss: `${state}: ${detail}` });
     connectivity.setWssState(state);
     if (state === 'disconnected') controller?.onWsError();
+    if (mode === MODES.REMOTE_DEMO && state === 'disconnected') {
+      remoteDemoBlocked = true;
+      controller?.blockAutoArm(`WSS no disponible: ${detail}`);
+    }
     if (state === 'online') setAuthorizationState(AUTHORIZATION_STATES.AUTHORIZED);
     if (state === 'disconnected' && detail === 'Sesión duplicada') {
       setAuthorizationState(authorizationFromWsClose(4409));
@@ -385,7 +423,8 @@ ui.setDiagnosticEnabled(PROJECT_CONFIG.diagnosticsEnabled);
 ui.setOverlay('Cámara apagada', 'off');
 
 function setAdapterForMode(nextMode) {
-  controller.adapter = nextMode === MODES.LOCAL_SIMULATION ? simulation : remote;
+  controller.adapter = nextMode === MODES.LOCAL_SIMULATION
+    ? simulation : nextMode === MODES.REMOTE_DEMO ? remoteDemo : remote;
 }
 
 function currentVehicleId() {
@@ -414,6 +453,14 @@ function armHint() {
       ['WSS conectado', controller.requirements.ws],
       ['ESP8266 conectado', controller.requirements.deviceConnected],
     );
+  } else if (mode === MODES.REMOTE_DEMO) {
+    required.push(
+      ['autorización del vehículo', controller.requirements.authorization],
+      ['API disponible', controller.requirements.api],
+      ['RDS disponible', controller.requirements.rdsConnected],
+      ['WSS conectado', controller.requirements.ws],
+      ['demostración remota disponible', controller.requirements.remoteDemoAvailable],
+    );
   }
   const missing = required.filter(([, ready]) => !ready).map(([label]) => label);
   if (missing.length > 0) return [`Control bloqueado: falta ${missing.join(' y ')}.`, 'warning'];
@@ -438,6 +485,7 @@ function returnToLogin(message = '', status = '') {
   authorizedVehicles = [];
   selectedVehicle = null;
   remoteCatalog = null;
+  remoteDemoBlocked = false;
   calibration = resetCalibration(calibration);
   autoCalibrationSince = null;
   autoCalibrationAttempted = false;
@@ -468,6 +516,7 @@ async function selectAuthorizedVehicle(vehicle) {
   ws.disconnect({ silent: true });
   if (camera.active) cerrarCamara();
   selectedVehicle = vehicle ?? null;
+  remoteDemoBlocked = false;
   remoteCatalog = null;
   controller.setVehicle(nextId);
   if (nextId > 0) remote.setVehicle(nextId);
@@ -498,6 +547,7 @@ async function selectAuthorizedVehicle(vehicle) {
   catalog = null;
   controller.setCatalog(null, false);
   ui.setMode(mode);
+  if (mode === MODES.REMOTE_DEMO) ui.setEntrega('Demostración remota — Sin movimiento físico');
   ui.renderGestureTable(null);
   ui.setEntrega('Sin catálogo real');
   connectivity.start();
@@ -581,12 +631,25 @@ function updateRemoteReadiness() {
     deviceConnected: connectivity.state.device === STATUS.CONNECTED,
     catalogReal: Boolean(remoteCatalog && !remoteCatalog.simulated),
   });
+  const remoteDemoReady = canUseRemoteDemo({
+    authorization: authorizationState,
+    authenticated: auth.isAuthenticated(),
+    apiOk: connectivity.state.api === STATUS.OK,
+    rdsConnected: connectivity.state.rds === STATUS.CONNECTED,
+    wssOpen: ws.isOpen(),
+    deviceConnected: connectivity.state.device === STATUS.CONNECTED,
+    calibrated: isCalibratedBoth(),
+    catalogReal: Boolean(remoteCatalog && !remoteCatalog.simulated),
+    blocked: remoteDemoBlocked,
+  });
   controller.setRequirements({
     catalogValid: Boolean(remoteCatalog && !remoteCatalog.simulated),
     authorization: authorizationState === AUTHORIZATION_STATES.AUTHORIZED,
     api: connectivity.state.api === STATUS.OK,
     ws: ws.isOpen(),
+    rdsConnected: connectivity.state.rds === STATUS.CONNECTED,
     deviceConnected: connectivity.state.device === STATUS.CONNECTED,
+    remoteDemoAvailable: remoteDemoReady,
     calibrated: isCalibratedBoth(),
   });
   if (isCalibratedBoth()) controller.autoArm('calibración completada');
@@ -597,17 +660,23 @@ function updateRemoteReadiness() {
 
 function changeMode(next) {
   if (!Object.values(MODES).includes(next)) return;
-  if (next === MODES.REMOTE_DIAGNOSTIC && !auth.isAuthenticated()) {
+  if ((next === MODES.REMOTE_DIAGNOSTIC || next === MODES.REMOTE_DEMO) && !auth.isAuthenticated()) {
     log.add('warn', 'El diagnóstico remoto requiere una cuenta autorizada', null, 'ui');
     document.getElementById('sel-modo').value = mode;
     return;
   }
-  if (next === MODES.REMOTE_COMMANDS && !remoteCatalog) {
+  if ((next === MODES.REMOTE_COMMANDS || next === MODES.REMOTE_DEMO) && !remoteCatalog) {
     log.add('warn', 'Control real no disponible: primero debe cargarse el catálogo autorizado.', null, 'ui');
     document.getElementById('sel-modo').value = mode;
     ui.setVehicleAvailability('Control real pendiente: catálogo autorizado no disponible.', 'warning');
     return;
   }
+  if (next === MODES.REMOTE_DEMO && connectivity.state.device === STATUS.CONNECTED) {
+    ui.setVehicleAvailability('Demostración remota bloqueada: primero debe desconectarse el hardware.', 'warning');
+    document.getElementById('sel-modo').value = mode;
+    return;
+  }
+  if (next === MODES.REMOTE_DEMO) remoteDemoBlocked = false;
   if (next !== MODES.LOCAL_SIMULATION && remoteCatalog) {
     catalog = remoteCatalog;
     controller.setCatalog(catalog, true);
@@ -629,6 +698,7 @@ function changeMode(next) {
     connectivity.start();
     void connectivity.checkOnce();
     if (!ws.isOpen() && auth.getAccessToken()) ws.connect(auth.getAccessToken());
+    if (mode === MODES.REMOTE_DEMO) ui.setEntrega('Demostración remota — Sin movimiento físico');
   }
   log.add('info', `Modo cambiado a ${mode}`, null, 'ui');
   updateRemoteReadiness();

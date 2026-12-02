@@ -115,3 +115,9 @@ La evidencia física histórica recibida por el usuario mostró una variante don
 ```
 
 El cliente normaliza esta variante y correlaciona DETENER por vehículo, código 0, estado/validez, sesión conocida, secuencia nueva y frontera local de conexión/solicitud. Esto no convierte la relación REST↔WSS en un identificador inequívoco ni prueba movimiento físico. El backend y firmware no están presentes en el workspace; la variante se mantiene como evidencia observada, no como una modificación del contrato del servidor.
+
+## 11. Evento CV-07.2-B `demo_remota_comando`
+
+El endpoint local de demostración remota puede publicar a `active_connections` un evento con `modo: "DEMO_REMOTA"`, `estado_entrega: "PUBLICADO_DEMO_REMOTA"`, `entregado: false`, `ejecutado_fisico: false` y `ack: "NO_APLICA"`, además de vehículo, comando, código y nombre. Solo lo reciben clientes autenticados mediante JWT y autorizados para el vehículo. No se publica al conjunto de dispositivos, no se almacena en RDS y no se reproduce al reconectar hardware. Si el backend observa una conexión de hardware, rechaza la publicación con `409`.
+
+Una conexión externa debe usar JWT de cliente, nunca `device_token`. El cierre 1006 sigue siendo un diagnóstico del cliente y no una evidencia de rechazo JWT: se deben revisar el HTTP del handshake, la ruta, TLS, `Upgrade`, proxy/Caddy y logs correlacionados. No se realizó esa conexión remota.

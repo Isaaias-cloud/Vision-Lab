@@ -45,3 +45,19 @@ export function canUseRemoteCommands({
     && authenticated && apiOk && rdsConnected && wssOpen
     && deviceConnected && catalogReal;
 }
+
+export function canUseRemoteDemo({
+  authorization = AUTHORIZATION_STATES.UNVERIFIED,
+  authenticated = false,
+  apiOk = false,
+  rdsConnected = false,
+  wssOpen = false,
+  deviceConnected = false,
+  calibrated = false,
+  catalogReal = false,
+  blocked = false,
+} = {}) {
+  return authorization === AUTHORIZATION_STATES.AUTHORIZED
+    && authenticated && apiOk && rdsConnected && wssOpen
+    && calibrated && catalogReal && !deviceConnected && !blocked;
+}

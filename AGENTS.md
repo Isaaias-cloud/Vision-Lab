@@ -172,3 +172,11 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - El controlador recibe el cambio de sesión, cancela renovaciones y operaciones del contexto anterior, deshabilita y solo permite una operación nueva después de una habilitación explícita y los requisitos vigentes.
 - Las métricas de STOP separan intención, cancelación de renovaciones, envío, respuesta REST, recepción/correlación ACK y deshabilitación. Los valores simulados no son latencia física ni de producción; se conservan `requestTimeoutMs=8000` y `deviceAuthorizationWindowMs=1500`.
 - Las regresiones D usan `CommandController`, `RemoteCommandAdapter`, `ApiClient` y `WsClient` reales; solo Fetch, WebSocket y temporizadores son simulados. No modificar gestos, geometría, calibración, umbrales, contratos ni infraestructura.
+
+## CV-07.2-B — demostración remota
+
+- `DEMO_REMOTA` es un modo explícito y separado del control físico. Requiere JWT, autorización por vehículo, catálogo real, API/RDS/WSS, calibración válida y ausencia de hardware.
+- El endpoint backend publica únicamente a clientes WSS JWT autorizados; no escribe RDS, no crea ACK, no transmite al ESP8266 y no debe fabricar ejecución física. Los códigos 7 y 11 siguen fuera del canal remoto.
+- Nunca usar `device_token` como credencial de observador ni registrar JWT, URLs autenticadas, imágenes, video o landmarks. No enviar comandos remotos, hacer login real, conectar hardware, desplegar o hacer push sin autorización explícita.
+- El cierre WebSocket 1006 es sintético del cliente: revisar ruta, HTTP 101, TLS, `Upgrade`, proxy, JWT, `Origin`, red y logs correlacionados antes de atribuir la causa.
+- Conservar la simulación local, el STOP y las protecciones del control físico; distinguir siempre evento publicado, entrega al dispositivo, ACK y ejecución física.

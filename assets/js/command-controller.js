@@ -92,7 +92,9 @@ export class CommandController {
       authorization: false,
       api: false,
       ws: false,
+      rdsConnected: false,
       deviceConnected: false,
+      remoteDemoAvailable: false,
       calibrated: false,
     };
     this.closed = false;
@@ -246,6 +248,10 @@ export class CommandController {
   canArm() {
     if (this.mode === MODES.REMOTE_DIAGNOSTIC) return false;
     const base = ['catalogValid', 'calibrated'];
+    if (this.mode === MODES.REMOTE_DEMO) {
+      return [...base, 'authorization', 'api', 'ws', 'rdsConnected', 'remoteDemoAvailable']
+        .every((key) => this.requirements[key] === true);
+    }
     if (this.mode === MODES.REMOTE_COMMANDS) {
       return [...base, 'authorization', 'api', 'ws', 'deviceConnected']
         .every((key) => this.requirements[key] === true);
@@ -677,6 +683,7 @@ export class CommandController {
     this.setState(CONTROL_STATES.STOPPING, reason);
     this.setRuntimeDiagnostics({ operation: `STOP#${operation.id}` });
     let safeToRemainArmed = Boolean(keepArmed);
+    const remoteDemoStop = operation.mode === MODES.REMOTE_DEMO;
     try {
       if (!operation.command) throw new Error('DETENER no disponible en el catálogo');
       if (!operation.adapter?.sendStop) throw new Error('Transporte de DETENER no disponible');
@@ -735,6 +742,8 @@ export class CommandController {
         operation.confirmation = 'ACK_VALIDO';
       } else if (simulatedStop) {
         operation.confirmation = 'SIMULADO_NO_FISICO';
+      } else if (remoteDemoStop) {
+        operation.confirmation = 'DEMO_REMOTA_SIN_ACK';
       }
     } catch (error) {
       this.logEvent('error', 'No se pudo solicitar DETENER', { detail: error?.message ?? 'error' });
@@ -745,7 +754,7 @@ export class CommandController {
       if (this.pendingStop === operation) {
         this.pendingStop = null;
         this.stopPending = false;
-        const confirmed = operation.acknowledged || operation.simulated;
+        const confirmed = operation.acknowledged || operation.simulated || remoteDemoStop;
         const current = operation.generation === this.generation && !this.manualDisabled;
         const completed = operation.transportAccepted && confirmed && current;
         const confirmation = !current && operation.acknowledged
@@ -775,6 +784,7 @@ export class CommandController {
           transportAccepted: operation.transportAccepted,
           acknowledged: operation.acknowledged,
           simulated: operation.simulated,
+          remoteDemo: remoteDemoStop,
           completed,
           confirmation,
           timings,

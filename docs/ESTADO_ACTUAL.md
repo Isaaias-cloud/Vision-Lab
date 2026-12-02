@@ -349,3 +349,16 @@ Ejecutar verificaciones finales, regenerar PDF, crear exportación y ZIP con man
 ### Siguiente acción exacta
 
 Comprobar la exportación/ZIP final, registrar el último commit local de continuidad y detenerse. No iniciar CV-06.3.16, CV-07.1 ni pruebas físicas.
+
+## CV-07.2-B — demostración remota JWT/WSS (2026-12-02)
+
+- Autorización recibida para editar localmente `Proyecto_carrito/python-apis` e `IoT_Vision_Lab`, ejecutar pruebas aisladas y crear commits locales separados. Push, despliegue, RDS de producción, hardware, firmware y comandos reales siguen prohibidos.
+- Implementado backend local: `POST /vehiculos/{id_vehiculo}/demo-remota/comando`, autorización por vehículo, catálogo autorizado, bloqueo de códigos 7/11, límite de publicación, rechazo si hay hardware y publicación exclusivamente a clientes WSS JWT. No se escribe RDS, no se crea ACK y no se transmite al ESP8266.
+- Implementado frontend local: modo explícito `DEMO_REMOTA`, adapter REST, evento WSS, requisitos de calibración/catálogo/RDS/WSS y bloqueo automático si aparece hardware. El transporte físico y la simulación local se conservan.
+- Pruebas observadas: frontend **164/164**; backend aislado **6/6**; backend completo **166 aprobadas, 43 omitidas, 2 advertencias**. No son pruebas autenticadas de producción.
+- Diagnóstico 1006 documentado: cierre sintético local; quedan por correlacionar handshake HTTP 101, TLS, proxy/Caddy, ruta, JWT y logs cuando exista autorización de validación remota.
+- Sin login real, escritura RDS, hardware, firmware, comandos remotos, push o despliegue. Commit backend local: `27443362459bdce459515fea5c06139916b56fd4`; Vision Lab queda en el commit local actual de `HEAD`.
+
+### Siguiente acción exacta CV-07.2-B
+
+Verificación y commits locales completados. Detenerse antes de cualquier despliegue o push y esperar autorización explícita para validar WSS/REST remoto.

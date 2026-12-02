@@ -10,7 +10,7 @@ import { isRecord, redact } from './event-log.js';
 export const KNOWN_EVENTS = Object.freeze([
   'estado_actual', 'nuevo_movimiento', 'device_connected', 'device_disconnected',
   'device_ready', 'estado_ack', 'telemetria_dispositivo', 'error',
-  'auto_stop', 'demo_stop', 'handshake_ack',
+  'auto_stop', 'demo_stop', 'demo_remota_comando', 'handshake_ack',
 ]);
 
 function parseBoolean(value) {

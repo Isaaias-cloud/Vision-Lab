@@ -17,6 +17,7 @@ const STATE_LABELS = Object.freeze({
 const MODE_LABELS = Object.freeze({
   [MODES.LOCAL_SIMULATION]: ['◆', 'Simulación local'],
   [MODES.REMOTE_DIAGNOSTIC]: ['◇', 'Diagnóstico (solo lectura)'],
+  [MODES.REMOTE_DEMO]: ['◎', 'Demostración remota'],
   [MODES.REMOTE_COMMANDS]: ['▣', 'Control real supervisado'],
 });
 

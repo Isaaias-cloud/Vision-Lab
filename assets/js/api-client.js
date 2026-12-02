@@ -3,7 +3,7 @@
  * Contratos verificados en docs/contratos-api.md. Sin secretos en el repositorio.
  */
 
-import { LIMITS, PROJECT_CONFIG, commandPath } from './config.js';
+import { LIMITS, PROJECT_CONFIG, commandPath, remoteDemoCommandPath } from './config.js';
 import { sanitizeObject } from './event-log.js';
 
 export class ApiError extends Error {
@@ -49,6 +49,20 @@ export function validateCommandResponse(payload, expectedId) {
     && (payload.entregado === undefined || typeof payload.entregado === 'boolean')
     && (payload.id_ejecucion === undefined || payload.id_ejecucion === null
         || typeof payload.id_ejecucion === 'string');
+}
+
+export function validateRemoteDemoResponse(payload, expectedId) {
+  return isRecord(payload)
+    && payload.modo === 'DEMO_REMOTA'
+    && Number(payload.id_comando) === Number(expectedId)
+    && Number.isInteger(Number(payload.id_vehiculo))
+    && typeof payload.codigo === 'number'
+    && typeof payload.comando === 'string'
+    && payload.estado_entrega === 'PUBLICADO_DEMO_REMOTA'
+    && payload.entregado === false
+    && payload.ejecutado_fisico === false
+    && payload.ack === 'NO_APLICA'
+    && Number.isInteger(Number(payload.clientes_publicados));
 }
 
 export function buildCommandPayload(command, { connected = true, origin = 'MANUAL', idEjecucion = null } = {}) {
@@ -226,6 +240,21 @@ export class ApiClient {
     }
     return payload;
   }
+
+  async sendRemoteDemoCommand(vehicleId, command, { signal } = {}) {
+    if (!isRecord(command) || !Number.isInteger(command.id_comando)) {
+      throw new TypeError('Comando inválido para demostración remota');
+    }
+    const payload = await this.request(remoteDemoCommandPath(vehicleId), {
+      method: 'POST',
+      body: { id_comando: Number(command.id_comando) },
+      signal,
+    });
+    if (!validateRemoteDemoResponse(payload, command.id_comando)) {
+      throw new ApiError('La respuesta de demostración remota no coincide con la solicitud.');
+    }
+    return payload;
+  }
 }
 
 /**
@@ -308,6 +337,75 @@ export class RemoteCommandAdapter {
         beforeSend,
         operationId,
       }));
+    this.pendingStops.set(stopKey, request);
+    request.finally(() => {
+      if (this.pendingStops.get(stopKey) === request) this.pendingStops.delete(stopKey);
+    }).catch(() => {});
+    return request;
+  }
+}
+
+/** Adaptador efímero: publica solo a clientes autorizados, nunca renueva. */
+export class RemoteDemoAdapter {
+  constructor({ api, vehicleId, onResponse = () => {} } = {}) {
+    this.api = api;
+    this.vehicleId = Number(vehicleId);
+    this.onResponse = onResponse;
+    this.inFlight = false;
+    this.pendingRequest = null;
+    this.pendingStops = new Map();
+  }
+
+  setVehicle(vehicleId) {
+    const next = Number(vehicleId);
+    if (!Number.isInteger(next) || next <= 0) throw new TypeError('Vehículo remoto inválido');
+    this.vehicleId = next;
+  }
+
+  async _send(command, { vehicleId = this.vehicleId, operationId = null } = {}) {
+    if (this.inFlight) throw new Error('Solicitud de demostración remota superpuesta');
+    this.inFlight = true;
+    const request = (async () => {
+      const sentAt = Date.now();
+      const payload = await this.api.sendRemoteDemoCommand(vehicleId, command);
+      this.onResponse({ origin: 'DEMO_REMOTA', vehicleId, payload: sanitizeObject(payload) });
+      return {
+        ok: true,
+        id_comando: payload.id_comando,
+        codigo: payload.codigo ?? command.codigo,
+        entregado: false,
+        idEjecucion: null,
+        remoteDemo: true,
+        httpStatus: 202,
+        sentAt,
+        completedAt: Date.now(),
+        operationId,
+      };
+    })();
+    this.pendingRequest = request;
+    try {
+      return await request;
+    } finally {
+      if (this.pendingRequest === request) this.pendingRequest = null;
+      this.inFlight = false;
+    }
+  }
+
+  sendInitial({ command, vehicleId = this.vehicleId, operationId = null }) {
+    return this._send(command, { vehicleId, operationId });
+  }
+
+  sendRenewal() {
+    return Promise.resolve({ ok: false, remoteDemo: true, reason: 'DEMO_REMOTA no admite renovaciones físicas' });
+  }
+
+  sendStop({ command, vehicleId = this.vehicleId, operationId = null }) {
+    const stopKey = String(Number(vehicleId));
+    const existingStop = this.pendingStops.get(stopKey);
+    if (existingStop) return existingStop;
+    const pending = this.pendingRequest;
+    const request = (pending ? pending.catch(() => null) : Promise.resolve())
+      .then(() => this._send(command, { vehicleId: Number(vehicleId), operationId }));
     this.pendingStops.set(stopKey, request);
     request.finally(() => {
       if (this.pendingStops.get(stopKey) === request) this.pendingStops.delete(stopKey);

@@ -192,6 +192,15 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Usar las implementaciones reales de `CommandController`, `RemoteCommandAdapter`, `ApiClient` y `WsClient`; simular únicamente Fetch, WebSocket y temporizadores en local.
 - Mantener sin cambios CONTROL, FastAPI, firmware, RDS, EC2, Caddy, CORS, gestos, geometría, calibración, umbrales, interfaz, catálogo, contratos y timeouts de producción.
 - No realizar login real, comandos remotos, conexión de hardware/COM, pruebas físicas, publicación ni push. No presentar ACK, HTTP 201 o `entregado` como movimiento físico.
+
+## CV-07.2-B — demostración remota local autorizada
+
+- Se autoriza editar localmente `Proyecto_carrito/python-apis` e `IoT_Vision_Lab`, ejecutar pruebas aisladas y crear commits locales separados.
+- Se autoriza implementar el endpoint de demostración y la publicación WSS exclusiva para clientes autenticados mediante JWT, sin canal de hardware.
+- Se prohíben push, despliegue, escrituras RDS de producción, modificaciones de hardware/firmware, login real y envío de comandos reales.
+- Deben conservarse autenticación, autorización por vehículo, STOP, límites de códigos, bloqueo ante hardware, renovación y todas las protecciones del control físico.
+- No se puede usar ni documentar `device_token` como credencial de observador. No almacenar ni transmitir credenciales, imágenes, vídeo o landmarks.
+- La validación remota y la explicación final de un cierre WebSocket 1006 quedan pendientes de autorización y evidencia de red; la simulación local no se presenta como producción.
 - Actualizar continuidad, pruebas, autorizaciones, informe y PDF; exportar a `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups\auditoria_cv0615d`, verificar hashes y crear `auditoria_cv0615d.zip` únicamente tras las verificaciones finales.
 
 ## Continuación autorizada CV-06.3.15-C

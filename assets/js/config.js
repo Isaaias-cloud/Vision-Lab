@@ -18,6 +18,7 @@ export const PROJECT_CONFIG = Object.freeze({
 
   commandMethod: 'POST',
   commandPath: '/vehiculos/{id}/comando',
+  remoteDemoCommandPath: '/vehiculos/{id}/demo-remota/comando',
   vehicleWsPath: '/ws/vehiculo/{id}',
   healthPath: '/health',
   databaseHealthPath: '/health/db',
@@ -42,6 +43,7 @@ export const PROJECT_CONFIG = Object.freeze({
 export const MODES = Object.freeze({
   LOCAL_SIMULATION: 'LOCAL_SIMULATION',
   REMOTE_DIAGNOSTIC: 'REMOTE_DIAGNOSTIC',
+  REMOTE_DEMO: 'REMOTE_DEMO',
   REMOTE_COMMANDS: 'REMOTE_COMMANDS',
 });
 
@@ -135,6 +137,10 @@ export const GESTURE_DEFAULTS = Object.freeze({
 
 export function commandPath(vehicleId) {
   return PROJECT_CONFIG.commandPath.replace('{id}', encodeURIComponent(String(vehicleId)));
+}
+
+export function remoteDemoCommandPath(vehicleId) {
+  return PROJECT_CONFIG.remoteDemoCommandPath.replace('{id}', encodeURIComponent(String(vehicleId)));
 }
 
 export function vehicleWsPath(vehicleId) {
