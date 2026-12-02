@@ -33,3 +33,10 @@ test('el fixture de navegador carga index.html, app.js y mocks solo locales', as
   assert.match(mock, /requestFullscreen/);
   assert.doesNotMatch(mock, /api[_-]?key|secret|password\s*:/i);
 });
+
+test('los cambios de modo y vehículo cancelan antes de reemplazar el adaptador', async () => {
+  const app = await readFile(new URL('assets/js/app.js', root), 'utf8');
+  assert.match(app, /controller\.setMode\(mode\);\s*setAdapterForMode\(mode\);/);
+  assert.match(app, /controller\.setVehicle\(nextId\);/);
+  assert.match(app, /getAckFrontier: \(\) => ws\.getAckFrontier\(\)/);
+});

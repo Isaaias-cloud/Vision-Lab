@@ -285,3 +285,44 @@ test('no acepta ACK anidado sin sesión/secuencia conocidas', () => {
     event: 'estado_ack', id_vehiculo: '1', valido: 'true', registro: 'invalid',
   }).reason, 'registro_invalido');
 });
+
+test('correlaciona ACK temprano con frontera capturada antes del envío efectivo', async () => {
+  const { ws } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.open();
+  socket.emit('message', { data: JSON.stringify({
+    event: 'handshake_ack', id_vehiculo: 1, sesion: 2, protocolo: 2,
+  }) });
+  const frontier = ws.getAckFrontier();
+  socket.emit('message', { data: JSON.stringify({
+    event: 'estado_ack', id_vehiculo: 1, valido: true,
+    registro: { sesion: 2, secuencia: 54, codigo: 0, estado: 'ACEPTADO' },
+  }) });
+  socket.emit('message', { data: JSON.stringify({
+    event: 'device_ready', id_vehiculo: 1, sesion: 2,
+  }) });
+  assert.equal(await ws.waitForAck({ commandCode: 0, vehicleId: 1, frontier, timeoutMs: 25 }), true);
+  const diagnostic = ws.getAckDiagnostic();
+  assert.equal(diagnostic.sequence, 54);
+  assert.equal(diagnostic.eventSequence, 2);
+  assert.equal(diagnostic.waitResolution, 'resolved');
+});
+
+test('la frontera no acepta ACK de otra generación WSS ni códigos vacíos', async () => {
+  const { ws } = makeClient();
+  ws.connect('token');
+  const first = FakeSocket.instances.at(-1);
+  first.open();
+  first.emit('message', { data: JSON.stringify({ event: 'handshake_ack', id_vehiculo: 1, sesion: 2 }) });
+  const frontier = ws.getAckFrontier();
+  ws.disconnect({ silent: true });
+  ws.connect('token-nuevo');
+  const second = FakeSocket.instances.at(-1);
+  second.open();
+  assert.equal(await ws.waitForAck({ commandCode: 0, vehicleId: 1, frontier, timeoutMs: 5 }), false);
+  assert.equal(normalizeAckPayload({
+    event: 'estado_ack', id_vehiculo: 1, valido: true,
+    registro: { sesion: 2, secuencia: 55, codigo: null, estado: 'ACEPTADO' },
+  }).reason, 'codigo_ausente_o_invalido');
+});

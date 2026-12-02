@@ -291,3 +291,25 @@ Regresión total: **119/119**. Los fixtures verifican también el siguiente gest
 ### Cierre técnico
 
 La suite completa terminó en **119/119**; recursos **5/5**, secretos **OK**, sintaxis **31/31** y `git diff --check` correctos. El PDF de evidencias quedó en 5 páginas y fue revisado visualmente. Chromium local en `127.0.0.1:5500` cargó el HTML real con login ficticio, sin IDs duplicados, sin overflow horizontal y con los tres controles de seguridad visibles; no se observaron errores ni advertencias de consola. La validación física y autenticada de producción permanece pendiente.
+
+## CV-06.3.15-B — concurrencia y controlador integral
+
+| Área | Resultado | Evidencia / limitación |
+|---|---:|---|
+| Regresión completa | **128/128** | 119 existentes + 9 casos nuevos; no se modificó la tabla de gestos |
+| ACK WSS temprano | **Aprobado en fixture** | frontera capturada antes del envío efectivo; no es WSS de producción |
+| Reentrada inicial | **Aprobado en fixture** | segundo gesto bloqueado; gesto distinto cancela sin encolar |
+| Contexto mutable | **Aprobado en fixture** | STOP conserva vehículo/adaptador de la operación original |
+| STOP concurrente/duplicado | **Aprobado en fixture** | serialización por vehículo y bloqueo de operaciones obsoletas |
+| Respuestas tardías | **Aprobado en fixture** | no limpian ni rearman una operación posterior |
+| Recursos | **5/5** | hashes de modelo/WASM verificados |
+| Secretos | **OK** | no se detectaron patrones de credenciales |
+| Sintaxis | **OK** | todos los JS/MJS del workspace pasan `node --check` |
+| Navegador local | **Aprobado en emulación** | HTML real, módulos reales, auth/REST/WSS simulados, 0 errores/advertencias observados |
+| Viewport 1280x720 | **Medido** | sin overflow; video/Canvas alineados; DETENER dentro del viewport |
+| Viewports 1366/1440/1920/390/360 | **Pendiente** | no se extrapola aprobación; requiere medición específica |
+| Hardware, cámara física, FPS y producción | **Pendiente** | prohibidos en esta fase; no equivalen los fixtures |
+
+Las 9 regresiones nuevas cubren: solicitud inicial pendiente, gesto distinto durante la solicitud, STOP manual sin movimiento, parada antigua frente a una operación posterior, cancelación por supervisión, ACK temprano, frontera WSS obsoleta/código vacío, STOP conservando el vehículo original y el orden seguro de cambio de adaptador.
+
+El tiempo máximo extremo a extremo de parada no fue medido: los tests son deterministas y no incluyen latencia real de REST/WSS. Se conserva esta limitación para no presentar una métrica inventada.

@@ -270,3 +270,25 @@ Ejecutar verificación final de assets, secretos, sintaxis, Chromium local con r
 ### Siguiente acción exacta
 
 Crear el commit local verificado de CV-06.3.14 y detenerse. No iniciar CV-06.3.15, CV-06.3.3 ni CV-07.1.
+
+## CV-06.3.15-B — controlador integral y concurrencia (2026-12-02)
+
+- Punto de partida autorizado: `08b32b204be8ada4981d060e5d708525c8dbccf7`; continuidad funcional desde la auditoría CV-06.3.15-A.
+- Causas corregidas: ACK WSS temprano que se perdía al registrar la espera después de la respuesta REST; reentrada durante `sendInitial`; STOP que podía conservar contexto mutable; respuestas tardías que podían limpiar una operación nueva; cambio de modo/vehículo que abortaba con el adaptador equivocado; STOP duplicado y diagnósticos que perdían la frontera de ACK.
+- Corrección localizada: identidad inmutable de operación, generación y contexto de vehículo/adaptador; bloqueo de solicitudes iniciales; serialización y deduplicación de STOP por vehículo; frontera de ACK capturada inmediatamente antes del envío; historial efímero y sanitizado de ACK; descarte de respuestas obsoletas.
+- Se conservan geometría, calibración, gestos, umbrales, catálogo, autenticación, armado explícito, REST/WSS, CSP, pérdida de seguimiento y separación STOP/DESARMAR. No se modificaron CONTROL, FastAPI, RDS, EC2, Caddy, CORS ni firmware.
+- Regresión: `npm test` **128/128**; `verify:assets` **5/5**; `check:secrets` **OK**; sintaxis de JS/MJS **OK**; `git diff --check` **OK**. Se añadieron 9 regresiones deterministas sobre las 119 existentes.
+- Chromium local con HTML y módulos reales, autenticación/REST/WSS simulados: login ficticio, panel autenticado, WSS simulado, Diagnóstico de operaciones asíncronas, DETENER visible y alineación video/Canvas. En `1280x720`, no hubo overflow y DETENER quedó dentro del viewport. No se utilizaron credenciales reales ni se enviaron comandos remotos.
+- Responsividad en 1366x768, 1440x900, 1920x1080, 390x844 y 360x800: **pendiente de una nueva medición específica de esta fase**; no se declara aprobada por extrapolación. La prueba Chromium usada es emulación y no sustituye dispositivos físicos.
+- La integridad actual de CONTROL/backend permanece **desconocida** desde este workspace; se conserva la evidencia histórica de contratos y pruebas previas.
+
+### Siguiente acción exacta CV-06.3.15-B
+
+PDF de evidencias regenerado a 5 páginas y revisado visualmente sin cortes, solapamientos ni texto ilegible. Exportación externa completada en `C:\Users\agapo\Documents\Tec\Semestre 9\IoT\Proyecto_carrito_backups\auditoria_cv0615b`, con manifiesto SHA-256 y sin credenciales/datos sensibles.
+
+### Siguiente acción exacta CV-06.3.15-B
+
+Ejecutar la verificación final del árbol, crear el commit local verificado y detenerse para revisión independiente. No iniciar CV-06.3.16 ni CV-07.1 sin autorización explícita.
+
+Commit local creado con mensaje `fix: serialize controller operations and correlate early acks`; el hash final debe consultarse con `git rev-parse HEAD`. El árbol quedó limpio tras la creación; no se hicieron push ni publicaciones.
+Servidor local disponible en `http://localhost:5500/`, enlazado únicamente a `127.0.0.1`; no se abrió exposición externa.

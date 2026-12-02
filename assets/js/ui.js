@@ -56,6 +56,9 @@ export class LabUI {
       diagPalmaDerecha: el('diag-palma-derecha'), diagCandidato: el('diag-candidato'),
       diagPulgarIzquierda: el('diag-pulgar-izquierda'), diagPulgarDerecha: el('diag-pulgar-derecha'),
       diagEstabilidad: el('diag-estabilidad'), diagTemporal: el('diag-temporal'), diagRechazo: el('diag-rechazo'),
+      diagIntencion: el('diag-intencion'), diagEjecucion: el('diag-ejecucion'), diagInicial: el('diag-inicial'),
+      diagParada: el('diag-parada'), diagFrontera: el('diag-frontera'), diagTiempos: el('diag-tiempos'),
+      diagTardias: el('diag-tardias'),
       ultimaDeshabilitacion: el('diag-ultima-deshabilitacion'), transiciones: el('diag-transiciones'),
       selModo: el('sel-modo'),
       fullscreenBar: el('camera-fullscreen-bar'), fullscreenActiveCommand: el('fullscreen-active-command'),
@@ -196,6 +199,19 @@ export class LabUI {
     this.refs.transiciones.textContent = transitions.length
       ? transitions.map((entry) => JSON.stringify(entry)).join('\n')
       : '—';
+    this.refs.diagIntencion.textContent = snapshot?.manualDisabled
+      ? 'DESHABILITADA explícitamente'
+      : snapshot?.armed ? 'HABILITADA' : 'NO HABILITADA';
+    this.refs.diagEjecucion.textContent = `${snapshot?.state ?? '—'} · ${snapshot?.reason ?? '—'}`;
+    this.refs.diagInicial.textContent = snapshot?.pendingInitial
+      ? `#${snapshot.pendingInitial.id} · código ${snapshot.pendingInitial.code} · vehículo ${snapshot.pendingInitial.vehicleId}`
+      : 'Ninguna';
+    this.refs.diagParada.textContent = snapshot?.pendingStop
+      ? `#${snapshot.pendingStop.id} · vehículo ${snapshot.pendingStop.vehicleId} · código ${snapshot.pendingStop.code}`
+      : 'Ninguna';
+    this.refs.diagFrontera.textContent = snapshot?.runtimeDiagnostics?.ackBoundary ?? '—';
+    this.refs.diagTiempos.textContent = snapshot?.runtimeDiagnostics?.stopDuration ?? '—';
+    this.refs.diagTardias.textContent = String(snapshot?.runtimeDiagnostics?.lateResponses ?? 0);
   }
 
   diagnosticText() {
@@ -203,6 +219,13 @@ export class LabUI {
       `Última deshabilitación: ${this.refs.ultimaDeshabilitacion.textContent}`,
       'Transiciones:',
       this.refs.transiciones.textContent,
+      `Intención: ${this.refs.diagIntencion.textContent}`,
+      `Ejecución: ${this.refs.diagEjecucion.textContent}`,
+      `Solicitud inicial: ${this.refs.diagInicial.textContent}`,
+      `Parada: ${this.refs.diagParada.textContent}`,
+      `Frontera ACK: ${this.refs.diagFrontera.textContent}`,
+      `Duración de parada: ${this.refs.diagTiempos.textContent}`,
+      `Respuestas tardías: ${this.refs.diagTardias.textContent}`,
     ].join('\n');
   }
 

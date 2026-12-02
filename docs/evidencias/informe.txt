@@ -1,6 +1,6 @@
 IOT VISION LAB - INFORME DE EVIDENCIAS
 Laboratorio independiente de vision por computadora - excavadora IoT
-Fecha: 2026-12-01
+Fecha: 2026-12-02
 
 1. OBJETIVO
 Construir un laboratorio modular, seguro y documentado para reconocer hasta dos manos, interpretar gestos y traducirlos en comandos compatibles con la plataforma IoT existente, sin modificar CONTROL, backend, RDS ni firmware.
@@ -115,3 +115,11 @@ La prueba es emulada. No hay fuentes locales de CONTROL/firmware para inspeccion
 La reproduccion previa confirmo que el ACK anidado real llegaba a la interfaz pero no resolvia waitForAck porque el cliente exigia id_comando top-level. Se normalizan valido, id_vehiculo y registro.sesion/secuencia/codigo/estado sin asumir tipos. Un STOP se confirma solo con ACK valido, estado ACEPTADO, codigo 0, vehiculo esperado, sesion vigente cuando se conoce y secuencia/cursor posteriores.
 Se regresaron los tres casos observados: AVANZAR con secuencia 34, RETROCEDER con 41 y GIRAR_DERECHA con 46. Tambien se rechazo ACK previo, duplicado, de otra sesion, codigo incorrecto y valido=false. Un ACK aceptado conserva ARMADO y permite el siguiente gesto; un ACK ausente o incierto mantiene la parada segura.
 Resultado: npm test 119/119. La variante es evidencia observada y fixture local; no es validacion autenticada de REST/WSS ni prueba de movimiento fisico. No se hizo login real, no se enviaron comandos remotos ni se conecto hardware. Backend y firmware no estan en el workspace.
+
+20. CV-06.3.15-B - CORRECCION INTEGRAL DEL CONTROLADOR
+La auditoria CV-06.3.15-A confirmo dos carreras: un ACK WSS podia llegar antes del registro de waitForAck y una segunda intencion podia entrar mientras sendInitial estaba pendiente. La correccion crea la identidad de operacion antes del primer await, conserva contexto inmutable de vehiculo/adaptador/generacion, serializa STOP y descarta respuestas tardias.
+WsClient conserva un historial efimero de ACK normalizados y usa una frontera capturada inmediatamente antes del envio efectivo. Filtra generacion, sesion, cursor, secuencia, vehiculo, codigo y estado. Api-client y simulation-adapter conservan el contexto del envio; app cambia modo y adaptador en orden seguro. Diagnostico muestra estado operativo sin tokens, credenciales, imagenes ni landmarks.
+Se conservaron gestos, geometria, calibracion, umbrales, autenticacion, armado explicito, contratos REST/WSS, CSP y perdida de seguimiento. No se modificaron CONTROL, FastAPI, RDS, EC2, Caddy, CORS ni firmware.
+Resultado: npm test 128/128 (119 previas + 9 regresiones), verify-assets 5/5, check-secrets OK, sintaxis JS/MJS correcta y git diff --check OK. Chromium local con HTML y modulos reales y servicios simulados verifico login ficticio, panel autenticado, WSS, Diagnostico y DETENER; en 1280x720 no hubo overflow ni errores/advertencias observados.
+La medicion especifica de 1366x768, 1440x900, 1920x1080, 390x844 y 360x800 queda pendiente y no se declara aprobada. Tampoco se validan camara fisica, gestos, FPS, REST/WSS autenticado de produccion, ESP8266 ni movimiento fisico. No se hizo login real, no se enviaron comandos remotos y no se conecto hardware.
+El tiempo maximo extremo a extremo de parada no fue medido: los fixtures usan promesas controladas y no representan latencia REST/WSS de produccion. No se inventa una metrica.

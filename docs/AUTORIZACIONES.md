@@ -176,3 +176,12 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Mantener filtros de vehículo, código 0, validez, estado aceptado, frontera temporal, cursor, secuencia, sesión/generación y conexión; ACK ausente o incierto debe conservar el desarme seguro.
 - Ejecutar solo fixtures locales, pruebas automatizadas y navegador simulado. No hacer login real, enviar REST/WSS remoto, conectar hardware/COM, publicar ni modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware.
 - Actualizar continuidad, pruebas y evidencias; registrar un commit local y detenerse antes de CV-06.3.15/CV-07.1.
+
+## Continuación autorizada CV-06.3.15-B
+
+- Corregir exclusivamente la concurrencia del controlador, ACK temprano, reentrada inicial, contexto inmutable de vehículo/adaptador, STOP duplicado, respuestas tardías y diagnósticos operativos.
+- Añadir regresiones deterministas y probar el HTML/módulos reales con autenticación, REST y WSS simulados localmente.
+- Mantener gestos, geometría, calibración, umbrales, catálogo, autenticación, armado explícito, REST/WSS, CSP y límites de pérdida de seguimiento sin cambios.
+- Exportar los módulos corregidos y pruebas nuevas a la carpeta externa de auditoría indicada, sin credenciales, tokens, video ni landmarks.
+- Actualizar continuidad, pruebas, informe y PDF; ejecutar tests, recursos, secretos, sintaxis y diff; crear únicamente un commit local.
+- Prohibido login real, comandos REST/WSS remotos, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, publicación o push. No marcar como aprobadas pruebas físicas ni responsividad no medida en esta fase.

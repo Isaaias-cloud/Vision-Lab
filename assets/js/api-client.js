@@ -240,6 +240,7 @@ export class RemoteCommandAdapter {
     this.onResponse = onResponse;
     this.inFlight = false;
     this.pendingRequest = null;
+    this.pendingStops = new Map();
   }
 
   setVehicle(vehicleId) {
@@ -248,16 +249,18 @@ export class RemoteCommandAdapter {
     this.vehicleId = next;
   }
 
-  async _send(command, origin, idEjecucion) {
+  async _send(command, origin, idEjecucion, { vehicleId = this.vehicleId, beforeSend = null, operationId = null } = {}) {
     if (this.inFlight) throw new Error('Solicitud remota superpuesta');
     this.inFlight = true;
     const request = (async () => {
-      const payload = await this.api.sendCommand(this.vehicleId, command, {
+      const sentAt = Date.now();
+      const ackBoundary = typeof beforeSend === 'function' ? beforeSend({ sentAt, vehicleId, operationId }) : null;
+      const payload = await this.api.sendCommand(vehicleId, command, {
         connected: Boolean(this.connected()),
         origin,
         idEjecucion,
       });
-      this.onResponse({ origin, payload: sanitizeObject(payload) });
+      this.onResponse({ origin, vehicleId, payload: sanitizeObject(payload) });
       return {
         ok: true,
         id_comando: payload.id_comando,
@@ -265,6 +268,8 @@ export class RemoteCommandAdapter {
         entregado: payload.entregado ?? null,
         idEjecucion: typeof payload.id_ejecucion === 'string' ? payload.id_ejecucion : null,
         httpStatus: 201,
+        sentAt,
+        ackBoundary,
       };
     })();
     this.pendingRequest = request;
@@ -276,23 +281,36 @@ export class RemoteCommandAdapter {
     }
   }
 
-  sendInitial({ command }) {
-    return this._send(command, 'MANUAL', null);
+  sendInitial({ command, vehicleId = this.vehicleId, operationId = null }) {
+    return this._send(command, 'MANUAL', null, { vehicleId, operationId });
   }
 
-  sendRenewal({ command, token }) {
+  sendRenewal({ command, token, vehicleId = this.vehicleId, operationId = null }) {
     if (typeof token !== 'string' || !token) {
       return Promise.resolve({ ok: false, reason: 'Sin identificador de ejecución emitido por el servidor' });
     }
-    return this._send(command, 'RENOVACION_MANUAL', token);
+    return this._send(command, 'RENOVACION_MANUAL', token, { vehicleId, operationId });
   }
 
-  sendStop({ command }) {
+  sendStop({ command, vehicleId = this.vehicleId, beforeSend = null, operationId = null }) {
     // DETENER: origen MANUAL, sin id_ejecucion. No se renueva.
     // Si una renovación está en vuelo, esperar su resultado evita que la
     // exclusión de solicitudes convierta una parada normal en un desarmado.
+    const fixedVehicleId = Number(vehicleId);
+    const stopKey = String(fixedVehicleId);
+    const existingStop = this.pendingStops.get(stopKey);
+    if (existingStop) return existingStop;
     const pending = this.pendingRequest;
-    if (!pending) return this._send(command, 'MANUAL', null);
-    return pending.catch(() => null).then(() => this._send(command, 'MANUAL', null));
+    const request = (pending ? pending.catch(() => null) : Promise.resolve())
+      .then(() => this._send(command, 'MANUAL', null, {
+        vehicleId: fixedVehicleId,
+        beforeSend,
+        operationId,
+      }));
+    this.pendingStops.set(stopKey, request);
+    request.finally(() => {
+      if (this.pendingStops.get(stopKey) === request) this.pendingStops.delete(stopKey);
+    }).catch(() => {});
+    return request;
   }
 }

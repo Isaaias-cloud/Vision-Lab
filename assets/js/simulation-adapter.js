@@ -26,6 +26,10 @@ export class SimulationAdapter {
     this.counts[kind] += 1;
     try {
       await Promise.resolve();
+      const sentAt = Date.now();
+      const ackBoundary = kind === 'stop' && typeof payload.beforeSend === 'function'
+        ? payload.beforeSend({ sentAt, vehicleId: payload.vehicleId, operationId: payload.operationId })
+        : null;
       this.sequence += 1;
       const simulated = true;
       if (kind === 'initial') {
@@ -57,6 +61,8 @@ export class SimulationAdapter {
         entregado: this.simulatedDeviceConnected,
         idEjecucion: kind === 'initial' ? this.active.idEjecucion : null,
         httpStatus: 201,
+        sentAt,
+        ackBoundary,
       };
     } finally {
       this.inFlight = false;

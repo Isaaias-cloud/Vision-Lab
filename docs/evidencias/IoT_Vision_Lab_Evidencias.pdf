@@ -20,7 +20,7 @@ BT
 40 805 Td
 (IOT VISION LAB - INFORME DE EVIDENCIAS) Tj T*
 (Laboratorio independiente de vision por computadora - excavadora IoT) Tj T*
-(Fecha: 2026-12-01) Tj T*
+(Fecha: 2026-12-02) Tj T*
 () Tj T*
 (1. OBJETIVO) Tj T*
 (Construir un laboratorio modular, seguro y documentado para reconocer hasta dos manos,) Tj T*
@@ -332,7 +332,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 13 0 R >>
 endobj
 13 0 obj
-<< /Length 2288 >>
+<< /Length 4337 >>
 stream
 BT
 /F1 10 Tf
@@ -367,6 +367,30 @@ BT
 (se enviaron comandos remotos ni se conecto hardware. Backend y firmware no estan en el) Tj T*
 (workspace.) Tj T*
 () Tj T*
+(20. CV-06.3.15-B - CORRECCION INTEGRAL DEL CONTROLADOR) Tj T*
+(La auditoria CV-06.3.15-A confirmo dos carreras: un ACK WSS podia llegar antes del registro) Tj T*
+(de waitForAck y una segunda intencion podia entrar mientras sendInitial estaba pendiente. La) Tj T*
+(correccion crea la identidad de operacion antes del primer await, conserva contexto) Tj T*
+(inmutable de vehiculo/adaptador/generacion, serializa STOP y descarta respuestas tardias.) Tj T*
+(WsClient conserva un historial efimero de ACK normalizados y usa una frontera capturada) Tj T*
+(inmediatamente antes del envio efectivo. Filtra generacion, sesion, cursor, secuencia,) Tj T*
+(vehiculo, codigo y estado. Api-client y simulation-adapter conservan el contexto del envio;) Tj T*
+(app cambia modo y adaptador en orden seguro. Diagnostico muestra estado operativo sin) Tj T*
+(tokens, credenciales, imagenes ni landmarks.) Tj T*
+(Se conservaron gestos, geometria, calibracion, umbrales, autenticacion, armado explicito,) Tj T*
+(contratos REST/WSS, CSP y perdida de seguimiento. No se modificaron CONTROL, FastAPI, RDS,) Tj T*
+(EC2, Caddy, CORS ni firmware.) Tj T*
+(Resultado: npm test 128/128 \(119 previas + 9 regresiones\), verify-assets 5/5, check-secrets) Tj T*
+(OK, sintaxis JS/MJS correcta y git diff --check OK. Chromium local con HTML y modulos reales) Tj T*
+(y servicios simulados verifico login ficticio, panel autenticado, WSS, Diagnostico y) Tj T*
+(DETENER; en 1280x720 no hubo overflow ni errores/advertencias observados.) Tj T*
+(La medicion especifica de 1366x768, 1440x900, 1920x1080, 390x844 y 360x800 queda pendiente y) Tj T*
+(no se declara aprobada. Tampoco se validan camara fisica, gestos, FPS, REST/WSS autenticado) Tj T*
+(de produccion, ESP8266 ni movimiento fisico. No se hizo login real, no se enviaron comandos) Tj T*
+(remotos y no se conecto hardware.) Tj T*
+(El tiempo maximo extremo a extremo de parada no fue medido: los fixtures usan promesas) Tj T*
+(controladas y no representan latencia REST/WSS de produccion. No se inventa una metrica.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
@@ -389,5 +413,5 @@ xref
 trailer
 << /Size 14 /Root 1 0 R >>
 startxref
-24453
+26502
 %%EOF

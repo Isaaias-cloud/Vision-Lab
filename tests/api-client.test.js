@@ -180,3 +180,30 @@ test('DETENER espera una renovación en vuelo y se envía aunque esta termine en
   ]);
 });
 
+test('DETENER conserva el vehículo original aunque el adaptador cambie de vehículo mientras espera', async () => {
+  const calls = [];
+  let releaseRenewal;
+  const renewal = new Promise((resolve) => { releaseRenewal = resolve; });
+  const api = {
+    sendCommand: async (vehicleId, command, options) => {
+      calls.push({ vehicleId, code: command.codigo, origin: options.origin });
+      if (options.origin === 'RENOVACION_MANUAL') {
+        await renewal;
+        return { message: 'ok', id_comando: command.id_comando, entregado: true, id_ejecucion: null };
+      }
+      return { message: 'ok', id_comando: command.id_comando, entregado: true, id_ejecucion: null };
+    },
+  };
+  const adapter = new RemoteCommandAdapter({ api, vehicleId: 1 });
+  const renewalPromise = adapter.sendRenewal({ command: AVANZAR, token: 'servidor', vehicleId: 1 });
+  const stopPromise = adapter.sendStop({ command: STOP, vehicleId: 1 });
+  adapter.setVehicle(2);
+  releaseRenewal();
+  await renewalPromise;
+  await stopPromise;
+  assert.deepEqual(calls, [
+    { vehicleId: 1, code: 1, origin: 'RENOVACION_MANUAL' },
+    { vehicleId: 1, code: 0, origin: 'MANUAL' },
+  ]);
+});
+

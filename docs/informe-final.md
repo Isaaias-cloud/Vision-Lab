@@ -208,3 +208,39 @@ La causa raíz fue una discrepancia de forma y tipos: `WsClient` exigía `id_com
 Se añadió normalización estricta, correlación por vehículo/código 0/estado aceptado/validez, sesión conocida, secuencia nueva y frontera temporal/cursor de la conexión. Se conservó compatibilidad limitada con fixtures antiguos y se mantuvo la regla de que ACK/entrega no prueban movimiento físico. La interfaz muestra rechazo cuando el ACK no es válido o correlacionable.
 
 Regresiones: tres secuencias observadas (`34`, `41`, `46`), ACK previo/duplicado, sesión/código/vehículo inválidos, `valido=false`, campos anidados ausentes y continuidad armada hacia el siguiente gesto. Resultado: **119/119** pruebas automatizadas. El backend/firmware no está en el workspace; la integración real queda pendiente de confirmación manual sin presentar el fixture como validación autenticada de producción.
+
+## CV-06.3.15-B — corrección integral del controlador
+
+### Causa raíz y alcance
+
+La auditoría CV-06.3.15-A confirmó dos carreras principales: un ACK WSS podía llegar antes de que `waitForAck()` registrara la espera, y una segunda intención podía entrar mientras `sendInitial()` aún no había asignado la operación activa. La revisión integral añadió además aislamiento de contexto para evitar que cambios de vehículo/modo, STOP duplicados o respuestas tardías afectaran otra operación.
+
+### Corrección
+
+- `command-controller.js` crea la identidad de operación antes del primer `await`, conserva vehículo/adaptador/generación inmutables, bloquea reentrada, serializa STOP y descarta respuestas obsoletas.
+- `ws-client.js` conserva un historial efímero de ACK normalizados y correlaciona con una frontera capturada justo antes del envío efectivo, filtrando sesión, generación, cursor, secuencia, vehículo, código y estado.
+- `api-client.js` y `simulation-adapter.js` conservan el contexto del envío y deduplican STOP por vehículo; `app.js` cambia modo/adaptador en orden seguro.
+- `ui.js` e `index.html` muestran la operación inicial, STOP, frontera, duración y respuestas tardías en Diagnóstico, sin exponer tokens ni datos sensibles.
+
+No se modificaron geometría, calibración, gestos, umbrales, contratos REST/WSS, autenticación ni límites de pérdida de seguimiento. Tampoco se modificaron CONTROL, FastAPI, RDS, EC2, Caddy, CORS o firmware.
+
+### Verificación
+
+`npm test`: **128/128**. `verify:assets`: **5/5**. `check:secrets`: **OK**. Sintaxis JS/MJS y `git diff --check`: **OK**. Chromium local con HTML/módulos reales y servicios simulados comprobó login ficticio, panel autenticado, WSS simulado, Diagnóstico y DETENER visible; en `1280x720` no hubo overflow ni errores/advertencias observados.
+
+La responsividad en los cinco viewports solicitados para esta corrección y toda validación física de cámara, gestos, FPS, REST/WSS de producción, ESP8266 o vehículo permanecen pendientes. Las pruebas de navegador son emulación local y no constituyen autenticación real ni validación de movimiento físico.
+
+### Matriz F-01, F-02 y F-05 a F-10
+
+| Hallazgo | Corrección | Regresión |
+|---|---|---|
+| F-01 ACK temprano | frontera capturada antes del envío efectivo e historial de ACK | ACK temprano antes/después de REST y seguido de otro evento |
+| F-02 inicial superpuesta | `pendingInitial` registrado antes del `await` | mismo/distinto gesto, cancelación y respuesta tardía |
+| F-05 `stopPending` persistente | operación STOP con identidad propia y limpieza por identidad | parada antigua frente a nueva y rehabilitación posterior |
+| F-06 STOP manual sin movimiento | código 0 con transporte autorizado aunque no haya `active` | botón manual desarmado y bloqueo posterior |
+| F-07 metadatos ACK | metadatos por ACK, normalización estricta y deduplicación | código vacío, sesión/generación/cursor/secuencia inválidos |
+| F-08 vehículo mutable | contexto de vehículo capturado por operación | cambio de vehículo durante renovación/STOP |
+| F-09 adaptador mutable | cancelar antes de reemplazar adaptador/modo | transición real↔simulación y aserción de orden en `app.js` |
+| F-10 supervisión incompleta | supervisor considera `pendingInitial`, STOP y congelación | cancelación de solicitud inicial sin `active` ni `candidate` |
+
+El tiempo máximo de parada extremo a extremo no se midió en esta fase: los fixtures usan promesas controladas y no representan latencia REST/WSS de producción. No se inventa una métrica.

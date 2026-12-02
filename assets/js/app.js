@@ -278,13 +278,15 @@ const controller = new CommandController({
   log,
   ackTimeoutMs: LIMITS.requestTimeoutMs,
   getAckCursor: () => ws.getEventCursor(),
-  awaitAck: ({ command, vehicleId, timeoutMs, afterAt, afterSequence, commandCode }) => ws.waitForAck({
+  getAckFrontier: () => ws.getAckFrontier(),
+  awaitAck: ({ command, vehicleId, timeoutMs, afterAt, afterSequence, commandCode, frontier }) => ws.waitForAck({
     commandId: command.id_comando,
     commandCode: commandCode ?? command.codigo,
     vehicleId,
     timeoutMs,
     afterAt,
     afterSequence,
+    frontier,
   }),
   onStateChange: (snapshot) => {
     lastControllerSnapshot = snapshot;
@@ -441,6 +443,7 @@ function returnToLogin(message = '', status = '') {
   catalog = createCatalog(simulatedCatalog(0), { simulated: true });
   controller?.setVehicle(0);
   controller?.setCatalog(catalog, true);
+  controller?.setMode(MODES.LOCAL_SIMULATION);
   setAdapterForMode(MODES.LOCAL_SIMULATION);
   mode = MODES.LOCAL_SIMULATION;
   ui.setMode(mode);
@@ -459,7 +462,7 @@ function returnToLogin(message = '', status = '') {
 async function selectAuthorizedVehicle(vehicle) {
   const generation = ++vehicleGeneration;
   const nextId = Number(vehicle?.id_vehiculo ?? 0);
-  controller.abortAll('Cambio de vehículo', { sendStop: true });
+  controller.setVehicle(nextId);
   ws.disconnect({ silent: true });
   if (camera.active) cerrarCamara();
   selectedVehicle = vehicle ?? null;
@@ -476,8 +479,8 @@ async function selectAuthorizedVehicle(vehicle) {
 
   if (!vehicle || nextId <= 0) {
     mode = MODES.LOCAL_SIMULATION;
-    setAdapterForMode(mode);
     controller.setMode(mode);
+    setAdapterForMode(mode);
     catalog = createCatalog(simulatedCatalog(nextId), { simulated: true });
     controller.setCatalog(catalog, true);
     ui.setMode(mode);
@@ -488,8 +491,8 @@ async function selectAuthorizedVehicle(vehicle) {
     return;
   }
   mode = MODES.REMOTE_COMMANDS;
-  setAdapterForMode(mode);
   controller.setMode(mode);
+  setAdapterForMode(mode);
   catalog = null;
   controller.setCatalog(null, false);
   ui.setMode(mode);
@@ -609,8 +612,8 @@ function changeMode(next) {
     ui.renderGestureTable(catalog);
   }
   mode = next;
-  setAdapterForMode(mode);
   controller.setMode(mode);
+  setAdapterForMode(mode);
   ui.setMode(mode);
   if (mode === MODES.LOCAL_SIMULATION) {
     ws.disconnect({ silent: true });

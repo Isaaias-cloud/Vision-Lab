@@ -149,3 +149,10 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Rechazar ACK anterior, duplicado, de otra sesión, vehículo, código, generación o conexión; un ACK no correlacionado no conserva `ARMED` ni permite reanudar.
 - El diagnóstico puede mostrar solo campos normalizados, razón de rechazo, cursor, secuencia, sesión y latencia local; nunca tokens, credenciales, `id_ejecucion`, imágenes o landmarks.
 - El backend/firmware no está en este workspace. Los contratos históricos y la evidencia física se distinguen de los fixtures; no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware ni enviar comandos remotos.
+
+## CV-06.3.15-B — invariantes de concurrencia
+
+- Cada operación de control debe capturar de forma inmutable su vehículo, modo, adaptador, generación y correlación local antes de cualquier `await`; una respuesta tardía no puede limpiar, rearmar ni sobrescribir otra operación.
+- Una solicitud inicial pendiente bloquea reentrada del mismo gesto; un gesto distinto cancela la intención sin encolarla. `DETENER` se deduplica por vehículo y conserva el contexto del envío aunque cambie la selección durante una espera.
+- La frontera de ACK WSS se captura justo antes del envío efectivo y debe filtrar generación, sesión, cursor, secuencia, vehículo, código y estado; no se inventa una correlación REST/WSS.
+- Los diagnósticos son efímeros y sanitizados: no registrar credenciales, JWT, URLs autenticadas, `id_ejecucion`, imágenes, video ni landmarks.

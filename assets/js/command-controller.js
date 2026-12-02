@@ -18,6 +18,11 @@ function isNeutralAfterEnable(interpretation) {
     .some((hand) => hand?.valid === true);
 }
 
+function describeAckFrontier(frontier) {
+  if (!frontier) return '—';
+  return `gen=${frontier.generation ?? '—'} · sesión=${frontier.session ?? '—'} · cursor=${frontier.cursor ?? '—'} · secuencia≤${frontier.lastSequence ?? '—'} · t=${frontier.capturedAt ?? '—'}`;
+}
+
 export class CommandController {
   constructor(options = {}) {
     this.clock = options.clock ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
@@ -34,12 +39,23 @@ export class CommandController {
     this.state = CONTROL_STATES.DISARMED;
     this.armed = false;
     this.generation = 0;
+    this.operationSequence = 0;
     this.candidate = null;
     this.active = null;
+    this.pendingInitial = null;
     this.renewalTimer = null;
     this.stopPending = false;
+    this.pendingStop = null;
+    this.lastStopCompleted = null;
     this.awaitAck = options.awaitAck ?? null;
     this.getAckCursor = options.getAckCursor ?? (() => 0);
+    this.getAckFrontier = options.getAckFrontier ?? (() => ({
+      generation: null,
+      session: null,
+      cursor: Number(this.getAckCursor?.() ?? 0),
+      lastSequence: 0,
+      capturedAt: Date.now(),
+    }));
     this.ackTimeoutMs = Number(options.ackTimeoutMs ?? 0);
     this.manualDisabled = false;
     this.autoArmConsumed = false;
@@ -57,6 +73,10 @@ export class CommandController {
       wss: '—',
       delivery: '—',
       ack: '—',
+      operation: '—',
+      ackBoundary: '—',
+      stopDuration: '—',
+      lateResponses: 0,
     };
     this.transitionSequence = 0;
     this.transitionLog = [];
@@ -88,6 +108,18 @@ export class CommandController {
       awaitNeutral: this.awaitNeutral,
       candidate: this.candidate ? { code: this.candidate.code, since: this.candidate.since } : null,
       active: this.active ? { code: this.active.command.codigo, renewable: Boolean(this.active.token) } : null,
+      pendingInitial: this.pendingInitial ? {
+        id: this.pendingInitial.id,
+        code: this.pendingInitial.command.codigo,
+        vehicleId: this.pendingInitial.vehicleId,
+        since: this.pendingInitial.startedAt,
+      } : null,
+      pendingStop: this.pendingStop ? {
+        id: this.pendingStop.id,
+        vehicleId: this.pendingStop.vehicleId,
+        code: this.pendingStop.command?.codigo ?? 0,
+        since: this.pendingStop.startedAt,
+      } : null,
       stabilizationMs: this.stabilizationMs,
       stabilizationReason: this.stabilizationReason,
       reason,
@@ -126,9 +158,9 @@ export class CommandController {
     this.emitState(reason);
   }
 
-  setRuntimeDiagnostics(patch = {}) {
+  setRuntimeDiagnostics(patch = {}, { emit = true } = {}) {
     this.runtimeDiagnostics = { ...this.runtimeDiagnostics, ...patch };
-    this.emitState('diagnóstico de transporte');
+    if (emit) this.emitState('diagnóstico de transporte');
   }
 
   recordEnableTransition({ previous, next, reason, origin, commandCode, stopType }) {
@@ -211,7 +243,7 @@ export class CommandController {
 
   /** Habilitación explícita; exige una postura neutral antes del primer gesto. */
   arm() {
-    if (this.state === CONTROL_STATES.CALIBRATING) return false;
+    if (this.state === CONTROL_STATES.CALIBRATING || this.stopPending || this.pendingInitial) return false;
     this.manualDisabled = false;
     if (!this.canArm()) {
       this.logEvent('warn', 'Armado denegado: requisitos no satisfechos', { ...this.requirements });
@@ -229,7 +261,7 @@ export class CommandController {
 
   /** Habilitación automática única al completar la preparación autorizada. */
   autoArm(reason = 'calibración completada') {
-    if (this.autoArmConsumed || this.manualDisabled || this.armed || !this.canArm()) return false;
+    if (this.autoArmConsumed || this.manualDisabled || this.armed || this.stopPending || this.pendingInitial || !this.canArm()) return false;
     this.autoArmConsumed = true;
     this.armed = true;
     this.awaitNeutral = true;
@@ -266,7 +298,7 @@ export class CommandController {
   disable(reason = 'control deshabilitado por el usuario') {
     this.manualDisabled = true;
     this.autoArmConsumed = true;
-    this.abortAll(reason, { sendStop: true, stopType: 'manual' });
+    this.abortAll(reason, { sendStop: true, stopType: 'manual', forceStop: true });
   }
 
   clearRenewal() {
@@ -278,6 +310,10 @@ export class CommandController {
 
   clearCandidate() {
     this.candidate = null;
+  }
+
+  operationContext({ adapter = this.adapter, vehicleId = this.vehicleId, mode = this.mode } = {}) {
+    return Object.freeze({ adapter, vehicleId: Number(vehicleId), mode });
   }
 
   /** Llamado con la interpretación del motor de gestos (datos puros). */
@@ -321,6 +357,17 @@ export class CommandController {
     }
 
     const code = interpretation?.code ?? null;
+    if (this.pendingInitial) {
+      if (code === null) {
+        this.immediateStop('Gesto perdido o neutral durante solicitud inicial', { keepArmed: true });
+      } else if (code !== this.pendingInitial.command.codigo) {
+        this.immediateStop(`Cambio de comando pendiente ${this.pendingInitial.command.codigo} → ${code}`, { keepArmed: true });
+      } else {
+        this.stabilizationReason = 'Solicitud inicial pendiente';
+        this.emitState('solicitud inicial pendiente');
+      }
+      return;
+    }
     if (code === null) {
       if (this.candidate) {
         this.stabilizationMs = Math.max(0, now - this.candidate.since);
@@ -369,8 +416,33 @@ export class CommandController {
     return command;
   }
 
+  cancelPendingInitial(reason, { sendStop = true, keepArmed = false, stopType = 'critical' } = {}) {
+    const pending = this.pendingInitial;
+    if (!pending) return false;
+    this.pendingInitial = null;
+    this.clearCandidate();
+    this.generation += 1;
+    this.logEvent('info', `Solicitud inicial cancelada: ${reason}`, { code: pending.command.codigo });
+    if (sendStop) {
+      this.pendingStopContext = { commandCode: pending.command.codigo, stopType };
+      void this.sendStopInternal(reason, false, {
+        keepArmed,
+        stopType,
+        context: pending.context,
+      });
+    } else if (keepArmed) {
+      this.armed = true;
+      this.setState(CONTROL_STATES.ARMED, reason);
+    } else {
+      this.armed = false;
+      this.setState(CONTROL_STATES.DISARMED, reason);
+    }
+    return true;
+  }
+
   async startCommand(code) {
-    if (!this.armed || this.mode === MODES.REMOTE_DIAGNOSTIC || !this.adapter?.sendInitial) {
+    if (!this.armed || this.mode === MODES.REMOTE_DIAGNOSTIC || !this.adapter?.sendInitial
+      || this.pendingInitial || this.stopPending) {
       this.logEvent('warn', 'Comando confirmado sin canal autorizado; no se envía');
       return false;
     }
@@ -383,28 +455,48 @@ export class CommandController {
       this.disarm('catálogo inválido');
       return false;
     }
-    const generation = ++this.generation;
+    const context = this.operationContext();
+    const operation = {
+      id: ++this.operationSequence,
+      generation: ++this.generation,
+      command,
+      context,
+      vehicleId: context.vehicleId,
+      mode: context.mode,
+      adapter: context.adapter,
+      startedAt: Date.now(),
+    };
+    this.pendingInitial = operation;
+    this.setRuntimeDiagnostics({ operation: `INICIAL#${operation.id}` });
     this.setState(CONTROL_STATES.PENDING, `solicitud ${command.nombre}`);
     this.logEvent('info', `Solicitud inicial ${command.nombre}`, { code: command.codigo });
     let response;
     try {
-      response = await this.adapter.sendInitial({
+      response = await operation.adapter.sendInitial({
         command,
-        vehicleId: this.vehicleId,
-        generation,
-        mode: this.mode,
+        vehicleId: operation.vehicleId,
+        generation: operation.generation,
+        mode: operation.mode,
+        operationId: operation.id,
       });
     } catch (error) {
-      if (generation !== this.generation) return false;
+      if (this.pendingInitial !== operation || operation.generation !== this.generation) return false;
+      this.pendingInitial = null;
       this.logEvent('error', 'Error HTTP en solicitud inicial', { detail: error?.message ?? 'error' });
       this.setState(CONTROL_STATES.FAILED, 'http');
       this.disarm('error HTTP');
       return false;
     }
-    if (generation !== this.generation || !this.armed) {
-      this.logEvent('info', 'Respuesta tardía descartada', { generation });
+    if (this.pendingInitial !== operation || operation.generation !== this.generation || !this.armed) {
+      if (this.pendingInitial === operation) this.pendingInitial = null;
+      this.setRuntimeDiagnostics({
+        operation: '—',
+        lateResponses: Number(this.runtimeDiagnostics.lateResponses ?? 0) + 1,
+      });
+      this.logEvent('info', 'Respuesta tardía descartada', { generation: operation.generation, operationId: operation.id });
       return false;
     }
+    this.pendingInitial = null;
     if (!response || response.ok !== true || Number(response.id_comando) !== Number(command.id_comando)) {
       this.logEvent('error', 'Respuesta inicial rechazada', { entregado: response?.entregado ?? null });
       this.setState(CONTROL_STATES.FAILED, 'respuesta');
@@ -414,10 +506,14 @@ export class CommandController {
     const token = isStringToken(response.idEjecucion) ? response.idEjecucion : null;
     this.active = {
       command,
-      generation,
+      generation: operation.generation,
       token,
-      renewable: Boolean(token) && this.mode === MODES.REMOTE_COMMANDS,
+      renewable: Boolean(token) && operation.mode === MODES.REMOTE_COMMANDS,
       startedAt: this.clock(),
+      context: operation.context,
+      operationId: operation.id,
+      vehicleId: operation.vehicleId,
+      adapter: operation.adapter,
     };
     this.setState(CONTROL_STATES.EXECUTING, `aceptado ${command.nombre}`);
     this.logEvent('info', `Comando ${command.nombre} aceptado`, {
@@ -443,11 +539,12 @@ export class CommandController {
     let response;
     try {
       // Renovación secuencial: esta función solo se agenda cuando la anterior terminó.
-      response = await this.adapter.sendRenewal({
+      response = await active.adapter.sendRenewal({
         command: active.command,
         token: active.token,
-        vehicleId: this.vehicleId,
+        vehicleId: active.vehicleId,
         generation,
+        operationId: active.operationId,
       });
     } catch (error) {
       if (generation !== this.generation) return;
@@ -470,6 +567,11 @@ export class CommandController {
       return;
     }
     const previous = this.active;
+    const context = previous.context ?? this.operationContext({
+      adapter: previous.adapter,
+      vehicleId: previous.vehicleId,
+      mode: this.mode,
+    });
     this.active = null;
     this.clearRenewal();
     this.generation += 1;
@@ -479,7 +581,11 @@ export class CommandController {
         commandCode: previous.command.codigo,
         stopType: keepArmed ? 'gestural' : 'critical',
       };
-      void this.sendStopInternal(reason, false, { keepArmed, stopType: keepArmed ? 'gestural' : 'critical' });
+      void this.sendStopInternal(reason, false, {
+        keepArmed,
+        stopType: keepArmed ? 'gestural' : 'critical',
+        context,
+      });
     }
     else if (keepArmed) this.setState(CONTROL_STATES.ARMED, reason);
     else this.disarm(reason);
@@ -493,8 +599,10 @@ export class CommandController {
     this.lastStopGeneration = this.generation;
     this.clearRenewal();
     this.clearCandidate();
-    const hadWork = explicit || Boolean(this.active) || this.state === CONTROL_STATES.PENDING;
+    const context = this.pendingInitial?.context ?? this.active?.context ?? this.operationContext();
+    const hadWork = explicit || Boolean(this.pendingInitial) || Boolean(this.active) || this.state === CONTROL_STATES.PENDING;
     const commandCode = this.active?.command?.codigo ?? this.candidate?.code ?? null;
+    this.pendingInitial = null;
     this.active = null;
     if (!hadWork && !explicit) {
       if (keepArmed) {
@@ -507,49 +615,116 @@ export class CommandController {
       commandCode,
       stopType: explicit ? 'manual' : 'gestural',
     };
-    void this.sendStopInternal(reason, explicit, { keepArmed, stopType: explicit ? 'manual' : 'gestural' });
+    void this.sendStopInternal(reason, explicit, {
+      keepArmed,
+      stopType: explicit ? 'manual' : 'gestural',
+      context,
+    });
     return true;
   }
 
-  async sendStopInternal(reason, explicit, { keepArmed = false, stopType = 'critical' } = {}) {
+  async sendStopInternal(reason, explicit, {
+    keepArmed = false,
+    stopType = 'critical',
+    context = this.operationContext(),
+  } = {}) {
     if (this.stopPending) return false;
+    const operation = {
+      id: ++this.operationSequence,
+      generation: this.generation,
+      context,
+      adapter: context.adapter,
+      vehicleId: context.vehicleId,
+      mode: context.mode,
+      startedAt: Date.now(),
+      frontier: null,
+      stopRequestedAt: null,
+      transportAccepted: false,
+      acknowledged: false,
+    };
+    this.pendingStop = operation;
     this.stopPending = true;
     this.setState(CONTROL_STATES.STOPPING, reason);
-    const generation = this.generation;
-    const stopRequestedAt = Date.now();
-    const stopAckCursor = Number(this.getAckCursor?.() ?? 0);
+    this.setRuntimeDiagnostics({ operation: `STOP#${operation.id}` });
     let stopCommand = null;
     let safeToRemainArmed = Boolean(keepArmed);
     try {
       stopCommand = this.catalog?.resolveByCode?.(0) ?? null;
       if (!stopCommand) throw new Error('DETENER no disponible en el catálogo');
-      if (!this.adapter?.sendStop) throw new Error('Transporte de DETENER no disponible');
-      const response = await this.adapter.sendStop({ command: stopCommand, vehicleId: this.vehicleId, generation, explicit, reason });
+      if (!operation.adapter?.sendStop) throw new Error('Transporte de DETENER no disponible');
+      const beforeSend = ({ sentAt } = {}) => {
+        if (!operation.frontier) {
+          operation.frontier = this.getAckFrontier();
+          operation.stopRequestedAt = Number(operation.frontier?.capturedAt ?? sentAt ?? Date.now());
+          this.setRuntimeDiagnostics({ ackBoundary: describeAckFrontier(operation.frontier) });
+        }
+        return operation.frontier;
+      };
+      const response = await operation.adapter.sendStop({
+        command: stopCommand,
+        vehicleId: operation.vehicleId,
+        generation: operation.generation,
+        operationId: operation.id,
+        explicit,
+        reason,
+        beforeSend,
+      });
       if (!response || response.ok !== true) throw new Error('DETENER no fue aceptado por el transporte');
-      if (safeToRemainArmed && this.mode === MODES.REMOTE_COMMANDS && typeof this.awaitAck === 'function') {
+      operation.transportAccepted = true;
+      if (!operation.frontier) {
+        operation.frontier = response.ackBoundary ?? beforeSend({ sentAt: response.sentAt });
+        operation.stopRequestedAt = Number(operation.frontier?.capturedAt ?? response.sentAt ?? Date.now());
+      }
+      const requiresAck = safeToRemainArmed && operation.mode === MODES.REMOTE_COMMANDS && typeof this.awaitAck === 'function';
+      if (requiresAck) {
         const acknowledged = await this.awaitAck({
           command: stopCommand,
-          vehicleId: this.vehicleId,
-          generation,
+          vehicleId: operation.vehicleId,
+          generation: operation.generation,
+          operationId: operation.id,
           reason,
           timeoutMs: this.ackTimeoutMs,
-          afterAt: stopRequestedAt,
-          afterSequence: stopAckCursor,
+          afterAt: operation.stopRequestedAt,
+          afterSequence: operation.frontier?.cursor ?? Number(this.getAckCursor?.() ?? 0),
+          frontier: operation.frontier,
           commandCode: stopCommand.codigo,
         });
         if (!acknowledged) throw new Error('ACK de DETENER no recibido dentro del plazo');
+        operation.acknowledged = true;
+      } else {
+        operation.acknowledged = true;
       }
     } catch (error) {
       this.logEvent('error', 'No se pudo solicitar DETENER', { detail: error?.message ?? 'error' });
       safeToRemainArmed = false;
     } finally {
-      if (generation === this.generation) {
+      if (this.pendingStop === operation) {
+        this.pendingStop = null;
         this.stopPending = false;
-        this.armed = safeToRemainArmed;
-        this.setState(safeToRemainArmed ? CONTROL_STATES.ARMED : CONTROL_STATES.DISARMED,
-          safeToRemainArmed ? `detenido: ${reason}` : `stop: ${reason}`);
+        const completed = operation.transportAccepted && operation.acknowledged;
+        this.lastStopCompleted = {
+          id: operation.id,
+          generation: operation.generation,
+          vehicleId: operation.vehicleId,
+          transportAccepted: operation.transportAccepted,
+          acknowledged: operation.acknowledged,
+          completed,
+          at: Date.now(),
+        };
+        this.setRuntimeDiagnostics({
+          operation: '—',
+          stopDuration: `${Math.max(0, Date.now() - operation.startedAt)} ms`,
+        }, { emit: false });
+        const current = operation.generation === this.generation && !this.manualDisabled;
+        if (current) {
+          this.armed = safeToRemainArmed;
+          this.setState(safeToRemainArmed ? CONTROL_STATES.ARMED : CONTROL_STATES.DISARMED,
+            safeToRemainArmed ? `detenido: ${reason}` : `stop: ${reason}`);
+        } else if (!this.armed && this.state === CONTROL_STATES.STOPPING) {
+          this.setState(CONTROL_STATES.DISARMED, 'parada finalizada en contexto obsoleto');
+        }
+        this.pendingStopContext = null;
       }
-      if (generation === this.generation) this.pendingStopContext = null;
     }
     return true;
   }
@@ -570,12 +745,14 @@ export class CommandController {
     if (this.closed) return;
     if (now - this.lastFrameAt > Math.max(this.params.trackingLostMs * 4, 1000)) {
       this.logEvent('warn', 'Inferencia detenida o fotogramas obsoletos');
-      if (this.active || this.candidate) this.cancelActive('inferencia detenida', { sendStop: true });
+      if (this.pendingInitial || this.active || this.candidate) {
+        this.abortAll('inferencia detenida', { sendStop: true });
+      }
       this.disarm('inferencia detenida');
       return;
     }
     if (now - this.lastObservationAt > this.params.trackingLostMs && !this.lastResultHadHands) {
-      if (this.active || this.candidate) {
+      if (this.pendingInitial || this.active || this.candidate) {
         this.immediateStop('Pérdida de seguimiento persistente', { sendStop: true, keepArmed: true });
       } else if (this.state === CONTROL_STATES.CONFIRMING) {
         this.setState(CONTROL_STATES.ARMED, 'seguimiento perdido');
@@ -633,21 +810,28 @@ export class CommandController {
   }
 
   /** Cancela todo, desarma y solicita DETENER si existía trabajo remoto. */
-  abortAll(reason, { sendStop = true, stopType = 'critical' } = {}) {
+  abortAll(reason, { sendStop = true, stopType = 'critical', forceStop = false } = {}) {
+    const pending = this.pendingInitial;
+    const active = this.active;
+    const context = pending?.context ?? active?.context ?? this.operationContext();
     this.clearRenewal();
     this.clearCandidate();
-    const hadWork = Boolean(this.active) || this.state === CONTROL_STATES.PENDING;
+    const hadWork = Boolean(pending) || Boolean(active) || this.state === CONTROL_STATES.PENDING;
     const commandCode = this.active?.command?.codigo ?? this.candidate?.code ?? null;
+    const alreadyStopped = this.lastStopCompleted?.completed === true
+      && this.lastStopCompleted.generation === this.generation
+      && this.lastStopCompleted.vehicleId === context.vehicleId;
+    this.pendingInitial = null;
     this.active = null;
     this.generation += 1;
     this.armed = false;
     this.awaitNeutral = false;
     this.pendingStopContext = { commandCode, stopType };
-    if (hadWork && sendStop) {
-      void this.sendStopInternal(reason, false, { stopType });
+    if (sendStop && !this.stopPending && ((hadWork || forceStop) && !(forceStop && alreadyStopped && !hadWork))) {
+      void this.sendStopInternal(reason, false, { stopType, context });
     } else {
       this.setState(CONTROL_STATES.DISARMED, reason);
-      this.pendingStopContext = null;
+      if (!this.stopPending) this.pendingStopContext = null;
     }
     this.logEvent('warn', `Operación abortada: ${reason}`);
   }
@@ -656,6 +840,7 @@ export class CommandController {
     this.closed = true;
     this.clearRenewal();
     this.generation += 1;
+    this.pendingInitial = null;
     this.active = null;
     this.candidate = null;
     this.armed = false;

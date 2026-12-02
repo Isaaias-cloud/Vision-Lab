@@ -604,3 +604,85 @@ test('cierre de cámara pide DETENER solo si existía ejecución remota', async 
   await flush();
   assert.equal(ad.state.counts.stop, 1);
 });
+
+test('una solicitud inicial pendiente bloquea repetición del mismo gesto', async () => {
+  const { controller, ad, c } = makeController({ adapter: adapter({ holdInitial: true }) });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(1), 1500);
+  controller.onInterpretation(interpretation(1), 1750);
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(controller.pendingInitial.command.codigo, 1);
+  ad.state.initialResolver({ ok: true, id_comando: 9001, idEjecucion: 'TARDIO' });
+  await flush();
+  assert.equal(controller.active.command.codigo, 1);
+});
+
+test('cambio de gesto durante solicitud inicial cancela la intención y no encola', async () => {
+  const { controller, ad, c } = makeController({ adapter: adapter({ holdInitial: true }) });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(3), 1300);
+  controller.onInterpretation(interpretation(3), 1550);
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.pendingInitial, null);
+  ad.state.initialResolver({ ok: true, id_comando: 9001, idEjecucion: 'TARDIO' });
+  await flush();
+  assert.equal(controller.active, null);
+  assert.equal(controller.armed, true);
+});
+
+test('DETENER manual sin movimiento solicita código 0 y deja el control deshabilitado', async () => {
+  const { controller, ad } = makeController();
+  controller.arm();
+  controller.manualStop();
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.armed, false);
+  assert.equal(controller.manualDisabled, true);
+});
+
+test('una parada antigua no limpia el bloqueo de una operación posterior', async () => {
+  let releaseStop;
+  const delayed = adapter();
+  delayed.sendStop = () => new Promise((resolve) => { releaseStop = resolve; });
+  const { controller } = makeController({ adapter: delayed });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onInterpretation(interpretation(0, { stop: true }), 1300);
+  assert.equal(controller.stopPending, true);
+  controller.manualStop();
+  assert.equal(controller.armed, false);
+  releaseStop({ ok: true, id_comando: 9000 });
+  await flush();
+  assert.equal(controller.stopPending, false);
+  assert.equal(controller.armed, false);
+  assert.equal(controller.arm(), true);
+});
+
+test('la supervisión cancela una solicitud inicial sin active ni candidate', async () => {
+  const { controller, ad, c } = makeController({ adapter: adapter({ holdInitial: true }) });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onSupervisionTick(3000);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.pendingInitial, null);
+  assert.equal(controller.armed, false);
+  ad.state.initialResolver({ ok: true, id_comando: 9001, idEjecucion: 'TARDIO' });
+  await flush();
+  assert.equal(controller.active, null);
+});
