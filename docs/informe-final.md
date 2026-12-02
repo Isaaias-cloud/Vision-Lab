@@ -94,3 +94,11 @@ La interfaz distingue simulación (`SIMULADO · sin REST`), REST (`HTTP 201`), e
 Solo se corrigieron las etiquetas descriptivas de códigos 9 y 10: pulgar derecho interior hacia la izquierda y exterior hacia la derecha. No se modificaron geometría, umbrales, calibración ni distribución de gestos.
 
 La regresión alcanzó **97/97 pruebas**; assets **5/5** y secretos **OK**. El login se verificó en navegador local a 1366×768 y 390×844 sin credenciales. La vista autenticada, las mediciones reales de `scrollHeight/clientHeight` y las capturas completas en 1440×900, 1920×1080 y 360×800 quedan pendientes de sesión manual del usuario; por ello el rediseño visual no se declara cerrado todavía.
+
+## CV-06.3.6 — corrección de regresión de inicialización y autenticación
+
+La causa raíz fue la eliminación accidental de `valor-calibracion` del HTML compacto mientras `LabUI` todavía lo exigía en su constructor. Esa excepción impedía que `app.js` registrara el `submit` del formulario; el navegador aplicaba entonces correctamente `form-action 'none'` al intento convencional. La corrección restauró el indicador como contenido visible del panel de Control y conservó el login, la CSP y los contratos existentes.
+
+La auditoría encontró 104 IDs HTML, todos únicos, y ninguna otra referencia estática ausente en `ui.js`/`app.js`. Se añadieron fixtures que cargan el `index.html` y `app.js` reales, con respuestas REST/WSS simuladas solo en navegador. En Chromium se observaron login inválido con error visible, login válido por Enter, perfil USUARIO simulado, vehículo autorizado, WSS simulado, apertura/cierre de Gestos y Ajustes, y logout. No hubo errores de consola ni violaciones CSP.
+
+La regresión quedó en **99/99 pruebas**; assets **5/5**, secretos **OK** y sintaxis correcta. La vista autenticada se observó en 1280×720. Los tamaños 1366×768, 1440×900, 1920×1080, 390×844 y 360×800 requieren una emulación dimensional controlable adicional y permanecen pendientes; no se declara cerrada esa parte visual.

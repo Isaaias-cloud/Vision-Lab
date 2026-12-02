@@ -121,6 +121,15 @@ Ver `docs/rendimiento.md`. Mediciones reales de cámara/inferencia pendientes; e
 - Invalidación al cambiar vehículo, logout o expiración; simulación local separada y armado siempre explícito.
 - Panel técnico avanzado y diálogo compacto de confirmación de control real.
 
+## Registro CV-06.3.6 — regresión DOM y autenticación
+
+- Causa: el rediseño eliminó `id="valor-calibracion"`, requerido por el constructor de `LabUI`. La excepción abortaba `app.js` antes de instalar el `submit` de login; por eso aparecía el bloqueo CSP de `form-action 'none'`.
+- Corrección: se restauró el indicador visible de calibración en el resumen de Control. No se cambiaron autenticación, contratos REST/WSS, motor CV, geometría ni umbrales.
+- Auditoría: 104 IDs HTML únicos; todas las referencias estáticas `el()`/`getElementById()` de `ui.js` y `app.js` existen. Se agregaron fixtures de navegador que cargan HTML y módulos reales.
+- Navegador Chromium local con REST/WSS simulado: login incorrecto, login correcto mediante Enter, vehículo autorizado, WSS simulado, diálogos Gestos/Ajustes, logout y retorno a login: **observados correctamente**. No se observaron errores de consola ni violaciones CSP.
+- `npm test`: **99/99 aprobadas**; `npm run verify:assets`: **5/5**; `npm run check:secrets`: **OK**; `node --check`: **OK**; `git diff --check`: **OK**.
+- Responsividad: vista autenticada simulada observada en 1280×720. Los cinco tamaños solicitados no se marcan aprobados porque el navegador embebido usado no permitió fijar viewport dimensional de forma fiable.
+
 ## Registro CV-06.3.4 — 2026-12-01
 
 ### Interfaz y transporte

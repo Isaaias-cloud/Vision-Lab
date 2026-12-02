@@ -109,3 +109,10 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Mantener la simulación local disponible tras autenticación, sin autoarmado ni apertura automática de cámara; conservar el motor CV, sus umbrales, tabla y protecciones.
 - Añadir regresiones de contrato de interfaz/seguridad, actualizar continuidad, evidencias y PDF, y crear un commit local verificado.
 - No hacer login, no introducir credenciales, no enviar comandos, no conectar hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, no publicar ni hacer push.
+
+## Continuación autorizada CV-06.3.6
+
+- Corregir exclusivamente la regresión de inicialización DOM/autenticación dentro de `IoT_Vision_Lab`, partiendo de `2fb5b58`.
+- Restaurar referencias DOM funcionales, conservar CSP `form-action 'none'`, añadir regresiones con el HTML/módulos reales y usar únicamente autenticación, REST, catálogo y WSS simulados localmente.
+- Verificar en navegador la carga, login incorrecto/correcto por Enter, transición, selector, diálogos, logout, consola y CSP; actualizar continuidad, evidencias y PDF; crear commit local.
+- No usar credenciales reales, no enviar comandos REST/WSS remotos, no conectar hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, no publicar ni hacer push.

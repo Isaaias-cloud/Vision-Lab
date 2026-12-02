@@ -50,6 +50,20 @@ git diff --check        -> sin errores; solo advertencias de conversión CRLF de
 
 No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; el código 10, responsividad, foco, cierre, seguimiento y FPS quedan pendientes de confirmación. No se declara resuelto físicamente el código 10. La integración real queda preparada, no validada en vivo.
 
+## Registro CV-06.3.6 — regresión DOM y autenticación
+
+```text
+npm test              -> 99/99 aprobadas, 0 fallidas
+npm run verify:assets -> OK, 5/5 hashes correctos
+npm run check:secrets -> OK, sin patrones de secretos
+node --check          -> OK en módulos y fixtures modificados
+git diff --check      -> OK
+```
+
+Causa confirmada: `LabUI` requería `valor-calibracion`, eliminado durante la compactación. La excepción ocurría antes de registrar el submit de login y provocaba el intento bloqueado por `form-action 'none'`. Se restauró el indicador visible y se añadió auditoría estática de 104 IDs únicos.
+
+El fixture de Chromium carga el HTML y módulos reales, simula únicamente REST/WSS y verificó login inválido, login por Enter, transición a usuario/vehículo autorizado, WSS simulado, diálogos y logout. No hubo errores de consola ni violaciones CSP. No se usaron credenciales reales ni comandos remotos. La vista autenticada observada fue 1280×720; los cinco tamaños solicitados permanecen pendientes de emulación dimensional explícita.
+
 ## Registro CV-06.3.4 — compactación
 
 ```text

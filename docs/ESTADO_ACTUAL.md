@@ -125,3 +125,16 @@ Esperar confirmación del usuario para iniciar una validación guiada local. El 
 ### Siguiente acción exacta CV-06.3.4
 
 El usuario debe iniciar sesión manualmente en `http://localhost:5500/` para capturar y medir la vista autenticada en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800. No declarar el rediseño visual completado ni iniciar CV-07.1 hasta registrar esas evidencias.
+
+## CV-06.3.6 — regresión DOM y autenticación (2026-12-01)
+
+- Causa confirmada: `index.html` eliminó el indicador visible de calibración durante CV-06.3.4, pero `LabUI` aún ejecutaba `el('valor-calibracion')` en su constructor. La excepción ocurría antes de registrar `form-login.submit`; el navegador intentaba el envío convencional y CSP `form-action 'none'` lo bloqueaba.
+- Auditoría completa: 104 IDs HTML, 104 únicos; `valor-calibracion` era la única referencia estática ausente. No se encontraron IDs duplicados, referencias obsoletas ni fallos adicionales en `getElementById`, `el`, `querySelector` o `querySelectorAll`. Se restauró como fila visible de Calibración en el panel compacto.
+- Se añadieron `tests/browser-fixture.html`, `tests/browser-fixture.js` y `tests/browser-mock.js`: cargan el `index.html` real y `assets/js/app.js` real, interceptan únicamente respuestas remotas simuladas y registran errores JS, promesas rechazadas y violaciones CSP.
+- Chromium local simulado: login inválido mostró error; login válido por Enter mostró `USUARIO`, vehículo autorizado, catálogo y WSS simulado; Gestos y Ajustes abrieron/cerraron; la vista conservó Calibración, DETENER y armado explícito; logout retornó al login. Consola: 0 errores; CSP: 0 violaciones observadas.
+- `npm test`: **99/99**; `verify:assets`: **5/5**; `check:secrets`: **OK**; sintaxis y `git diff --check`: **OK**. No se usaron credenciales reales ni comandos remotos.
+- La sesión de navegador embebido no permite fijar de forma fiable los cinco tamaños solicitados; se observó la vista autenticada simulada en 1280×720. 1366×768, 1440×900, 1920×1080, 390×844 y 360×800 quedan pendientes de emulación dimensional explícita; no se declaran aprobados.
+
+### Siguiente acción exacta CV-06.3.6
+
+Si se requiere cierre visual, ejecutar una validación con viewport controlable para los cinco tamaños y registrar `scrollWidth/scrollHeight`, capturas y visibilidad de DETENER. No iniciar CV-07.1; no realizar login real ni comandos remotos.

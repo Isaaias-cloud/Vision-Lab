@@ -172,7 +172,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
 endobj
 9 0 obj
-<< /Length 1375 >>
+<< /Length 2655 >>
 stream
 BT
 /F1 10 Tf
@@ -196,6 +196,22 @@ BT
 (en localhost:5500 a 1366x768 y 390x844 sin credenciales. Vista autenticada, medidas de) Tj T*
 (scroll y capturas completas en 1440x900, 1920x1080 y 360x800 permanecen pendientes.) Tj T*
 () Tj T*
+(11. CV-06.3.6 - REGRESION DOM Y AUTENTICACION) Tj T*
+(La causa raiz fue la eliminacion accidental de valor-calibracion del HTML compacto mientras) Tj T*
+(LabUI aun lo exigia en su constructor. La excepcion ocurria antes de registrar el submit de) Tj T*
+(login; el intento convencional era bloqueado correctamente por form-action 'none'. Se) Tj T*
+(restauro el indicador visible de calibracion y no se modificaron contratos, CSP, geometria) Tj T*
+(ni umbrales.) Tj T*
+(La auditoria encontro 104 IDs HTML, todos unicos, y ninguna otra referencia estatica) Tj T*
+(ausente. El fixture carga el index.html y app.js reales, con respuestas REST/WSS simuladas) Tj T*
+(localmente. Chromium verifico login invalido, login valido por Enter, perfil USUARIO,) Tj T*
+(vehiculo autorizado, WSS simulado, dialogos Gestos/Ajustes y logout. No hubo errores de) Tj T*
+(consola ni violaciones CSP.) Tj T*
+(Verificacion: npm test 99/99; verify-assets 5/5; check-secrets sin patrones; node --check y) Tj T*
+(diff --check correctos. La vista autenticada se observo en 1280x720. Los cinco tamanos) Tj T*
+(solicitados permanecen pendientes porque el navegador embebido no permitio fijar viewport) Tj T*
+(dimensional fiable. No se usaron credenciales reales, hardware ni comandos remotos.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
@@ -214,5 +230,5 @@ xref
 trailer
 << /Size 10 /Root 1 0 R >>
 startxref
-12350
+13630
 %%EOF

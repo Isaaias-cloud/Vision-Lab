@@ -76,3 +76,10 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - El escritorio usa una composición 70/30 dentro del viewport sin ocultar contenido con `overflow:hidden`; el overflow interno solo se permite en paneles/dialogos con contenido propio. En móvil se permite desplazamiento y se conserva la parada accesible.
 - `entregado`, HTTP 201, eventos WSS y ACK no equivalen a movimiento físico. La simulación debe mostrar explícitamente `SIMULADO` y nunca presentarse como REST/WSS o entrega real.
 - Las etiquetas descriptivas de códigos 9/10 deben decir respectivamente pulgar derecho interior hacia la izquierda y exterior hacia la derecha; no cambiar la geometría ni los umbrales.
+
+## CV-06.3.6 — regresión DOM y autenticación
+
+- `LabUI` se construye antes de registrar eventos; toda referencia estática `el()`/`getElementById()` debe existir exactamente una vez en el HTML real. Los indicadores deben permanecer visibles o formar parte de una estructura funcional, no ocultarse para silenciar excepciones.
+- El formulario de login conserva `form-action 'none'`, `preventDefault()`, Enter, prevención de doble envío, errores visibles y cliente REST existente. No introducir credenciales reales en fixtures ni persistir tokens.
+- Las regresiones de navegador deben cargar `index.html` y los módulos reales; los endpoints REST/WSS pueden sustituirse solo por respuestas simuladas locales, sin alterar contratos ni permitir comandos físicos.
+- Los errores de consola, rechazos no controlados y `securitypolicyviolation` deben quedar registrados y sin ocurrencias en la validación simulada. La vista autenticada debe conservar selector de vehículos, diálogos, logout, armado explícito y DETENER.

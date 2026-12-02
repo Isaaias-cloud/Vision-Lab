@@ -60,3 +60,12 @@
 - Login visible y aislado verificado a `1366×768` y `390×844`; no se introdujeron credenciales ni se realizó autenticación automatizada.
 - Captura autenticada, cálculo real de `document.documentElement.scrollHeight` frente a `clientHeight`, y capturas completas en `1440×900`, `1920×1080` y `360×800`: **pendientes**.
 - La pantalla inicial de login no se presenta como evidencia del viewport autenticado ni como aprobación del rediseño completo.
+
+## Registro CV-06.3.6 — navegador con autenticación simulada
+
+- Fixture: `http://localhost:5500/tests/browser-fixture.html`; antes de cargar la aplicación obtiene el `index.html` real, normaliza sus rutas locales, instala mocks locales y carga `assets/js/app.js` real.
+- Login inválido: el formulario permaneció en login y mostró «Correo o contraseña incorrectos.»; no hubo navegación convencional.
+- Login válido mediante Enter: se mostró la interfaz compacta autenticada con perfil `USUARIO`, vehículo simulado autorizado, catálogo remoto simulado y WSS simulado conectado. La fila visible de Calibración y el botón `■ DETENER` estuvieron presentes.
+- Gestos y Ajustes abrieron sus diálogos; al cerrar se mantuvo el estado seguro DESARMADO. Cerrar sesión retornó a login con «Sesión cerrada.»
+- Diagnóstico del fixture: 0 errores JS, 0 rechazos no controlados, 0 violaciones CSP observadas. No se usaron credenciales reales, cámara, hardware ni comandos.
+- La captura autenticada observada corresponde a 1280×720. El navegador embebido no permitió fijar de forma fiable 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; esos tamaños permanecen pendientes y no se presentan como aprobados.
