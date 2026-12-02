@@ -147,6 +147,7 @@ Si se requiere cierre visual, ejecutar una validación con viewport controlable 
 - Se añadió `#estado-armado` con el motivo explícito de bloqueo o disponibilidad del armado. El selector de vehículo admite más ancho en escritorio para evitar truncamiento innecesario.
 - Chromium con HTML/módulos reales, autenticación simulada y WSS simulado verificó los cinco viewports: 1366×768, 1440×900, 1920×1080, 390×844 y 360×800. `getBoundingClientRect()` confirmó los tres botones visibles dentro del viewport en cada tamaño; `scrollWidth` no superó `clientWidth`; el panel derecho reportó `overflow: visible` y `scrollHeight === clientHeight`. La vista principal no contiene campos técnicos trasladados y Diagnóstico sí los contiene.
 - Auditoría del navegador: **0 errores** de consola y **0 violaciones CSP**. `npm test`: **99/99**; assets **5/5**; secretos **OK**; sintaxis y diff **OK**. No se usaron credenciales reales ni comandos remotos.
+- Commit local CV-06.3.7: `6c56f03` (sin push).
 
 ### Siguiente acción exacta CV-06.3.7
 
