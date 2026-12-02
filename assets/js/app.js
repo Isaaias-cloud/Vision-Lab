@@ -103,6 +103,8 @@ const renderer = new CanvasRenderer({
 const simulation = new SimulationAdapter({
   onEvent: (event) => {
     ui.setWs(`SIMULADO · ${event.event} · ${event.codigo}`);
+    ui.setHttp('SIMULADO · sin REST');
+    ui.setAck('No aplica · simulación');
     ui.setEntrega(`Simulado: ${event.estado_entrega}`);
   },
 });
@@ -112,6 +114,7 @@ const remote = new RemoteCommandAdapter({
   connected: () => connectivity.state.device === STATUS.CONNECTED,
   onResponse: ({ origin, payload }) => {
     ui.setHttp(`HTTP 201 · ${origin} · entregado=${payload?.entregado ?? '—'}`);
+    ui.setAck('Pendiente de evento WSS');
     log.add('info', `Respuesta REST ${origin} (sanitizada)`, payload, 'api');
   },
 });
@@ -147,6 +150,11 @@ const ws = new WsClient({
     if (typeof event.entregado === 'boolean') {
       ui.setEntrega(`${event.estado_entrega ?? (event.entregado ? 'entregado' : 'sin dispositivo')}`);
     }
+    if (event.event === 'estado_ack') {
+      ui.setAck('ACK recibido · no prueba movimiento físico');
+    } else if (event.estado_entrega === 'ACK_RECIBIDO') {
+      ui.setAck('ACK recibido · no prueba movimiento físico');
+    }
     // Un evento WSS nunca sustituye al resultado HTTP ni prueba ejecución física.
     connectivity.observeWsEvent(event);
     controller.onWsEvent(event);
@@ -176,6 +184,7 @@ ui.setAuthorization(AUTHORIZATION_STATES.UNAUTHENTICATED);
 ui.setMode(mode);
 ui.setCalibration(calibration, false);
 ui.setIndicators(connectivity.state);
+ui.setAck('—');
 ui.renderGestureTable(catalog);
 ui.setModeCEnabled(false);
 ui.setDiagnosticEnabled(PROJECT_CONFIG.diagnosticsEnabled);
@@ -725,12 +734,26 @@ document.getElementById('sel-vehiculo').addEventListener('change', async (event)
 for (const id of ['chk-c-esp', 'chk-c-efectos', 'chk-c-aislado']) {
   document.getElementById(id).addEventListener('change', updateModeCAvailability);
 }
+document.querySelectorAll('[data-tool-dialog]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const target = document.getElementById(button.dataset.toolDialog);
+    if (!target || typeof target.showModal !== 'function') return;
+    if (controller.active || controller.state === CONTROL_STATES.PENDING) controller.explicitStop();
+    else controller.disarm('herramienta secundaria abierta');
+    target.showModal();
+    target.querySelector('button, input, select')?.focus?.();
+  });
+});
+document.querySelectorAll('[data-close-dialog]').forEach((button) => {
+  button.addEventListener('click', () => button.closest('dialog')?.close('cancel'));
+});
 document.getElementById('btn-habilitar-c').addEventListener('click', () => {
   if (!updateModeCAvailability()) {
     log.add('warn', 'Mode C continúa bloqueado', null, 'ui');
     return;
   }
   const dialog = document.getElementById('dialog-confirmacion-c');
+  document.getElementById('dialog-ajustes')?.close('confirm-request');
   document.getElementById('detalle-confirmacion-c').textContent = `Vehículo: ${currentVehicleLabel()} · ID ${currentVehicleId()}`;
   if (typeof dialog.showModal === 'function') {
     dialog.showModal();

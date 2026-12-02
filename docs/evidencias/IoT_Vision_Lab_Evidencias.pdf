@@ -172,7 +172,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
 endobj
 9 0 obj
-<< /Length 206 >>
+<< /Length 1375 >>
 stream
 BT
 /F1 10 Tf
@@ -180,6 +180,21 @@ BT
 40 805 Td
 (credenciales. No se realizo login, no se enviaron comandos y no se conecto hardware.) Tj T*
 (Responsividad completa y pruebas fisicas permanecen pendientes.) Tj T*
+() Tj T*
+(10. CV-06.3.4 - COMPACTACION DEFINITIVA) Tj T*
+(La pantalla principal usa encabezado compacto, camara y panel de control 70/30, mas una) Tj T*
+(barra de herramientas. Gestos, historial, ajustes, diagnostico, parametros y consola se) Tj T*
+(muestran en dialogos accesibles. DETENER permanece visible y sticky en movil.) Tj T*
+(La interfaz distingue SIMULADO sin REST, HTTP 201, entrega, eventos WSS y ACK. El caso) Tj T*
+(entregado:true con renovable:false corresponde al SimulationAdapter en modo local y no es) Tj T*
+(entrega fisica. El adaptador remoto conserva el identificador opaco emitido por el servidor) Tj T*
+(para renovaciones.) Tj T*
+(Solo se corrigieron etiquetas descriptivas de codigos 9 y 10: pulgar derecho interior hacia) Tj T*
+(la izquierda y exterior hacia la derecha. No se modificaron geometria, umbrales, calibracion) Tj T*
+(ni distribucion.) Tj T*
+(Verificacion: npm test 97/97; verify-assets 5/5; check-secrets sin patrones. Login observado) Tj T*
+(en localhost:5500 a 1366x768 y 390x844 sin credenciales. Vista autenticada, medidas de) Tj T*
+(scroll y capturas completas en 1440x900, 1920x1080 y 360x800 permanecen pendientes.) Tj T*
 () Tj T*
 ET
 endstream
@@ -199,5 +214,5 @@ xref
 trailer
 << /Size 10 /Root 1 0 R >>
 startxref
-11180
+12350
 %%EOF

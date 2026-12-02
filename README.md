@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-06.3.2 prepara la interfaz con login obligatorio y selección de vehículos autorizados, sin enviar comandos físicos. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; 10 continúa pendiente. La ejecución real requiere login del usuario, autorización del backend, catálogo, WSS, ESP8266 conectado, calibración y armado explícito.
+> **Estado actual:** CV-06.3.4 compacta la interfaz con login obligatorio, selección de vehículos autorizados y herramientas secundarias en diálogos, sin enviar comandos físicos. La vista autenticada final aún requiere medición manual de viewport; el usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; 10 continúa pendiente.
 
 ## Objetivo y alcance
 
@@ -95,6 +95,7 @@ Ver `docs/tabla-gestos.md`. La tabla asigna 1–4 a patrones específicos de amb
 ## Limitaciones
 
 - No se ejecutó login real ni se validaron REST/WSS autenticados contra producción.
+- La pantalla inicial solo muestra login; la vista autenticada principal usa cámara/panel 70/30, DETENER visible y herramientas secundarias en diálogos.
 - La API pública, su CORS y sus permisos efectivos dependen de FastAPI; el frontend no sustituye `require_vehicle_access`.
 - CORS del dominio Vercel no autorizado (pendiente de autorización).
 - Concurrencia multi-worker del backend pendiente de corrección externa.

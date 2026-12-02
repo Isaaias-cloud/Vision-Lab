@@ -38,7 +38,8 @@ export class LabUI {
       authScreen: el('auth-screen'), appShell: el('app-shell'), loginButton: el('btn-login'),
       loginFeedback: el('login-feedback'), passwordInput: el('input-password'),
       passwordToggle: el('btn-toggle-password'), vehicleSelect: el('sel-vehiculo'),
-      vehicleState: el('estado-vehiculos'), user: el('auth-user'),
+      vehicleState: el('estado-vehiculos'), user: el('auth-user'), headerDevice: el('header-device-state'),
+      activeMode: el('active-mode'), codigo: el('valor-codigo'), ack: el('valor-ack'),
       badgeModo: el('badge-modo'), badgeAuth: el('badge-auth'),
       badgeAutorizacion: el('badge-autorizacion'),
       badgeVehiculo: el('badge-vehiculo'), badgeEstado: el('badge-estado'),
@@ -72,6 +73,7 @@ export class LabUI {
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = `${symbol} `;
     node.append(icon, document.createTextNode(`Modo: ${label}`));
+    this.refs.activeMode.textContent = `Modo activo: ${label}`;
     this.refs.selModo.value = mode;
   }
 
@@ -145,6 +147,7 @@ export class LabUI {
     this.setRequested(null);
     this.setHttp('—');
     this.setWs('—');
+    this.setAck('—');
     this.setEntrega('Sin verificar');
     this.setReadout('left', {});
     this.setReadout('right', {});
@@ -293,10 +296,12 @@ export class LabUI {
 
   setRequested(command) {
     this.refs.solicitado.textContent = command ? `${command.nombre} · id=${command.id_comando}` : '—';
+    this.refs.codigo.textContent = command ? String(command.codigo) : '—';
   }
 
   setHttp(text) { this.refs.http.textContent = String(text ?? '—'); }
   setWs(text) { this.refs.wss.textContent = String(text ?? '—'); }
+  setAck(text) { this.refs.ack.textContent = String(text ?? '—'); }
   setEntrega(text) { this.refs.entrega.textContent = String(text ?? 'Sin verificar'); }
 
   setReadout(side, { handedness, valid, gesture, code } = {}) {
@@ -319,6 +324,7 @@ export class LabUI {
       refs.dot.textContent = STATUS_SYMBOL[value] ?? '○';
       refs.text.textContent = String(value);
     }
+    this.refs.headerDevice.textContent = `ESP8266: ${String(state.device ?? STATUS.UNKNOWN)}`;
   }
 
   setPerformance(text) { this.refs.rendimiento.textContent = text; }
@@ -343,8 +349,8 @@ export class LabUI {
       ['Derecha', 'Índice arriba', 'ACTIVAR_RUIDO', 5],
       ['Izquierda', 'Índice arriba', 'VELOCIDAD', 6],
       ['Izquierda', 'Pulgar arriba', 'LUZ', 8],
-      ['Derecha', 'Pulgar exterior user-left, palma hacia cámara', 'GIRAR_PALA_IZQUIERDA', 9],
-      ['Derecha', 'Pulgar interior user-right, dorso hacia cámara', 'GIRAR_PALA_DERECHA', 10],
+      ['Derecha', 'Pulgar interior hacia la izquierda, palma hacia cámara', 'GIRAR_PALA_IZQUIERDA', 9],
+      ['Derecha', 'Pulgar exterior hacia la derecha, dorso hacia cámara', 'GIRAR_PALA_DERECHA', 10],
       ['Ambas', 'Señal Spider-Man en ambas manos', 'APAGAR (solo local)', 11],
       ['Derecha', 'Pulgar arriba / abajo, cuatro dedos flexionados', 'MIRAR_ARRIBA / MIRAR_ABAJO', '12 / 13'],
       ['Sistema', 'Puño, ausencia, pérdida, conflicto o botón', 'DETENER', 0],

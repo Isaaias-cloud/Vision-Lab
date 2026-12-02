@@ -111,3 +111,16 @@ La integridad actual de CONTROL y backend permanece **desconocida** por limitaci
 ### Siguiente acción exacta CV-06.3.2
 
 Esperar confirmación del usuario para iniciar una validación guiada local. El usuario deberá introducir sus propias credenciales si decide probar autenticación; el agente no realizará login. No iniciar CV-06.3.3 ni CV-07.1.
+
+## CV-06.3.4 — avance actual (2026-12-01)
+
+- Se continuó desde `c79ad4c`. La pantalla de login se conserva sin cambios funcionales.
+- La interfaz autenticada fue compactada a encabezado, cámara 70/30, panel de control y barra de herramientas. Gestos, historial, ajustes y diagnóstico se movieron a diálogos; DETENER permanece en el panel y sticky en móvil.
+- Se añadió ACK explícito al estado del transporte, se distingue `SIMULADO · sin REST` de `HTTP 201` remoto y se mantiene la advertencia de que entrega/ACK no prueban movimiento físico.
+- Se corrigieron únicamente las etiquetas descriptivas 9/10: pulgar derecho interior hacia la izquierda y exterior hacia la derecha. No se modificaron geometría, umbrales, calibración ni códigos.
+- `npm test`: **97/97**; `verify:assets`: **5/5**; `check:secrets`: **OK**; sintaxis y diff: **OK**.
+- Navegador local: `http://localhost:5500/` activo. Se verificó login en 1366×768 y 390×844 sin credenciales. La vista principal autenticada, mediciones de scroll y capturas completas quedan pendientes porque no se realizó login automatizado.
+
+### Siguiente acción exacta CV-06.3.4
+
+El usuario debe iniciar sesión manualmente en `http://localhost:5500/` para capturar y medir la vista autenticada en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800. No declarar el rediseño visual completado ni iniciar CV-07.1 hasta registrar esas evidencias.

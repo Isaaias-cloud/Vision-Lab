@@ -120,3 +120,19 @@ Ver `docs/rendimiento.md`. Mediciones reales de cámara/inferencia pendientes; e
 - Carga de `GET /me/vehiculos`, selector dinámico y catálogo por vehículo autorizado.
 - Invalidación al cambiar vehículo, logout o expiración; simulación local separada y armado siempre explícito.
 - Panel técnico avanzado y diálogo compacto de confirmación de control real.
+
+## Registro CV-06.3.4 — 2026-12-01
+
+### Interfaz y transporte
+
+- La pantalla principal se reorganizó en cámara/panel de control 70/30; herramientas secundarias están en diálogos `Gestos`, `Historial`, `Ajustes` y `Diagnóstico`.
+- DETENER queda en el panel principal y sticky en móvil. Abrir una herramienta desarma y detiene una ejecución activa antes de abrir el diálogo.
+- La interfaz distingue `SIMULADO · sin REST`, respuesta REST `HTTP 201`, estado de entrega, evento WSS y ACK. Ninguno se presenta como movimiento físico.
+- El caso observado `entregado:true` + `renovable:false` corresponde al `SimulationAdapter` cuando el modo es local: el evento lleva `simulated:true`, origen `SIMULADO` y la renovación no se habilita por modo. El adaptador remoto solo usa el identificador opaco emitido por el servidor y renueva cuando existe.
+- Las etiquetas 9/10 fueron corregidas solo en la tabla descriptiva.
+
+### Evidencia visual
+
+- Login verificado en navegador local en `1366×768` y `390×844`, sin introducir credenciales.
+- Vista autenticada, medidas `scrollHeight/clientHeight` y capturas completas en 1440×900, 1920×1080 y 360×800: **pendientes de sesión manual del usuario**.
+- No se declara completado el criterio de ausencia de scroll principal hasta medir la vista autenticada.

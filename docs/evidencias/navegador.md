@@ -53,3 +53,10 @@
 - Se verificó el control Mostrar/Ocultar contraseña y su estado accesible. No se introdujeron credenciales ni se envió el formulario.
 - No se validó autenticación real, selección de vehículos, REST autenticado ni WSS. La carga de `/me/vehiculos` y la selección dinámica quedan cubiertas por código y pruebas estáticas, no por una sesión real.
 - Responsividad 360/390/768/1024 px, escritorio físico, permisos de cámara, gestos y FPS: pendientes. La emulación de navegador no se presenta como prueba en dispositivo real.
+
+## Registro CV-06.3.4 — 2026-12-01
+
+- `http://localhost:5500/` quedó activo mediante el servidor local existente; no se inició una segunda instancia.
+- Login visible y aislado verificado a `1366×768` y `390×844`; no se introdujeron credenciales ni se realizó autenticación automatizada.
+- Captura autenticada, cálculo real de `document.documentElement.scrollHeight` frente a `clientHeight`, y capturas completas en `1440×900`, `1920×1080` y `360×800`: **pendientes**.
+- La pantalla inicial de login no se presenta como evidencia del viewport autenticado ni como aprobación del rediseño completo.

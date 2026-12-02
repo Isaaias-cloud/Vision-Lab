@@ -84,3 +84,13 @@ La cámara, MediaPipe y WSS no se abren antes de autenticarse; la cámara requie
 La verificación local mostró la pantalla de login en `http://127.0.0.1:4173/` y probó mostrar/ocultar contraseña sin introducir credenciales. La regresión final alcanzó **96/96 pruebas**, los 5 assets conservaron sus hashes y el detector de secretos no encontró patrones. No se realizó login, no se enviaron comandos, no se conectó hardware y no se validó REST/WSS autenticado en producción.
 
 Responsividad completa en 360, 390, 768, 1024 px, escritorio y dispositivos físicos, además de las pruebas de cámara/gestos previamente pendientes, permanecen pendientes hasta validación guiada del usuario. Las consultas públicas de API no se presentan como autenticación REST/WSS.
+
+## CV-06.3.4 — compactación definitiva de interfaz
+
+Se sustituyó el flujo vertical anterior por una composición compacta: encabezado con logotipo, vehículo, dispositivo, usuario y cierre; área principal de cámara/panel de control 70/30; y barra inferior de herramientas. Gestos, historial, ajustes, diagnóstico remoto, parámetros, métricas y consola están fuera del flujo principal en diálogos accesibles. DETENER permanece visible y la barra de acciones es sticky en móvil.
+
+La interfaz distingue simulación (`SIMULADO · sin REST`), REST (`HTTP 201`), entrega, eventos WSS y ACK. El caso `entregado:true` con `renovable:false` se identifica como simulación local cuando proviene de `SimulationAdapter`; no se presenta como entrega física. El adaptador remoto conserva la renovación mediante el identificador opaco emitido por el servidor.
+
+Solo se corrigieron las etiquetas descriptivas de códigos 9 y 10: pulgar derecho interior hacia la izquierda y exterior hacia la derecha. No se modificaron geometría, umbrales, calibración ni distribución de gestos.
+
+La regresión alcanzó **97/97 pruebas**; assets **5/5** y secretos **OK**. El login se verificó en navegador local a 1366×768 y 390×844 sin credenciales. La vista autenticada, las mediciones reales de `scrollHeight/clientHeight` y las capturas completas en 1440×900, 1920×1080 y 360×800 quedan pendientes de sesión manual del usuario; por ello el rediseño visual no se declara cerrado todavía.

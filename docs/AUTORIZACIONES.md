@@ -95,6 +95,13 @@
 
 Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gestos y rendimiento solo se marcarán como aprobadas con evidencia observable o confirmación explícita del usuario. Las pruebas no realizadas permanecerán como pendientes.
 
+## Continuación autorizada CV-06.3.4
+
+- Compactar exclusivamente la interfaz de `IoT_Vision_Lab` desde `c79ad4c`, conservando login, autorización, simulación, transporte y motor CV.
+- Reubicar herramientas secundarias en diálogos/paneles accesibles, mantener DETENER visible y corregir únicamente etiquetas descriptivas de códigos 9/10.
+- Añadir regresiones de interfaz/transporte, actualizar documentación, evidencias y PDF, y crear un commit local.
+- No realizar login automatizado, comandos REST/WSS, conexión de hardware, cambios en CONTROL/FastAPI/RDS/EC2/CORS/firmware, publicación ni push.
+
 ## Continuación autorizada CV-06.3.2
 
 - Rediseñar exclusivamente la interfaz y el flujo de autenticación de `IoT_Vision_Lab`, partiendo del commit `aab7dea12a019b333895fe6f1e37e9be48bf1b2b`.

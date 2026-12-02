@@ -46,209 +46,64 @@
   <a class="skip-link" href="#panel-camara">Saltar al contenido principal</a>
 
   <header class="app-header">
-    <div class="container-xxl py-3">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <img src="./assets/icons/favicon.svg" alt="" width="42" height="42" aria-hidden="true">
-          <div>
-            <h1 class="h4 mb-0">IoT Vision Lab</h1>
-            <p class="small text-muted mb-0">Control gestual de excavadora · laboratorio experimental</p>
-          </div>
-        </div>
-        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2" role="group" aria-label="Estado general">
-          <label class="visually-hidden" for="sel-vehiculo">Vehículo autorizado</label>
-          <select class="form-select form-select-sm vehicle-select" id="sel-vehiculo" disabled aria-label="Vehículo autorizado">
-            <option value="">Sin vehículo seleccionado</option>
-          </select>
-          <span class="status-badge" id="badge-modo" data-status="info"><span aria-hidden="true">◆</span> Modo: <strong>Simulación local</strong></span>
-          <span class="status-badge" id="badge-auth" data-status="off"><span aria-hidden="true">◇</span> Autenticación: <strong>Sin sesión</strong></span>
-          <span class="status-badge" id="badge-autorizacion" data-status="off"><span aria-hidden="true">◇</span> Autorización: <strong>Sin autenticar</strong></span>
-          <span class="status-badge" id="badge-vehiculo" data-status="info"><span aria-hidden="true">▣</span> Vehículo: <strong>sin selección</strong></span>
-          <span class="status-badge" id="badge-estado" data-status="off"><span aria-hidden="true">■</span> Estado: <strong>DESARMADO</strong></span>
-          <span class="user-chip" id="auth-user">Sin sesión</span>
-          <button class="btn btn-sm btn-outline-light" id="btn-logout" type="button">Cerrar sesión</button>
-        </div>
+    <div class="app-header-inner">
+      <div class="app-brand">
+        <img src="./assets/icons/favicon.svg" alt="" width="36" height="36" aria-hidden="true">
+        <div><h1 class="h6 mb-0">IoT Vision Lab</h1><span class="small text-muted">Control gestual</span></div>
+      </div>
+      <div class="header-actions" role="group" aria-label="Sesión y vehículo">
+        <label class="visually-hidden" for="sel-vehiculo">Vehículo autorizado</label>
+        <select class="form-select form-select-sm vehicle-select" id="sel-vehiculo" disabled aria-label="Vehículo autorizado"><option value="">Sin vehículo seleccionado</option></select>
+        <span class="device-chip" id="header-device-state">ESP8266: Sin verificar</span>
+        <span class="user-chip" id="auth-user">Sin sesión</span>
+        <button class="btn btn-sm btn-outline-light" id="btn-logout" type="button">Cerrar sesión</button>
+      </div>
+      <div class="sr-only-status" aria-hidden="true">
+        <span id="badge-modo">Modo: Simulación local</span><span id="badge-auth">Sin sesión</span><span id="badge-autorizacion">Sin autenticar</span><span id="badge-vehiculo">Sin selección</span>
       </div>
     </div>
   </header>
 
-  <main class="container-xxl py-3" id="contenido">
-    <section class="row g-3" aria-label="Panel principal">
-      <div class="col-12 col-xl-8">
-        <section class="card shadow-sm h-100" id="panel-camara" aria-labelledby="titulo-camara">
-          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h2 class="h6 mb-0" id="titulo-camara">Cámara y seguimiento</h2>
-            <span class="small text-muted" id="rendimiento">FPS cámara: — · FPS inferencia: — · latencia: —</span>
-          </div>
-          <div class="card-body">
-            <div class="video-stage">
-              <video id="video" playsinline muted autoplay aria-label="Vista previa de la cámara"></video>
-              <canvas id="canvas" aria-label="Landmarks superpuestos de hasta dos manos" role="img"></canvas>
-              <div class="video-overlay" id="video-overlay" aria-live="polite">
-                <span class="pill" id="overlay-estado">Cámara apagada</span>
-              </div>
-            </div>
-            <p class="small text-muted mt-2 mb-0">El procesamiento ocurre localmente en el navegador. No se graba, almacena ni transmite video, imágenes ni landmarks.</p>
+  <main class="lab-main" id="contenido">
+    <div class="lab-workspace">
+      <section class="camera-panel card" id="panel-camara" aria-labelledby="titulo-camara">
+        <div class="card-header compact-heading"><h2 class="h6 mb-0" id="titulo-camara">Cámara y seguimiento</h2><span class="small text-muted" id="rendimiento">FPS cámara: — · FPS inferencia: — · latencia: —</span></div>
+        <div class="camera-body">
+          <div class="video-stage"><video id="video" playsinline muted autoplay aria-label="Vista previa de la cámara"></video><canvas id="canvas" aria-label="Landmarks superpuestos de hasta dos manos" role="img"></canvas><div class="video-overlay" id="video-overlay" aria-live="polite"><span class="pill" id="overlay-estado">Cámara apagada</span></div></div>
+          <div class="camera-toolbar" aria-label="Cámara y calibración"><button class="btn btn-primary btn-sm" id="btn-camara-iniciar" type="button">Iniciar cámara</button><button class="btn btn-outline-primary btn-sm" id="btn-camara-cerrar" type="button">Cerrar cámara</button><button class="btn btn-outline-info btn-sm" id="btn-calibrar" type="button" aria-keyshortcuts="C">Calibrar</button><button class="btn btn-outline-secondary btn-sm" id="btn-calibrar-reset" type="button">Restablecer</button></div>
+          <p class="privacy-note">Procesamiento local; no se graban ni transmiten video, imágenes o landmarks. Calibración automática: ambas manos neutrales durante 250 ms.</p>
+          <div class="readout-grid" aria-label="Seguimiento por mano"><div class="readout" id="readout-izquierda"><strong>Izquierda</strong><span>Sin seguimiento</span><small>Gesto: —</small></div><div class="readout" id="readout-derecha"><strong>Derecha</strong><span>Sin seguimiento</span><small>Gesto: —</small></div></div>
+        </div>
+      </section>
 
-            <div class="row g-2 mt-3" aria-label="Controles de cámara y calibración">
-              <div class="col-6 col-md-3"><button class="btn btn-primary w-100" id="btn-camara-iniciar" type="button">Iniciar cámara</button></div>
-              <div class="col-6 col-md-3"><button class="btn btn-outline-primary w-100" id="btn-camara-cerrar" type="button">Cerrar cámara</button></div>
-              <div class="col-6 col-md-3"><button class="btn btn-outline-info w-100" id="btn-calibrar" type="button" aria-keyshortcuts="C">Calibrar</button></div>
-              <div class="col-6 col-md-3"><button class="btn btn-outline-secondary w-100" id="btn-calibrar-reset" type="button">Restablecer calibración</button></div>
-            </div>
-            <p class="small text-muted mt-2 mb-0">La calibración automática comienza al mantener ambas manos neutrales y visibles durante 250 ms. «Calibrar» o <kbd>C</kbd> permiten capturar las manos visibles, una por una o ambas.</p>
-
-            <div class="row g-2 mt-2" aria-label="Controles de control">
-              <div class="col-12 col-md-4">
-                <label class="form-label small mb-1" for="sel-modo">Modo de operación</label>
-                <select class="form-select" id="sel-modo">
-                  <option value="LOCAL_SIMULATION" selected>A — Simulación local</option>
-                  <option value="REMOTE_DIAGNOSTIC">B — Diagnóstico remoto (solo lectura)</option>
-                  <option value="REMOTE_COMMANDS" disabled>C — Control real supervisado (bloqueado)</option>
-                </select>
-              </div>
-              <div class="col-6 col-md-2"><button class="btn btn-success w-100" id="btn-armar" type="button">Habilitar envío</button></div>
-              <div class="col-6 col-md-2"><button class="btn btn-outline-success w-100" id="btn-desarmar" type="button">Deshabilitar envío</button></div>
-              <div class="col-12 col-md-4"><button class="btn btn-danger w-100 btn-stop" id="btn-stop" type="button" aria-keyshortcuts="Space">■ DETENER (prioritario)</button></div>
-            </div>
-
-            <div class="row g-2 mt-2" aria-label="Seguimiento por mano">
-              <div class="col-12 col-md-6">
-                <div class="readout" id="readout-izquierda"><strong>Izquierda</strong><span>Sin seguimiento</span><small>Gesto: —</small></div>
-              </div>
-              <div class="col-12 col-md-6">
-                <div class="readout" id="readout-derecha"><strong>Derecha</strong><span>Sin seguimiento</span><small>Gesto: —</small></div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div class="col-12 col-xl-4">
-        <section class="card shadow-sm mb-3" aria-labelledby="titulo-estado">
-          <div class="card-header h6 mb-0" id="titulo-estado">Interpretación y comandos</div>
-          <div class="card-body">
-            <dl class="mb-0 estado-lista">
-              <dt>Calibración</dt><dd id="valor-calibracion">Sin calibrar</dd>
-              <dt>Gesto detectado</dt><dd id="valor-gesto">—</dd>
-              <dt>Comando candidato</dt><dd id="valor-candidato">—</dd>
-              <dt>Comando solicitado</dt><dd id="valor-solicitado">—</dd>
-              <dt>Resultado HTTP</dt><dd id="valor-http">—</dd>
-              <dt>Último evento WSS</dt><dd id="valor-wss">—</dd>
-              <dt>Entrega al dispositivo</dt><dd id="valor-entrega">Sin verificar</dd>
-              <dt>Ejecución física</dt><dd>No confirmada por este laboratorio</dd>
-            </dl>
-          </div>
-        </section>
-
-        <section class="card shadow-sm mb-3" aria-labelledby="titulo-conectividad">
-          <div class="card-header h6 mb-0" id="titulo-conectividad">Conectividad (independiente)</div>
-          <div class="card-body">
-            <ul class="list-unstyled mb-0 indicadores" id="indicadores">
-              <li><span class="dot" id="ind-api" data-status="unknown">○</span> API: <strong id="txt-api">Sin verificar</strong></li>
-              <li><span class="dot" id="ind-rds" data-status="unknown">○</span> RDS: <strong id="txt-rds">Sin verificar</strong></li>
-              <li><span class="dot" id="ind-wss" data-status="unknown">○</span> WSS: <strong id="txt-wss">Sin verificar</strong></li>
-              <li><span class="dot" id="ind-device" data-status="unknown">○</span> Dispositivo: <strong id="txt-device">Sin verificar</strong></li>
-            </ul>
-          </div>
-        </section>
-
-        <section class="card shadow-sm secondary-card" aria-labelledby="titulo-parametros">
-          <div class="card-header h6 mb-0" id="titulo-parametros">Parámetros ajustables</div>
-          <div class="card-body">
-            <form id="form-parametros">
-              <div class="mb-2"><label class="form-label small" for="p-stable">Estabilidad (ms)</label><input class="form-control form-control-sm" type="number" id="p-stable" min="50" max="5000" step="10" value="250"></div>
-              <div class="mb-2"><label class="form-label small" for="p-track">Pérdida seguimiento (ms)</label><input class="form-control form-control-sm" type="number" id="p-track" min="50" max="5000" step="10" value="200"></div>
-              <div class="mb-2"><label class="form-label small" for="p-dead">Zona muerta (°)</label><input class="form-control form-control-sm" type="number" id="p-dead" min="0" max="90" step="1" value="15"></div>
-              <div class="mb-2"><label class="form-label small" for="p-hyst">Histéresis (°)</label><input class="form-control form-control-sm" type="number" id="p-hyst" min="0" max="90" step="1" value="7"></div>
-              <div class="mb-2"><label class="form-label small" for="p-pinch-enter">Pinza entrada</label><input class="form-control form-control-sm" type="number" id="p-pinch-enter" min="0.05" max="0.9" step="0.01" value="0.25"></div>
-              <div class="mb-2"><label class="form-label small" for="p-pinch-exit">Pinza salida</label><input class="form-control form-control-sm" type="number" id="p-pinch-exit" min="0.06" max="0.95" step="0.01" value="0.35"></div>
-              <button class="btn btn-sm btn-outline-primary w-100" type="submit">Aplicar parámetros</button>
-              <p class="small text-muted mt-2 mb-0">Cambiar parámetros cancela la ejecución activa y desarma el control.</p>
-            </form>
-          </div>
-        </section>
-        <section class="card shadow-sm mt-3 secondary-card" aria-labelledby="titulo-diagnostico">
-          <div class="card-header h6 mb-0" id="titulo-diagnostico">Diagnóstico CV opcional</div>
-          <div class="card-body">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" id="chk-diagnostico" aria-controls="panel-diagnostico">
-              <label class="form-check-label small" for="chk-diagnostico">Mostrar métricas de clasificación</label>
-            </div>
-            <section class="mt-2" id="panel-diagnostico" hidden aria-live="polite" aria-label="Métricas de diagnóstico de visión">
-              <dl class="mb-0 estado-lista small">
-                <dt>Manos</dt><dd id="diag-manos">—</dd>
-                <dt>Dedos izquierda</dt><dd id="diag-dedos-izquierda">—</dd>
-                <dt>Dedos derecha</dt><dd id="diag-dedos-derecha">—</dd>
-                <dt>Pulgar izquierda</dt><dd id="diag-pulgar-izquierda">—</dd>
-                <dt>Pulgar derecha</dt><dd id="diag-pulgar-derecha">—</dd>
-                <dt>Palma izquierda</dt><dd id="diag-palma-izquierda">—</dd>
-                <dt>Palma derecha</dt><dd id="diag-palma-derecha">—</dd>
-                <dt>Candidato</dt><dd id="diag-candidato">—</dd>
-                <dt>Estabilización</dt><dd id="diag-estabilidad">—</dd>
-                <dt>Estado temporal</dt><dd id="diag-temporal">—</dd>
-                <dt>Rechazo</dt><dd id="diag-rechazo">—</dd>
-              </dl>
-            </section>
-            <p class="small text-muted mt-2 mb-0">Solo muestra métricas efímeras; no guarda ni transmite imágenes, video o landmarks.</p>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <section class="row g-3 mt-1" aria-label="Panel remoto y diagnóstico">
-      <div class="col-12 col-lg-6">
-        <section class="card shadow-sm h-100" aria-labelledby="titulo-remoto">
-          <div class="card-header h6 mb-0" id="titulo-remoto">Diagnóstico remoto y autenticación</div>
-          <div class="card-body">
-            <p class="small text-muted mb-2" id="estado-vehiculos">La selección de vehículo y las verificaciones se realizan automáticamente después del acceso.</p>
-            <details class="advanced-panel">
-              <summary class="small">Herramientas técnicas avanzadas</summary>
-              <div class="d-flex flex-wrap gap-2 mt-3">
-              <button class="btn btn-sm btn-outline-info" id="btn-verificar-api" type="button">Verificar API / RDS</button>
-              <button class="btn btn-sm btn-outline-info" id="btn-catalogo" type="button">Cargar catálogo real</button>
-              <button class="btn btn-sm btn-outline-info" id="btn-wss-conectar" type="button">Abrir WSS</button>
-              <button class="btn btn-sm btn-outline-secondary" id="btn-wss-cerrar" type="button">Cerrar WSS</button>
-              </div>
-            </details>
-            <details class="mt-3" id="detalle-modo-c">
-              <summary class="small">Habilitar modo C — control real supervisado</summary>
-              <div class="mt-2">
-                <p class="small text-muted">Requiere autorización explícita y un estado vigente del ESP8266 conectado. No se arma automáticamente.</p>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-esp"><label class="form-check-label small" for="chk-c-esp">Confirmo que el ESP8266 conectado corresponde al vehículo seleccionado</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-efectos"><label class="form-check-label small" for="chk-c-efectos">Acepto los efectos normales sobre historial y auditoría</label></div>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-aislado"><label class="form-check-label small" for="chk-c-aislado">Confirmo ausencia de otros controladores y demos activas</label></div>
-                <button class="btn btn-sm btn-outline-danger mt-2" id="btn-habilitar-c" type="button" disabled>Solicitar habilitación de control real</button>
-                <p class="small text-warning-emphasis mt-2 mb-0" id="estado-modo-c">Bloqueado. Requiere sesión, autorización del backend y presencia confirmada del ESP8266.</p>
-              </div>
-            </details>
-          </div>
-        </section>
-      </div>
-      <div class="col-12 col-lg-6">
-        <section class="card shadow-sm h-100" aria-labelledby="titulo-gestos">
-          <div class="card-header h6 mb-0" id="titulo-gestos">Tabla de gestos</div>
-          <div class="card-body table-responsive">
-            <table class="table table-sm table-striped align-middle" id="tabla-gestos">
-              <caption class="visually-hidden">Gestos habilitados y códigos semánticos</caption>
-              <thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th><th scope="col">Código</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <section class="card shadow-sm mt-3" aria-labelledby="titulo-consola">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <h2 class="h6 mb-0" id="titulo-consola">Consola de eventos</h2>
-        <button class="btn btn-sm btn-outline-secondary" id="btn-limpiar-log" type="button">Limpiar consola</button>
-      </div>
-      <div class="card-body">
-        <ol class="consola" id="consola" aria-live="polite" aria-relevant="additions"></ol>
-      </div>
-    </section>
+      <aside class="control-panel" aria-label="Control y estado">
+        <section class="control-card card" aria-labelledby="titulo-estado"><div class="control-card-heading"><h2 class="h6 mb-0" id="titulo-estado">Control</h2><span class="status-badge" id="badge-estado" data-status="off">■ DESARMADO</span></div><p class="mode-active" id="active-mode">Simulación local</p><dl class="control-summary"><dt>Gesto</dt><dd id="valor-gesto">—</dd><dt>Candidato</dt><dd id="valor-candidato">—</dd><dt>Solicitado</dt><dd id="valor-solicitado">—</dd><dt>Código</dt><dd id="valor-codigo">—</dd><dt>Entrega</dt><dd id="valor-entrega">Sin verificar</dd><dt>ACK</dt><dd id="valor-ack">—</dd><dt>REST/WSS</dt><dd id="valor-http">—</dd><dt>Evento WSS</dt><dd id="valor-wss">—</dd></dl><p class="physical-note">HTTP, entrega o ACK no prueban movimiento físico.</p></section>
+        <section class="control-card card" aria-labelledby="titulo-conectividad"><div class="control-card-heading"><h2 class="h6 mb-0" id="titulo-conectividad">Conectividad</h2><span class="small text-muted">sesión autorizada</span></div><ul class="list-unstyled mb-0 indicadores" id="indicadores"><li><span class="dot" id="ind-api" data-status="unknown">○</span> API <strong id="txt-api">Sin verificar</strong></li><li><span class="dot" id="ind-rds" data-status="unknown">○</span> RDS <strong id="txt-rds">Sin verificar</strong></li><li><span class="dot" id="ind-wss" data-status="unknown">○</span> WSS <strong id="txt-wss">Sin verificar</strong></li><li><span class="dot" id="ind-device" data-status="unknown">○</span> ESP8266 <strong id="txt-device">Sin verificar</strong></li></ul></section>
+        <div class="control-actions" aria-label="Acciones de control"><button class="btn btn-success" id="btn-armar" type="button">Armar control</button><button class="btn btn-outline-success" id="btn-desarmar" type="button">Desarmar</button><button class="btn btn-danger btn-stop" id="btn-stop" type="button" aria-keyshortcuts="Space">■ DETENER</button></div>
+      </aside>
+    </div>
+    <nav class="tool-nav" aria-label="Herramientas secundarias"><button class="tool-button" type="button" data-tool-dialog="dialog-gestos">Gestos</button><button class="tool-button" type="button" data-tool-dialog="dialog-historial">Historial</button><button class="tool-button" type="button" data-tool-dialog="dialog-ajustes">Ajustes</button><button class="tool-button" type="button" data-tool-dialog="dialog-diagnostico">Diagnóstico</button></nav>
   </main>
+
+  <dialog class="tool-dialog" id="dialog-gestos" aria-labelledby="titulo-gestos">
+    <form method="dialog"><div class="dialog-heading"><h2 class="h6 mb-0" id="titulo-gestos">Gestos habilitados</h2><button class="btn btn-sm btn-outline-secondary" value="cancel" type="submit">Cerrar</button></div><div class="table-responsive"><table class="table table-sm table-striped align-middle" id="tabla-gestos"><caption class="visually-hidden">Gestos habilitados y códigos semánticos</caption><thead><tr><th scope="col">Mano</th><th scope="col">Gesto</th><th scope="col">Comando</th><th scope="col">Código</th></tr></thead><tbody></tbody></table></div></form>
+  </dialog>
+
+  <dialog class="tool-dialog" id="dialog-historial" aria-labelledby="titulo-historial">
+    <form method="dialog"><div class="dialog-heading"><h2 class="h6 mb-0" id="titulo-historial">Historial</h2><button class="btn btn-sm btn-outline-secondary" value="cancel" type="submit">Cerrar</button></div><p class="small text-muted mb-0" id="historial-placeholder">El historial estará disponible cuando se solicite desde una sesión autorizada. Esta vista no inventa movimientos ni resultados físicos.</p></form>
+  </dialog>
+
+  <dialog class="tool-dialog" id="dialog-ajustes" aria-labelledby="titulo-ajustes">
+    <div><div class="dialog-heading"><h2 class="h6 mb-0" id="titulo-ajustes">Ajustes</h2><button class="btn btn-sm btn-outline-secondary" data-close-dialog type="button">Cerrar</button></div>
+      <label class="form-label small" for="sel-modo">Modo activo</label><select class="form-select mb-3" id="sel-modo"><option value="LOCAL_SIMULATION" selected>A — Simulación local</option><option value="REMOTE_DIAGNOSTIC">B — Diagnóstico remoto</option><option value="REMOTE_COMMANDS" disabled>C — Control real supervisado</option></select>
+      <h3 class="h6">Parámetros de visión</h3><form id="form-parametros"><div class="settings-grid"><label class="small" for="p-stable">Estabilidad (ms)<input class="form-control form-control-sm" type="number" id="p-stable" min="50" max="5000" step="10" value="250"></label><label class="small" for="p-track">Pérdida seguimiento (ms)<input class="form-control form-control-sm" type="number" id="p-track" min="50" max="5000" step="10" value="200"></label><label class="small" for="p-dead">Zona muerta (°)<input class="form-control form-control-sm" type="number" id="p-dead" min="0" max="90" step="1" value="15"></label><label class="small" for="p-hyst">Histéresis (°)<input class="form-control form-control-sm" type="number" id="p-hyst" min="0" max="90" step="1" value="7"></label><label class="small" for="p-pinch-enter">Pinza entrada<input class="form-control form-control-sm" type="number" id="p-pinch-enter" min="0.05" max="0.9" step="0.01" value="0.25"></label><label class="small" for="p-pinch-exit">Pinza salida<input class="form-control form-control-sm" type="number" id="p-pinch-exit" min="0.06" max="0.95" step="0.01" value="0.35"></label></div><button class="btn btn-sm btn-outline-primary mt-3" type="submit">Aplicar parámetros</button><p class="small text-muted mt-2 mb-0">Cambiar parámetros cancela y desarma.</p></form>
+      <details class="mt-3" id="detalle-modo-c"><summary class="small">Confirmaciones de control real</summary><div class="mt-2"><p class="small text-muted">No se arma automáticamente. El backend conserva la autoridad.</p><div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-esp"><label class="form-check-label small" for="chk-c-esp">ESP8266 corresponde al vehículo seleccionado</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-efectos"><label class="form-check-label small" for="chk-c-efectos">Acepto efectos de historial y auditoría</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-aislado"><label class="form-check-label small" for="chk-c-aislado">No hay otros controladores ni demos</label></div><button class="btn btn-sm btn-outline-danger mt-2" id="btn-habilitar-c" type="button" disabled>Solicitar control real</button><p class="small text-warning-emphasis mt-2 mb-0" id="estado-modo-c">Bloqueado hasta completar requisitos.</p></div></details>
+    </div>
+  </dialog>
+
+  <dialog class="tool-dialog diagnostic-dialog" id="dialog-diagnostico" aria-labelledby="titulo-diagnostico">
+    <form method="dialog"><div class="dialog-heading"><h2 class="h6 mb-0" id="titulo-diagnostico">Diagnóstico</h2><button class="btn btn-sm btn-outline-secondary" value="cancel" type="submit">Cerrar</button></div><div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="chk-diagnostico" aria-controls="panel-diagnostico"><label class="form-check-label small" for="chk-diagnostico">Mostrar métricas de clasificación</label></div><section id="panel-diagnostico" hidden aria-live="polite" aria-label="Métricas de diagnóstico de visión"><dl class="estado-lista small"><dt>Manos</dt><dd id="diag-manos">—</dd><dt>Dedos izquierda</dt><dd id="diag-dedos-izquierda">—</dd><dt>Dedos derecha</dt><dd id="diag-dedos-derecha">—</dd><dt>Pulgar izquierda</dt><dd id="diag-pulgar-izquierda">—</dd><dt>Pulgar derecha</dt><dd id="diag-pulgar-derecha">—</dd><dt>Palma izquierda</dt><dd id="diag-palma-izquierda">—</dd><dt>Palma derecha</dt><dd id="diag-palma-derecha">—</dd><dt>Candidato</dt><dd id="diag-candidato">—</dd><dt>Estabilización</dt><dd id="diag-estabilidad">—</dd><dt>Estado temporal</dt><dd id="diag-temporal">—</dd><dt>Rechazo</dt><dd id="diag-rechazo">—</dd></dl></section><p class="small text-muted">Métricas efímeras; no guarda ni transmite imágenes, video o landmarks.</p><hr><h3 class="h6">Transporte y eventos</h3><p class="small text-muted" id="estado-vehiculos">La selección y verificaciones se realizan después del acceso.</p><div class="d-flex flex-wrap gap-2"><button class="btn btn-sm btn-outline-info" id="btn-verificar-api" type="button">Verificar API / RDS</button><button class="btn btn-sm btn-outline-info" id="btn-catalogo" type="button">Cargar catálogo real</button><button class="btn btn-sm btn-outline-info" id="btn-wss-conectar" type="button">Abrir WSS</button><button class="btn btn-sm btn-outline-secondary" id="btn-wss-cerrar" type="button">Cerrar WSS</button></div><div class="console-heading"><h3 class="h6 mb-0">Consola</h3><button class="btn btn-sm btn-outline-secondary" id="btn-limpiar-log" type="button">Limpiar</button></div><ol class="consola" id="consola" aria-live="polite" aria-relevant="additions"></ol></form>
+  </dialog>
 
   <dialog class="arm-dialog" id="dialog-confirmacion-c" aria-labelledby="titulo-confirmacion-c">
     <form method="dialog">

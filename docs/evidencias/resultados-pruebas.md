@@ -50,6 +50,20 @@ git diff --check        -> sin errores; solo advertencias de conversión CRLF de
 
 No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; el código 10, responsividad, foco, cierre, seguimiento y FPS quedan pendientes de confirmación. No se declara resuelto físicamente el código 10. La integración real queda preparada, no validada en vivo.
 
+## Registro CV-06.3.4 — compactación
+
+```text
+npm test              -> 97/97 aprobadas, 0 fallidas
+npm run verify:assets -> OK, 5/5 hashes correctos
+npm run check:secrets -> OK, sin patrones de secretos
+node --check          -> OK en módulos modificados
+git diff --check      -> OK
+```
+
+La interfaz compacta mantiene login obligatorio, cámara y panel de control 70/30, DETENER visible y herramientas secundarias en diálogos. `SIMULADO · sin REST`, `HTTP 201`, entrega, WSS y ACK se muestran como estados distintos; ninguno equivale a movimiento físico. El caso `entregado:true` + `renovable:false` quedó cubierto por la evidencia de `SimulationAdapter`, no por un envío real.
+
+El login se verificó en `localhost:5500` a 1366×768 y 390×844 sin credenciales. La vista autenticada y las mediciones de desbordamiento permanecen pendientes de login manual; no se declara cerrado el criterio visual.
+
 ## Registro CV-06.3.2 — interfaz y sesión
 
 ```text

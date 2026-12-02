@@ -68,3 +68,11 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - El modo A conserva simulación local; no depende de API, RDS, WSS ni hardware, pero queda accesible desde la vista autenticada. Los modos B/C mantienen sus compuertas existentes.
 - Los tokens solo viven en memoria. 401, 403, expiración, cierre WSS no autorizado y errores de carga deben devolver la interfaz a un estado seguro y no revelar credenciales.
 - Los cambios de UX no autorizan login del agente, comandos remotos, hardware, COM, cambios de umbrales, alteraciones de CONTROL/FastAPI ni publicación.
+
+## CV-06.3.4 — compactación definitiva
+
+- El flujo principal debe mantener solo encabezado compacto, cámara, panel de control y barra de herramientas. Gestos, historial, ajustes y diagnóstico viven en diálogos/paneles secundarios, no debajo de la cámara.
+- DETENER debe permanecer visible en el panel principal; en móvil la barra de acciones usa posición sticky. Abrir una herramienta secundaria debe desarmar y detener una ejecución activa antes de bloquear el acceso a DETENER.
+- El escritorio usa una composición 70/30 dentro del viewport sin ocultar contenido con `overflow:hidden`; el overflow interno solo se permite en paneles/dialogos con contenido propio. En móvil se permite desplazamiento y se conserva la parada accesible.
+- `entregado`, HTTP 201, eventos WSS y ACK no equivalen a movimiento físico. La simulación debe mostrar explícitamente `SIMULADO` y nunca presentarse como REST/WSS o entrega real.
+- Las etiquetas descriptivas de códigos 9/10 deben decir respectivamente pulgar derecho interior hacia la izquierda y exterior hacia la derecha; no cambiar la geometría ni los umbrales.

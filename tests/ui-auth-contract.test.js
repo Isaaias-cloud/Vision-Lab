@@ -13,7 +13,7 @@ test('la interfaz permanece cerrada hasta una sesión válida', async () => {
   assert.match(html, /id="btn-toggle-password"/);
   assert.match(html, /id="btn-login"/);
   assert.match(html, /id="sel-vehiculo"[^>]+disabled/);
-  assert.match(html, /Vehículo: <strong>sin selección<\/strong>/);
+  assert.match(html, /id="badge-vehiculo"/);
 });
 
 test('los recursos protegidos se cargan por autorización y no por catálogo global', async () => {
@@ -25,4 +25,17 @@ test('los recursos protegidos se cargan por autorización y no por catálogo glo
   assert.doesNotMatch(app, /getCommands\(PROJECT_CONFIG\.vehicleId\)/);
   assert.match(app, /if \(!auth\.isAuthenticated\(\)\)/);
   assert.match(app, /getElementById\('dialog-confirmacion-c'\)/);
+});
+
+test('la interfaz compacta mantiene la parada y mueve herramientas fuera del flujo principal', async () => {
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const ui = await readFile(new URL('assets/js/ui.js', root), 'utf8');
+  assert.match(html, /class="lab-workspace"/);
+  assert.match(html, /data-tool-dialog="dialog-gestos"/);
+  assert.match(html, /data-tool-dialog="dialog-ajustes"/);
+  assert.match(html, /data-tool-dialog="dialog-diagnostico"/);
+  assert.match(html, /id="btn-stop"[^>]*>■ DETENER<\/button>/);
+  assert.match(html, /id="valor-ack"/);
+  assert.match(ui, /Pulgar interior hacia la izquierda/);
+  assert.match(ui, /Pulgar exterior hacia la derecha/);
 });
