@@ -102,12 +102,143 @@ const renderer = new CanvasRenderer({
 });
 const videoElement = document.getElementById('video');
 const videoStage = document.querySelector('.video-stage');
-function syncVideoStageAspect() {
-  if (!videoElement.videoWidth || !videoElement.videoHeight) return;
-  videoStage.style.aspectRatio = `${videoElement.videoWidth} / ${videoElement.videoHeight}`;
+const cameraPanel = document.getElementById('panel-camara');
+const cameraBody = document.querySelector('.camera-body');
+const cameraToolbar = document.querySelector('.camera-toolbar');
+const privacyNote = document.querySelector('.privacy-note');
+const readoutGrid = document.querySelector('.readout-grid');
+const fullscreenButton = document.getElementById('btn-camara-fullscreen');
+const fullscreenBar = document.getElementById('camera-fullscreen-bar');
+const fullscreenExitButton = document.getElementById('btn-camara-fullscreen-exit');
+const stopButton = document.getElementById('btn-stop');
+const controlActions = document.querySelector('.control-actions');
+let fallbackFullscreen = false;
+
+function currentVideoAspect() {
+  if (videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+    return videoElement.videoWidth / videoElement.videoHeight;
+  }
+  return window.matchMedia?.('(max-width: 899.98px)').matches ? 4 / 3 : 16 / 9;
 }
-videoElement.addEventListener('loadedmetadata', syncVideoStageAspect);
-window.addEventListener('resize', syncVideoStageAspect, { passive: true });
+
+function isCameraFullscreen() {
+  return document.fullscreenElement === cameraPanel || fallbackFullscreen;
+}
+
+function syncVideoCanvasRect() {
+  const stageRect = videoStage.getBoundingClientRect();
+  const videoRect = videoElement.getBoundingClientRect();
+  if (!stageRect.width || !stageRect.height || !videoRect.width || !videoRect.height) return;
+  const aspect = currentVideoAspect();
+  const visibleWidth = Math.min(videoRect.width, videoRect.height * aspect);
+  const visibleHeight = visibleWidth / aspect;
+  const left = videoRect.left - stageRect.left + (videoRect.width - visibleWidth) / 2;
+  const top = videoRect.top - stageRect.top + (videoRect.height - visibleHeight) / 2;
+  Object.assign(document.getElementById('canvas').style, {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${visibleWidth}px`,
+    height: `${visibleHeight}px`,
+    right: 'auto',
+    bottom: 'auto',
+  });
+}
+
+function syncVideoStageLayout() {
+  const aspect = currentVideoAspect();
+  videoStage.style.aspectRatio = `${aspect}`;
+  if (isCameraFullscreen()) {
+    videoStage.style.width = '100%';
+    videoStage.style.height = '100%';
+    requestAnimationFrame(syncVideoCanvasRect);
+    return;
+  }
+  const mobile = window.matchMedia?.('(max-width: 899.98px)').matches;
+  if (mobile) {
+    videoStage.style.width = '100%';
+    videoStage.style.height = 'auto';
+    videoStage.style.alignSelf = 'stretch';
+    requestAnimationFrame(syncVideoCanvasRect);
+    return;
+  }
+  const bodyRect = cameraBody.getBoundingClientRect();
+  if (!bodyRect.width || !bodyRect.height) return;
+  const bodyStyle = getComputedStyle(cameraBody);
+  const gap = parseFloat(bodyStyle.rowGap || bodyStyle.gap) || 0;
+  const paddingX = (parseFloat(bodyStyle.paddingLeft) || 0) + (parseFloat(bodyStyle.paddingRight) || 0);
+  const paddingY = (parseFloat(bodyStyle.paddingTop) || 0) + (parseFloat(bodyStyle.paddingBottom) || 0);
+  const fixedHeight = [cameraToolbar, privacyNote, readoutGrid]
+    .reduce((total, element) => total + (element?.getBoundingClientRect().height ?? 0), 0);
+  const availableWidth = Math.max(0, cameraBody.clientWidth - paddingX);
+  const availableHeight = Math.max(0, bodyRect.height - paddingY - fixedHeight - gap * 3);
+  const width = Math.max(0, Math.min(availableWidth, availableHeight * aspect));
+  const height = width / aspect;
+  videoStage.style.width = `${width}px`;
+  videoStage.style.height = `${height}px`;
+  videoStage.style.alignSelf = 'center';
+  requestAnimationFrame(syncVideoCanvasRect);
+}
+
+function setFullscreenStopLocation(active) {
+  if (active) {
+    if (!fullscreenBar.contains(stopButton)) fullscreenBar.querySelector('.camera-fullscreen-actions').prepend(stopButton);
+  } else if (!controlActions.contains(stopButton)) {
+    controlActions.append(stopButton);
+  }
+}
+
+function updateFullscreenState() {
+  const active = isCameraFullscreen();
+  cameraPanel.classList.toggle('is-camera-expanded', active);
+  setFullscreenStopLocation(active);
+  fullscreenButton.setAttribute('aria-label', active ? 'Salir de pantalla completa' : 'Ver cámara en pantalla completa');
+  fullscreenButton.title = active ? 'Salir de pantalla completa' : 'Ver cámara en pantalla completa';
+  fullscreenButton.querySelector('span').textContent = active ? '×' : '⛶';
+  ui.setFullscreenActive(active);
+  requestAnimationFrame(syncVideoStageLayout);
+}
+
+function stopForFullscreenTransition(reason) {
+  controller.explicitStop();
+  controller.disarm(reason);
+  const [hint, status] = armHint();
+  ui.setArmHint(hint, status);
+}
+
+async function enterCameraFullscreen() {
+  if (!auth.isAuthenticated()) return;
+  stopForFullscreenTransition('transición a pantalla completa');
+  try {
+    if (typeof cameraPanel.requestFullscreen === 'function' && document.fullscreenEnabled !== false) {
+      await cameraPanel.requestFullscreen({ navigationUI: 'hide' });
+    } else {
+      fallbackFullscreen = true;
+      updateFullscreenState();
+    }
+  } catch (error) {
+    log.add('warn', 'Fullscreen API no disponible; se usa vista ampliada local', { detail: error?.message ?? 'error' }, 'ui');
+    fallbackFullscreen = true;
+    updateFullscreenState();
+  }
+}
+
+async function exitCameraFullscreen() {
+  stopForFullscreenTransition('salida de pantalla completa');
+  if (document.fullscreenElement === cameraPanel && typeof document.exitFullscreen === 'function') {
+    await document.exitFullscreen();
+    return;
+  }
+  fallbackFullscreen = false;
+  updateFullscreenState();
+}
+
+videoElement.addEventListener('loadedmetadata', syncVideoStageLayout);
+window.addEventListener('resize', syncVideoStageLayout, { passive: true });
+document.addEventListener('fullscreenchange', updateFullscreenState);
+if (typeof ResizeObserver === 'function') new ResizeObserver(syncVideoStageLayout).observe(cameraBody);
+setFullscreenStopLocation(false);
+ui.setFullscreenActive(false);
+syncVideoStageLayout();
 const simulation = new SimulationAdapter({
   onEvent: (event) => {
     ui.setWs(`SIMULADO · ${event.event} · ${event.codigo}`);
@@ -340,6 +471,7 @@ async function loadAuthorizedVehicles() {
 
 async function completeLogin(profile) {
   ui.setAuthenticatedView(true);
+  requestAnimationFrame(syncVideoStageLayout);
   ui.setAuth(true, profile);
   setAuthorizationState(AUTHORIZATION_STATES.AUTHENTICATED);
   ui.setLoginFeedback('Sesión iniciada. Consultando vehículos autorizados…', 'ok');
@@ -614,6 +746,10 @@ function aplicarParametros(event) {
 
 document.getElementById('btn-camara-iniciar').addEventListener('click', iniciarCamara);
 document.getElementById('btn-camara-cerrar').addEventListener('click', cerrarCamara);
+fullscreenButton.addEventListener('click', () => {
+  void (isCameraFullscreen() ? exitCameraFullscreen() : enterCameraFullscreen());
+});
+fullscreenExitButton.addEventListener('click', () => { void exitCameraFullscreen(); });
 document.getElementById('btn-calibrar').addEventListener('click', calibrar);
 document.getElementById('btn-calibrar-reset').addEventListener('click', () => {
   calibration = resetCalibration(calibration);
@@ -653,6 +789,10 @@ document.getElementById('btn-stop').addEventListener('click', () => {
 document.getElementById('btn-limpiar-log').addEventListener('click', () => log.clear());
 document.addEventListener('keydown', (event) => {
   const tag = event.target?.tagName ?? '';
+  if (event.key === 'Escape' && fallbackFullscreen) {
+    void exitCameraFullscreen();
+    return;
+  }
   if (event.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
     controller.explicitStop();
   }

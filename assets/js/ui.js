@@ -58,6 +58,11 @@ export class LabUI {
       diagEstabilidad: el('diag-estabilidad'), diagTemporal: el('diag-temporal'), diagRechazo: el('diag-rechazo'),
       selModo: el('sel-modo'), optC: el('sel-modo').querySelector('option[value="REMOTE_COMMANDS"]'),
       estadoModoC: el('estado-modo-c'), btnHabilitarC: el('btn-habilitar-c'),
+      fullscreenBar: el('camera-fullscreen-bar'), fullscreenActiveCommand: el('fullscreen-active-command'),
+      fullscreenRequestedCommand: el('fullscreen-requested-command'), fullscreenGesture: el('fullscreen-gesture'),
+      fullscreenCode: el('fullscreen-code'), fullscreenDelivery: el('fullscreen-delivery'),
+      fullscreenAck: el('fullscreen-ack'), fullscreenMode: el('fullscreen-mode'),
+      fullscreenDevice: el('fullscreen-device'), fullscreenArmState: el('fullscreen-arm-state'),
     };
     this.indicadores = {};
     for (const [key, id] of Object.entries(INDICATOR_KEYS)) {
@@ -76,6 +81,7 @@ export class LabUI {
     node.append(icon, document.createTextNode(`Modo: ${label}`));
     this.refs.activeMode.textContent = `Modo activo: ${label}`;
     this.refs.selModo.value = mode;
+    this.refs.fullscreenMode.textContent = `Modo: ${label}`;
   }
 
   setAuth(authenticated, profile = null) {
@@ -181,6 +187,7 @@ export class LabUI {
     node.dataset.status = status;
     node.textContent = `${symbol} Estado: ${label}`;
     this.setOverlay(label, status, snapshot.reason);
+    this.refs.fullscreenArmState.textContent = `Estado: ${label}`;
   }
 
   setOverlay(label, status, reason = '') {
@@ -198,6 +205,7 @@ export class LabUI {
     this.refs.gesto.textContent = interpretation
       ? `${interpretation.interpretation ?? '—'}${interpretation.reason ? ` · ${interpretation.reason}` : ''}`
       : '—';
+    this.refs.fullscreenGesture.textContent = `Gesto detectado: ${interpretation?.interpretation ?? '—'}`;
   }
 
   setDiagnosticEnabled(enabled) {
@@ -293,20 +301,33 @@ export class LabUI {
     this.refs.candidato.textContent = snapshot?.candidate
       ? `${snapshot.candidate.code} (estabilizando)`
       : '—';
+    this.refs.fullscreenRequestedCommand.textContent = snapshot?.candidate
+      ? `Solicitado: código ${snapshot.candidate.code} (estabilizando)`
+      : 'Solicitado: —';
   }
 
   setRequested(command) {
     this.refs.solicitado.textContent = command ? `${command.nombre} · id=${command.id_comando}` : '—';
     this.refs.codigo.textContent = command ? String(command.codigo) : '—';
+    this.refs.fullscreenActiveCommand.textContent = command ? `Activo: ${command.nombre}` : 'Sin comando activo';
+    this.refs.fullscreenCode.textContent = `Código: ${command?.codigo ?? '—'}`;
   }
 
   setHttp(text) { this.refs.http.textContent = String(text ?? '—'); }
   setWs(text) { this.refs.wss.textContent = String(text ?? '—'); }
-  setAck(text) { this.refs.ack.textContent = String(text ?? '—'); }
+  setAck(text) {
+    const value = String(text ?? '—');
+    this.refs.ack.textContent = value;
+    this.refs.fullscreenAck.textContent = `ACK: ${value}`;
+  }
   setEntrega(text) {
     const value = String(text ?? 'Sin verificar');
     this.refs.entrega.textContent = value;
     this.refs.entregaDetalle.textContent = value;
+    this.refs.fullscreenDelivery.textContent = `Entrega: ${value}`;
+  }
+  setFullscreenActive(active) {
+    this.refs.fullscreenBar.setAttribute('aria-hidden', String(!active));
   }
   setArmHint(text, status = '') {
     this.refs.armHint.textContent = String(text ?? '');
@@ -334,6 +355,7 @@ export class LabUI {
       refs.text.textContent = String(value);
     }
     this.refs.headerDevice.textContent = `ESP8266: ${String(state.device ?? STATUS.UNKNOWN)}`;
+    this.refs.fullscreenDevice.textContent = `ESP8266: ${String(state.device ?? STATUS.UNKNOWN)}`;
   }
 
   setPerformance(text) { this.refs.rendimiento.textContent = text; }

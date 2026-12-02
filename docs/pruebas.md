@@ -174,3 +174,22 @@ Se corrigió la distribución visual sin tocar captura, MediaPipe, geometría, c
 | 360×800 | 297.21×222.57 | 306.81×229.77 | 4:3 | +3.2% | +6.6% |
 
 Chromium con HTML y módulos reales, sesión simulada local y respuestas REST/WSS simuladas confirmó en los cinco tamaños: video y Canvas comparten el rectángulo de contenido, los tres controles permanecen visibles, `scrollWidth` no supera el viewport y los escritorios no tienen scroll vertical (`scrollHeight === viewport`). En móvil se conserva el desplazamiento vertical permitido y DETENER sigue accesible. El único evento CSP observado provino del overlay externo de inspección del navegador; el mock lo excluye por su ID y no se observaron errores/CSP de la aplicación. Esta emulación no sustituye una prueba en dispositivo físico.
+
+## Registro CV-06.3.9 — proporción nativa y pantalla completa
+
+`app.js` calcula la relación real de `videoWidth/videoHeight` después de `loadedmetadata`, limita el escenario por ancho y alto disponible y reposiciona el Canvas sobre el rectángulo visible de `contain`. Se añadió un único botón de pantalla completa y una barra inferior reutilizable; la transición detiene y desarma explícitamente, y la salida no rearma ni reanuda.
+
+| Fuente sintética / viewport | Video observado | Escenario | Resultado |
+|---|---:|---:|---|
+| 16:9 / 1366×768 | 832.6×467.7 | 833.9×469.1 | alineado, sin solapamiento |
+| 16:9 / 1440×900 | 958.4×538.8 | 959.7×540.1 | alineado, sin solapamiento |
+| 16:9 / 1920×1080 | 1294.4×727.8 | 1295.7×729.1 | alineado, sin solapamiento |
+| 16:9 / 390×844 | 336.8×188.9 | 338.1×190.2 | scroll móvil permitido, DETENER accesible |
+| 16:9 / 360×800 | 306.8×172.0 | 308.1×173.3 | scroll móvil permitido, DETENER accesible |
+| 4:3 / 1366×768 | 624.1×467.7 | 625.4×469.1 | relación nativa conservada |
+| 4:3 / 390×844 | 336.8×252.3 | 338.1×253.6 | relación nativa conservada |
+| 4:3 / 360×800 | 306.8×229.8 | 308.1×231.1 | relación nativa conservada |
+
+La barra expandida medida en 1366×768 ocupó `1366×65`; el escenario ocupó `1366×703`, el botón DETENER fue alcanzable por `elementFromPoint()` y quedó en la barra expandida. Al salir, el mismo botón volvió a `.control-actions`; no se duplicaron IDs. Se comprobaron dinámicamente los tamaños solicitados y no hubo solapamiento escenario/toolbar ni readouts/acciones. La sesión simulada registró 0 errores de consola y 0 violaciones CSP de la aplicación.
+
+La entrada nativa usa Fullscreen API cuando está disponible y el fixture valida el fallback expandido local; estas son pruebas Chromium con video sintético, no validación de cámara física, permisos, FPS de inferencia, gestos reales ni dispositivos reales.

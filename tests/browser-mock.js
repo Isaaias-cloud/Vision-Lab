@@ -89,3 +89,32 @@ class SimulatedWebSocket {
 }
 
 window.WebSocket = SimulatedWebSocket;
+
+if (new URLSearchParams(window.location.search).has('cv639')) {
+  const video = document.getElementById('video');
+  const aspect = new URLSearchParams(window.location.search).get('aspect') === '4x3'
+    ? { width: 640, height: 480 }
+    : { width: 1280, height: 720 };
+  Object.defineProperties(video, {
+    videoWidth: { configurable: true, value: aspect.width },
+    videoHeight: { configurable: true, value: aspect.height },
+  });
+  let fullscreenElement = null;
+  window.__cv0639 = { video: aspect, fullscreenRequests: 0, fullscreenExits: 0 };
+  Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+  Object.defineProperty(document, 'fullscreenElement', {
+    configurable: true,
+    get: () => fullscreenElement,
+  });
+  Element.prototype.requestFullscreen = async function requestFullscreen() {
+    fullscreenElement = this;
+    window.__cv0639.fullscreenRequests += 1;
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+  document.exitFullscreen = async () => {
+    fullscreenElement = null;
+    window.__cv0639.fullscreenExits += 1;
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+  setTimeout(() => video.dispatchEvent(new Event('loadedmetadata')), 0);
+}

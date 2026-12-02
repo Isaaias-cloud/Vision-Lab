@@ -167,3 +167,17 @@ No iniciar CV-07.1. La fase queda detenida después del commit local para cualqu
 ### Siguiente acción exacta CV-06.3.8
 
 Mantener el árbol limpio y detenerse antes de CV-06.3.9/CV-07.1. Mantener pendientes las pruebas físicas no confirmadas.
+
+## CV-06.3.9 — proporción nativa de cámara y pantalla completa (2026-12-01)
+
+- Punto de partida: `84e50544fe4e5e21e1503b9aff0186a13d603230`.
+- Se ajustó exclusivamente la presentación: relación `videoWidth/videoHeight` con fallback provisional, límites por ancho/alto, `object-fit: contain` y Canvas alineado al rectángulo visible incluidos letterbox y espejo.
+- Se añadió un único botón de pantalla completa con Fullscreen API preferente, `fullscreenchange`, resize, Escape y fallback expandido. La transición detiene y desarma; al salir conserva sesión/calibración, no rearma y devuelve el mismo `btn-stop` a la barra normal.
+- La barra expandida conserva estado resumido, modo, ESP8266, comando y DETENER. No se modificaron autenticación, motor CV, calibración, umbrales, REST/WSS, CONTROL, backend ni firmware.
+- Chromium con HTML/módulos reales, autenticación y transporte simulados verificó 16:9 en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; 4:3 en 1366×768, 390×844 y 360×800. Se verificaron `getBoundingClientRect()`, `elementFromPoint()`, ausencia de solapamientos, overflow y 0 errores/CSP de la aplicación. La expansión medida fue `1366×703` más barra `1366×65`; DETENER fue alcanzable.
+- Resultado automatizado: `npm test` **100/100**, `verify:assets` **5/5**, `check:secrets` **OK**, `node --check` **33 archivos**, `git diff --check` **OK**. PDF regenerado a 4 páginas y revisado visualmente.
+- La evidencia es simulada: no equivale a permiso de cámara, dispositivo físico, inferencia, gestos, FPS o hardware. Esas pruebas permanecen pendientes y no se declaran aprobadas.
+
+### Cierre y siguiente acción exacta CV-06.3.9
+
+Commit local verificado (`fix: corregir proporción nativa y pantalla completa`; consultar `git rev-parse HEAD`). El servidor queda disponible en `http://localhost:5500/`. Mantener el árbol limpio y detenerse; no iniciar CV-06.3.10 ni CV-07.1 sin autorización explícita.

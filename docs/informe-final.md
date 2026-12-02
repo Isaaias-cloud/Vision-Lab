@@ -126,3 +126,11 @@ La medición Chromium con HTML/módulos reales, autenticación simulada local y 
 En cada viewport `video` y `canvas` quedaron alineados dentro del mismo escenario, sin deformación; Armar, Desarmar y DETENER fueron visibles y accesibles. `scrollWidth` no superó el viewport; en escritorio `scrollHeight` coincidió con la altura del viewport y en móvil se conservó el desplazamiento necesario. La única violación CSP observada en la sesión perteneció al overlay externo de inspección del navegador, no a la aplicación; el fixture la excluye por su ID y no se observaron errores/CSP de IoT Vision Lab.
 
 Se conservaron autenticación obligatoria, selector dinámico, armado explícito, simulación local, diálogos, motor CV, umbrales, transporte y CSP. No se realizó login real, no se enviaron comandos remotos ni se conectó hardware. La emulación no equivale a una prueba física.
+
+## CV-06.3.9 — proporción nativa de cámara y pantalla completa
+
+Se corrigió la distribución para respetar la relación de aspecto entregada por la fuente, con fallback provisional antes de metadata, límites por ancho/alto disponible y `object-fit: contain`. El Canvas se alinea con el rectángulo visible de video, incluidos letterbox, espejo y redimensionado. Se incorporó pantalla completa preferente con Fullscreen API y fallback expandido; la entrada y salida ejecutan DETENER y Desarmar, sin reanudar ni rearmar.
+
+Chromium con HTML y módulos reales, sesión local simulada y video sintético confirmó 16:9 en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; el fixture 4:3 confirmó la relación alternativa en escritorio y móvil. `getBoundingClientRect()` y `elementFromPoint()` verificaron alineación, ausencia de solapamientos y accesibilidad de DETENER. La barra inferior mostró estado resumido, modo, ESP8266 y salida. Consola y CSP de la aplicación: 0 errores/violaciones.
+
+No se usaron credenciales reales, no se enviaron comandos remotos, no se conectó hardware y no se tocaron CONTROL, FastAPI, RDS, EC2, CORS o firmware. La emulación no prueba cámara física, permisos, inferencia, gestos, FPS ni dispositivos reales; esos criterios permanecen pendientes.

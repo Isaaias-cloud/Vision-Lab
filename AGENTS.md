@@ -97,3 +97,11 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - No cambiar resolución de captura, MediaPipe, geometría, calibración, umbrales, autenticación, REST/WSS ni pérdidas de seguimiento para resolver un problema visual.
 - Mantener `object-fit: contain`, el efecto espejo y el aviso breve de privacidad. Los textos técnicos permanecen en Diagnóstico; DETENER, Armar y Desarmar siguen accesibles.
 - La relación nativa se actualiza en `loadedmetadata`; no usar imágenes, video o landmarks reales en fixtures. Las mediciones deben registrar antes/después, cinco viewports, overflow y errores de consola/CSP.
+
+## CV-06.3.9 — proporción nativa y pantalla completa
+
+- El escenario de cámara debe dimensionarse con la relación `videoWidth/videoHeight` cuando existe metadata y usar una relación provisional solo antes de ella; nunca estirar, recortar ni cambiar la resolución de captura.
+- `video` y `canvas` deben compartir el rectángulo visible del contenido, incluidos los offsets de letterbox de `object-fit: contain`, el espejo y el redimensionado.
+- La pantalla completa debe reutilizar sesión, cámara, Canvas y calibración, pero entrar en estado seguro: detener explícitamente, desarmar y no reanudar ni rearmar automáticamente.
+- Debe existir un único `btn-stop`; en pantalla completa se reubica temporalmente en la barra inferior y vuelve a la barra normal al salir. Preferir Fullscreen API con `fullscreenchange`, `resize` y Escape; conservar fallback expandido.
+- Los fixtures usan únicamente video sintético local 16:9/4:3 y no almacenan imágenes, video ni landmarks reales. La emulación responsive no equivale a prueba física.

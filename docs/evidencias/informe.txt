@@ -83,3 +83,7 @@ Mediciones Chromium simuladas (antes -> despues; altura; superficie):
 360x800: 297.21x222.57 -> 306.81x229.77; +3.2%; +6.6%.
 Los tres controles permanecieron visibles; no hubo overflow horizontal. En escritorio scrollHeight coincidió con el viewport y en movil se conservo el desplazamiento necesario con DETENER accesible. La unica violacion CSP observada pertenecio al overlay externo de inspeccion del navegador y no a la aplicacion; el mock la filtra por su ID. No se usaron credenciales reales, comandos remotos, hardware ni video/landmarks reales. Esta evidencia es de emulacion y no sustituye una prueba fisica.
 Verificacion final: npm test 99/99; verify-assets 5/5; check-secrets OK; node --check 39 archivos; git diff --check OK; PDF regenerado y revisado visualmente.
+
+14. CV-06.3.9 - PROPORCION NATIVA Y PANTALLA COMPLETA
+Se añadió cálculo de relación de aspecto con metadata, límites por espacio disponible, alineación Canvas/video con letterbox y un modo de pantalla completa seguro. El modo expandido mantiene una sola instancia de DETENER, muestra el estado resumido y devuelve el botón a la barra normal al salir. La entrada/salida detiene y desarma; no hay rearme automático.
+Chromium local con autenticación, catálogo, REST/WSS y video sintéticos confirmó 16:9 en 1366x768, 1440x900, 1920x1080, 390x844 y 360x800; 4:3 se confirmó en 1366x768, 390x844 y 360x800. No hubo solapamientos, overflow horizontal, errores de consola ni CSP de la aplicación. La validación es emulada y no sustituye cámara, gestos, FPS o hardware físicos.

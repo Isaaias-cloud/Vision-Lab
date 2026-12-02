@@ -47,3 +47,19 @@ test('la interfaz compacta mantiene la parada y mueve herramientas fuera del flu
   assert.match(ui, /Pulgar interior hacia la izquierda/);
   assert.match(ui, /Pulgar exterior hacia la derecha/);
 });
+
+test('CV-06.3.9 conserva una sola parada y ofrece pantalla completa segura', async () => {
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const app = await readFile(new URL('assets/js/app.js', root), 'utf8');
+  const css = await readFile(new URL('assets/css/styles.css', root), 'utf8');
+  assert.equal((html.match(/id="btn-stop"/g) ?? []).length, 1);
+  assert.match(html, /id="btn-camara-fullscreen"/);
+  assert.match(html, /id="btn-camara-fullscreen-exit"/);
+  assert.match(html, /id="camera-fullscreen-bar"/);
+  assert.match(app, /requestFullscreen/);
+  assert.match(app, /fullscreenchange/);
+  assert.match(app, /exitFullscreen/);
+  assert.match(app, /syncVideoCanvasRect/);
+  assert.match(css, /\.video-stage \{ flex: 0 0 auto; width: 100%; height: auto; aspect-ratio: auto;/);
+  assert.match(css, /#panel-camara:fullscreen/);
+});

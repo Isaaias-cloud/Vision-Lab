@@ -117,3 +117,7 @@ La implementación visual usa escenario con relación 16:9 en escritorio y 4:3 e
 | 360×800 | 297.21×222.57 | 306.81×229.77 | +3.2% | +6.6% |
 
 Chromium con sesión simulada confirmó los cinco viewports: tres botones visibles, sin overflow horizontal, escritorio sin scroll vertical innecesario y móvil con scroll permitido. El evento CSP externo del overlay de inspección (`codex-browser-sidebar-comments-root`) se filtra en el mock; la aplicación no registró errores ni violaciones CSP. Esta evidencia es de emulación y no sustituye dispositivo físico.
+
+## CV-06.3.9 — proporción nativa y pantalla completa
+
+La medición Chromium local confirmó video sintético 16:9 en cinco viewports y 4:3 en tres comprobaciones adicionales. El escenario, video y Canvas conservaron la relación nativa; la salida expandida ocupó el viewport menos una barra de 65 px, con DETENER accesible y único. La transición detuvo/desarmó y el retorno no rearmó. No hubo errores de consola ni CSP de la aplicación. Estas mediciones son emulación, no prueba física.

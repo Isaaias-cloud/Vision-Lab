@@ -28,5 +28,8 @@ test('el fixture de navegador carga index.html, app.js y mocks solo locales', as
   assert.match(fixture, /browser-mock\.js/);
   assert.match(mock, /simulated@example\.invalid/);
   assert.match(mock, /securitypolicyviolation/);
+  assert.match(mock, /cv639/);
+  assert.match(mock, /videoWidth/);
+  assert.match(mock, /requestFullscreen/);
   assert.doesNotMatch(mock, /api[_-]?key|secret|password\s*:/i);
 });

@@ -130,3 +130,10 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Mantener `object-fit: contain`, alineación, espejo, captura y MediaPipe; no modificar motor CV, calibración, umbrales, autenticación, REST/WSS, pérdida de seguimiento ni controles de seguridad.
 - Actualizar continuidad, pruebas, evidencias y PDF; crear un commit local verificado y detenerse al cerrar CV-06.3.8.
 - La autenticación usada en el fixture es simulada y local; no usar credenciales reales, no enviar comandos, no conectar hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, no publicar ni hacer push.
+
+## Continuación autorizada CV-06.3.9
+
+- Ajustar exclusivamente la proporción nativa de presentación de cámara y añadir pantalla completa segura dentro de `IoT_Vision_Lab`, partiendo de `84e50544fe4e5e21e1503b9aff0186a13d603230`.
+- Usar solo video sintético local 16:9/4:3, autenticación y REST/WSS simulados en Chromium; medir los cinco viewports, redimensionado, Canvas, overflow, barra de pantalla completa, DETENER, consola y CSP.
+- Mantener Fullscreen API/fallback, parada y desarmado en la transición, sesión/calibración y transporte existentes. Actualizar pruebas, documentación, evidencias y PDF; crear commit local.
+- No usar login real, no enviar comandos REST/WSS, no conectar cámara/hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/CORS/firmware, no almacenar o transmitir imágenes/landmarks, no publicar ni hacer push.
