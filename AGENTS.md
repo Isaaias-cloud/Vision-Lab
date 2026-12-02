@@ -83,3 +83,9 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - El formulario de login conserva `form-action 'none'`, `preventDefault()`, Enter, prevención de doble envío, errores visibles y cliente REST existente. No introducir credenciales reales en fixtures ni persistir tokens.
 - Las regresiones de navegador deben cargar `index.html` y los módulos reales; los endpoints REST/WSS pueden sustituirse solo por respuestas simuladas locales, sin alterar contratos ni permitir comandos físicos.
 - Los errores de consola, rechazos no controlados y `securitypolicyviolation` deben quedar registrados y sin ocurrencias en la validación simulada. La vista autenticada debe conservar selector de vehículos, diálogos, logout, armado explícito y DETENER.
+
+## CV-06.3.7 — panel de control
+
+- El panel derecho no debe ser un contenedor desplazable para el flujo principal. La barra de acciones debe estar fuera de cualquier contenedor scrollable y mantener Armar, Desarmar y DETENER accesibles.
+- La vista principal conserva solo calibración, gesto, código, entrega resumida, modo y estado de armado. Candidato, comando solicitado, REST, WSS, entrega detallada y ACK viven en Diagnóstico.
+- Verificar cada viewport solicitado con `getBoundingClientRect()`, `scrollWidth/clientWidth` y `scrollHeight/clientHeight`; no marcar una resolución como aprobada sin medición.

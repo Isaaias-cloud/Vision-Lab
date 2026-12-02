@@ -91,3 +91,15 @@ git diff --check      -> OK
 Se añadieron dos regresiones estáticas para mantener el login como pantalla inicial, ocultar `app-shell`, exigir selector de vehículo autorizado y cargar recursos protegidos por `/me/vehiculos`/vehículo seleccionado. En navegador local se observó la pantalla de acceso y se probó mostrar/ocultar contraseña sin introducir credenciales.
 
 No se realizó login, no se usó JWT real, no se abrió WSS, no se enviaron comandos ni se conectó hardware. Responsividad completa, dispositivos físicos, cámara/gestos y rendimiento continúan pendientes cuando requieran confirmación del usuario.
+
+## Registro CV-06.3.7 — panel de control
+
+```text
+npm test              -> 99/99 aprobadas, 0 fallidas
+npm run verify:assets -> OK, 5/5 hashes correctos
+npm run check:secrets -> OK, sin patrones de secretos
+node --check          -> OK
+git diff --check      -> OK
+```
+
+La barra principal de acciones quedó fuera del panel derecho desplazable. La vista principal muestra calibración, gesto, código, entrega resumida, modo y estado; Diagnóstico contiene candidato, solicitado, REST/WSS, entrega detallada y ACK. En Chromium con autenticación simulada, los cinco viewports solicitados mantuvieron los tres botones visibles dentro del viewport, sin overflow horizontal y sin scroll interno del panel derecho. Consola y CSP: 0 errores/violaciones.

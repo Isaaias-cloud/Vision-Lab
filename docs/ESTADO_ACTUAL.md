@@ -139,3 +139,15 @@ El usuario debe iniciar sesión manualmente en `http://localhost:5500/` para cap
 ### Siguiente acción exacta CV-06.3.6
 
 Si se requiere cierre visual, ejecutar una validación con viewport controlable para los cinco tamaños y registrar `scrollWidth/scrollHeight`, capturas y visibilidad de DETENER. No iniciar CV-07.1; no realizar login real ni comandos remotos.
+
+## CV-06.3.7 — ajuste final del panel (2026-12-01)
+
+- Se continuó desde `a8365c9`. El panel derecho dejó de usar overflow; Armar, Desarmar y DETENER se trasladaron a `.control-actions-bar`, fuera de cualquier contenedor desplazable. En móvil la barra permanece sticky.
+- La vista principal conserva calibración, gesto, código, entrega resumida, modo y estado de armado. Candidato, comando solicitado, REST, WSS, entrega detallada y ACK se trasladaron al diálogo Diagnóstico. Los cuatro indicadores de conectividad usan una cuadrícula compacta.
+- Se añadió `#estado-armado` con el motivo explícito de bloqueo o disponibilidad del armado. El selector de vehículo admite más ancho en escritorio para evitar truncamiento innecesario.
+- Chromium con HTML/módulos reales, autenticación simulada y WSS simulado verificó los cinco viewports: 1366×768, 1440×900, 1920×1080, 390×844 y 360×800. `getBoundingClientRect()` confirmó los tres botones visibles dentro del viewport en cada tamaño; `scrollWidth` no superó `clientWidth`; el panel derecho reportó `overflow: visible` y `scrollHeight === clientHeight`. La vista principal no contiene campos técnicos trasladados y Diagnóstico sí los contiene.
+- Auditoría del navegador: **0 errores** de consola y **0 violaciones CSP**. `npm test`: **99/99**; assets **5/5**; secretos **OK**; sintaxis y diff **OK**. No se usaron credenciales reales ni comandos remotos.
+
+### Siguiente acción exacta CV-06.3.7
+
+No iniciar CV-07.1. La fase queda detenida después del commit local para cualquier nueva autorización.

@@ -145,3 +145,10 @@ Ver `docs/rendimiento.md`. Mediciones reales de cámara/inferencia pendientes; e
 - Login verificado en navegador local en `1366×768` y `390×844`, sin introducir credenciales.
 - Vista autenticada, medidas `scrollHeight/clientHeight` y capturas completas en 1440×900, 1920×1080 y 360×800: **pendientes de sesión manual del usuario**.
 - No se declara completado el criterio de ausencia de scroll principal hasta medir la vista autenticada.
+
+## Registro CV-06.3.7 — ajuste del panel y medición responsive
+
+- La barra `.control-actions-bar` quedó fuera del workspace/panel derecho desplazable. Armar, Desarmar y DETENER permanecen visibles; en móvil la barra es sticky.
+- La vista principal conserva calibración, gesto, código, entrega resumida, modo y estado. Los detalles de candidato, solicitado, REST/WSS, entrega ampliada y ACK se verificaron dentro de Diagnóstico.
+- Chromium con `getBoundingClientRect()` confirmó en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800 que los tres botones permanecen dentro del viewport, no existe overflow horizontal y el panel derecho reporta `overflow: visible` sin scroll interno.
+- Chromium simulado: **0 errores** de consola y **0 violaciones CSP**. Se conservaron las **99/99** pruebas existentes.

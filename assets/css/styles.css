@@ -113,10 +113,10 @@ body {
 .app-brand, .header-actions, .device-chip { display: flex; align-items: center; }
 .app-brand { gap: .65rem; flex: 0 0 auto; }
 .header-actions { justify-content: flex-end; gap: .5rem; min-width: 0; }
-.header-actions .vehicle-select { width: clamp(11rem, 18vw, 16rem); min-width: 10rem; }
+.header-actions .vehicle-select { width: min(28vw, 24rem); min-width: 14rem; flex: 1 1 16rem; }
 .device-chip { gap: .3rem; padding: .3rem .55rem; border: 1px solid var(--lab-border); border-radius: 999px; color: var(--lab-muted); font-size: .78rem; white-space: nowrap; }
 .sr-only-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.lab-main { min-height: 0; height: 100%; max-width: none; padding: .7rem clamp(.75rem, 1.8vw, 1.5rem); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .6rem; }
+.lab-main { min-height: 0; height: 100%; max-width: none; padding: .7rem clamp(.75rem, 1.8vw, 1.5rem); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .6rem; }
 .lab-workspace { min-height: 0; display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr); gap: .75rem; }
 .camera-panel { min-height: 0; display: flex; flex-direction: column; }
 .compact-heading, .control-card-heading, .dialog-heading, .console-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -126,15 +126,22 @@ body {
 .camera-toolbar .btn { flex: 1 1 8rem; }
 .privacy-note, .physical-note, .mode-active { color: var(--lab-muted); font-size: .74rem; margin: 0; }
 .readout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.control-panel { min-height: 0; display: flex; flex-direction: column; gap: .6rem; overflow: auto; }
+.control-panel { min-height: 0; display: flex; flex-direction: column; gap: .6rem; overflow: visible; }
 .control-card { padding: .75rem; }
 .control-card-heading h2 { flex: 1; }
 .control-summary { display: grid; grid-template-columns: minmax(5rem, auto) minmax(0, 1fr); gap: .22rem .6rem; margin: .6rem 0 0; font-size: .82rem; }
 .control-summary dt { color: var(--lab-muted); }
 .control-summary dd { margin: 0; overflow-wrap: anywhere; }
 .mode-active { color: var(--lab-accent); margin-top: .35rem; }
-.control-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: auto; }
-.control-actions .btn-stop { grid-column: 1 / -1; min-height: 2.8rem; font-size: 1rem; }
+.control-actions-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, .75fr); align-items: center; gap: .75rem; padding: .55rem .7rem; border: 1px solid var(--lab-border); border-radius: .6rem; background: var(--lab-card); }
+.control-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.control-actions .btn-stop { min-height: 2.8rem; font-size: 1rem; }
+.arm-hint { margin: 0; color: var(--lab-muted); font-size: .78rem; }
+.arm-hint[data-status="warning"] { color: var(--lab-warning); }
+.arm-hint[data-status="ok"] { color: var(--lab-success); }
+.indicadores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .65rem; }
+.indicadores li { min-width: 0; display: flex; align-items: center; gap: .3rem; padding: .1rem 0; font-size: .76rem; white-space: nowrap; }
+.indicadores li strong { overflow: hidden; text-overflow: ellipsis; }
 .tool-nav { display: flex; justify-content: center; gap: .45rem; min-height: 2.65rem; }
 .tool-button { flex: 0 1 10rem; border: 1px solid var(--lab-border); border-radius: .45rem; background: #0c1526; color: var(--lab-text); padding: .42rem .8rem; font-size: .82rem; }
 .tool-button:hover, .tool-button:focus-visible { border-color: var(--lab-accent); color: #fff; }
@@ -152,14 +159,17 @@ body {
   #app-shell { height: auto; min-height: 100dvh; display: block; overflow: visible; }
   .app-header-inner { align-items: flex-start; flex-wrap: wrap; }
   .header-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
-  .header-actions .vehicle-select { flex: 1 1 12rem; width: auto; }
+  .header-actions .vehicle-select { flex: 1 1 12rem; width: auto; min-width: 0; }
   .lab-main { height: auto; min-height: 0; display: block; padding: .55rem .7rem 1rem; }
   .lab-workspace { display: block; }
   .camera-panel { min-height: auto; }
   .video-stage { flex: none; aspect-ratio: 4 / 3; }
   .control-panel { overflow: visible; margin-top: .65rem; }
-  .control-actions { position: sticky; bottom: .55rem; z-index: 4; padding: .45rem; border: 1px solid var(--lab-border); border-radius: .55rem; background: rgba(17,26,43,.96); }
-  .tool-nav { position: sticky; bottom: .55rem; z-index: 5; margin-top: .65rem; padding: .4rem; border: 1px solid var(--lab-border); border-radius: .55rem; background: rgba(17,26,43,.96); }
+  .control-actions-bar { position: sticky; bottom: .55rem; z-index: 6; display: block; padding: .45rem; background: rgba(17,26,43,.96); }
+  .control-actions { grid-template-columns: 1fr 1fr; }
+  .control-actions .btn-stop { grid-column: 1 / -1; }
+  .arm-hint { margin-top: .4rem; }
+  .tool-nav { margin-top: .65rem; padding: .4rem; }
   .tool-button { min-width: 0; flex: 1 1 5rem; }
 }
 

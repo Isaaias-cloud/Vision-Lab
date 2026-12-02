@@ -172,7 +172,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
 endobj
 9 0 obj
-<< /Length 2655 >>
+<< /Length 3593 >>
 stream
 BT
 /F1 10 Tf
@@ -212,6 +212,18 @@ BT
 (solicitados permanecen pendientes porque el navegador embebido no permitio fijar viewport) Tj T*
 (dimensional fiable. No se usaron credenciales reales, hardware ni comandos remotos.) Tj T*
 () Tj T*
+(12. CV-06.3.7 - AJUSTE FINAL DEL PANEL) Tj T*
+(La barra de acciones quedo fuera del panel derecho desplazable. Armar, Desarmar y DETENER) Tj T*
+(permanecen visibles; en movil la barra es sticky. La vista principal conserva calibracion,) Tj T*
+(gesto, codigo, entrega resumida, modo y estado de armado. Candidato, solicitado, REST/WSS,) Tj T*
+(entrega ampliada y ACK se trasladaron a Diagnostico. Se compacto la cuadricula de) Tj T*
+(conectividad y se amplio el selector de vehiculo.) Tj T*
+(Chromium con autenticacion simulada midio getBoundingClientRect en 1366x768, 1440x900,) Tj T*
+(1920x1080, 390x844 y 360x800. Los tres botones quedaron dentro del viewport, no hubo) Tj T*
+(overflow horizontal y el panel derecho no tuvo scroll interno. Consola y CSP registraron) Tj T*
+(cero errores/violaciones. npm test 99/99; assets 5/5; secretos OK. No se modificaron) Tj T*
+(autenticacion, CV, umbrales, transporte ni backend.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
@@ -230,5 +242,5 @@ xref
 trailer
 << /Size 10 /Root 1 0 R >>
 startxref
-13630
+14568
 %%EOF

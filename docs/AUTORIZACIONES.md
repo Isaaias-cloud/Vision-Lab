@@ -116,3 +116,9 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Restaurar referencias DOM funcionales, conservar CSP `form-action 'none'`, añadir regresiones con el HTML/módulos reales y usar únicamente autenticación, REST, catálogo y WSS simulados localmente.
 - Verificar en navegador la carga, login incorrecto/correcto por Enter, transición, selector, diálogos, logout, consola y CSP; actualizar continuidad, evidencias y PDF; crear commit local.
 - No usar credenciales reales, no enviar comandos REST/WSS remotos, no conectar hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, no publicar ni hacer push.
+
+## Continuación autorizada CV-06.3.7
+
+- Ajustar exclusivamente el panel de control de `IoT_Vision_Lab` desde `a8365c9`: eliminar overflow innecesario, separar la barra de acciones, compactar indicadores y trasladar detalles técnicos a Diagnóstico.
+- Medir con Chromium local y autenticación simulada los viewports 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; auditar DOM, consola y CSP; actualizar documentación/PDF y crear commit local.
+- No modificar autenticación, motor CV, umbrales, pérdida de seguimiento, REST/WSS, CONTROL, backend, RDS, EC2, CORS o firmware; no usar login real, hardware, comandos remotos ni publicar.

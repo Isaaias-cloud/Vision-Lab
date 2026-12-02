@@ -2,7 +2,7 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-06.3.6 corrige la regresión DOM que impedía iniciar sesión tras la compactación CV-06.3.4. El login y la transición autenticada fueron verificados con REST/WSS simulados locales; la medición dimensional final de viewports y las pruebas físicas continúan pendientes.
+> **Estado actual:** CV-06.3.7 ajusta la barra de control: Armar/Desarmar/DETENER permanecen visibles sin scroll lateral, y los detalles técnicos viven en Diagnóstico. Login, transición y los cinco viewports fueron verificados con REST/WSS simulados locales; las pruebas físicas continúan pendientes.
 
 ## Objetivo y alcance
 

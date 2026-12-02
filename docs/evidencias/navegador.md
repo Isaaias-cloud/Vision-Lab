@@ -69,3 +69,11 @@
 - Gestos y Ajustes abrieron sus diálogos; al cerrar se mantuvo el estado seguro DESARMADO. Cerrar sesión retornó a login con «Sesión cerrada.»
 - Diagnóstico del fixture: 0 errores JS, 0 rechazos no controlados, 0 violaciones CSP observadas. No se usaron credenciales reales, cámara, hardware ni comandos.
 - La captura autenticada observada corresponde a 1280×720. El navegador embebido no permitió fijar de forma fiable 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; esos tamaños permanecen pendientes y no se presentan como aprobados.
+
+## Registro CV-06.3.7 — medición del panel
+
+- Con el fixture autenticado local se fijaron explícitamente 1366×768, 1440×900, 1920×1080, 390×844 y 360×800.
+- En cada viewport, `getBoundingClientRect()` confirmó que `btn-armar`, `btn-desarmar` y `btn-stop` tenían dimensiones positivas y límites dentro del viewport.
+- `document.documentElement.scrollWidth` no superó `innerWidth`; el panel derecho reportó `overflow: visible` y `scrollHeight === clientHeight`. En móvil DETENER permaneció en la barra sticky visible.
+- La vista principal no incluyó los textos técnicos trasladados; el diálogo Diagnóstico mostró candidato, REST, WSS, entrega detallada y ACK.
+- DevTools del fixture: 0 errores/advertencias relevantes y 0 violaciones CSP. No se realizó login real ni se enviaron comandos.

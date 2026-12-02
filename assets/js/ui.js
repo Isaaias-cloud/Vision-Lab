@@ -47,6 +47,7 @@ export class LabUI {
       calibracion: el('valor-calibracion'), gesto: el('valor-gesto'),
       candidato: el('valor-candidato'), solicitado: el('valor-solicitado'),
       http: el('valor-http'), wss: el('valor-wss'), entrega: el('valor-entrega'),
+      entregaDetalle: el('valor-entrega-detalle'), armHint: el('estado-armado'),
       izquierda: el('readout-izquierda'), derecha: el('readout-derecha'),
       consola: el('consola'), tabla: el('tabla-gestos').querySelector('tbody'),
       diagnosticoCheck: el('chk-diagnostico'), diagnosticoPanel: el('panel-diagnostico'),
@@ -302,7 +303,15 @@ export class LabUI {
   setHttp(text) { this.refs.http.textContent = String(text ?? '—'); }
   setWs(text) { this.refs.wss.textContent = String(text ?? '—'); }
   setAck(text) { this.refs.ack.textContent = String(text ?? '—'); }
-  setEntrega(text) { this.refs.entrega.textContent = String(text ?? 'Sin verificar'); }
+  setEntrega(text) {
+    const value = String(text ?? 'Sin verificar');
+    this.refs.entrega.textContent = value;
+    this.refs.entregaDetalle.textContent = value;
+  }
+  setArmHint(text, status = '') {
+    this.refs.armHint.textContent = String(text ?? '');
+    this.refs.armHint.dataset.status = status;
+  }
 
   setReadout(side, { handedness, valid, gesture, code } = {}) {
     const node = side === 'left' ? this.refs.izquierda : this.refs.derecha;

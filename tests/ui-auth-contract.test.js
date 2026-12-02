@@ -36,6 +36,11 @@ test('la interfaz compacta mantiene la parada y mueve herramientas fuera del flu
   assert.match(html, /data-tool-dialog="dialog-diagnostico"/);
   assert.match(html, /id="btn-stop"[^>]*>■ DETENER<\/button>/);
   assert.match(html, /id="valor-ack"/);
+  assert.match(html, /class="control-actions-bar"/);
+  assert.match(html, /id="estado-armado"/);
+  assert.match(html, /id="valor-entrega-detalle"/);
+  assert.ok(html.indexOf('class="control-actions-bar"') > html.indexOf('</div>\n    </div>'));
+  assert.doesNotMatch(html, /<dt>Candidato<\/dt><dd id="valor-candidato"/);
   assert.match(ui, /Pulgar interior hacia la izquierda/);
   assert.match(ui, /Pulgar exterior hacia la derecha/);
 });

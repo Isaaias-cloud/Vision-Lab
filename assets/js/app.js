@@ -187,6 +187,7 @@ ui.setIndicators(connectivity.state);
 ui.setAck('—');
 ui.renderGestureTable(catalog);
 ui.setModeCEnabled(false);
+ui.setArmHint('Inicia sesión para habilitar el armado explícito.', 'muted');
 ui.setDiagnosticEnabled(PROJECT_CONFIG.diagnosticsEnabled);
 ui.setOverlay('Cámara apagada', 'off');
 
@@ -202,6 +203,19 @@ function currentVehicleLabel() {
   return selectedVehicle?.vehiculo_nombre
     ?? selectedVehicle?.modelo_nombre
     ?? `Vehículo ${currentVehicleId()}`;
+}
+
+function armHint() {
+  if (!auth.isAuthenticated()) return ['Inicia sesión para habilitar el armado explícito.', 'muted'];
+  if (!selectedVehicle) return ['No se puede armar: selecciona un vehículo autorizado.', 'warning'];
+  if (mode === MODES.REMOTE_DIAGNOSTIC) return ['No se puede armar en diagnóstico remoto (solo lectura).', 'warning'];
+  const required = mode === MODES.REMOTE_COMMANDS
+    ? [['catálogo autorizado', controller.requirements.catalogValid], ['autorización del vehículo', controller.requirements.authorization]]
+    : [['catálogo autorizado', controller.requirements.catalogValid]];
+  const missing = required.filter(([, ready]) => !ready).map(([label]) => label);
+  if (missing.length > 0) return [`No se puede armar: falta ${missing.join(' y ')}.`, 'warning'];
+  if (controller.armed) return ['Control armado explícitamente; DETENER permanece disponible.', 'ok'];
+  return ['Listo para armar: requiere acción explícita del usuario.', 'ok'];
 }
 
 function authErrorMessage(error) {
@@ -366,6 +380,8 @@ function updateModeCAvailability() {
     userConsent: document.getElementById('chk-c-efectos').checked,
     bothHands: Boolean(interpretation?.hands?.left?.valid && interpretation?.hands?.right?.valid),
   });
+  const [hint, status] = armHint();
+  ui.setArmHint(hint, status);
   return enabled;
 }
 
@@ -612,10 +628,14 @@ document.addEventListener('keydown', (event) => {
 document.getElementById('sel-modo').addEventListener('change', (event) => changeMode(event.target.value));
 document.getElementById('btn-armar').addEventListener('click', () => {
   const ok = controller.arm();
+  const [hint, status] = armHint();
+  ui.setArmHint(hint, status);
   log.add(ok ? 'info' : 'warn', ok ? 'Envío habilitado por acción explícita' : 'No se pudo armar: requisitos insuficientes', null, 'ui');
 });
 document.getElementById('btn-desarmar').addEventListener('click', () => {
   controller.disarm('desarmado por el usuario');
+  const [hint, status] = armHint();
+  ui.setArmHint(hint, status);
   log.add('info', 'Envío deshabilitado', null, 'ui');
 });
 document.getElementById('btn-stop').addEventListener('click', () => {

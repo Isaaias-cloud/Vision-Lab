@@ -102,3 +102,9 @@ La causa raíz fue la eliminación accidental de `valor-calibracion` del HTML co
 La auditoría encontró 104 IDs HTML, todos únicos, y ninguna otra referencia estática ausente en `ui.js`/`app.js`. Se añadieron fixtures que cargan el `index.html` y `app.js` reales, con respuestas REST/WSS simuladas solo en navegador. En Chromium se observaron login inválido con error visible, login válido por Enter, perfil USUARIO simulado, vehículo autorizado, WSS simulado, apertura/cierre de Gestos y Ajustes, y logout. No hubo errores de consola ni violaciones CSP.
 
 La regresión quedó en **99/99 pruebas**; assets **5/5**, secretos **OK** y sintaxis correcta. La vista autenticada se observó en 1280×720. Los tamaños 1366×768, 1440×900, 1920×1080, 390×844 y 360×800 requieren una emulación dimensional controlable adicional y permanecen pendientes; no se declara cerrada esa parte visual.
+
+## CV-06.3.7 — ajuste final del panel de control
+
+La barra de acciones se separó del panel derecho y quedó fuera de cualquier contenedor desplazable. Armar, Desarmar y DETENER permanecen visibles; en móvil la barra es sticky. Se compactaron los cuatro indicadores de conectividad y se trasladaron a Diagnóstico los datos de candidato, comando solicitado, REST/WSS, entrega ampliada y ACK. La vista principal conserva únicamente calibración, gesto, código, entrega resumida, modo y estado de armado, junto con el motivo visible de bloqueo o disponibilidad del armado.
+
+La validación Chromium con autenticación simulada midió `getBoundingClientRect()` en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800. En todos los casos los tres botones quedaron dentro del viewport, no hubo overflow horizontal y el panel derecho no tuvo scroll interno. La auditoría registró cero errores de consola y cero violaciones CSP. Se conservaron las 99 pruebas; no se tocaron autenticación, CV, umbrales, REST/WSS ni backend.
