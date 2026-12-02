@@ -3,7 +3,7 @@
 ## 1. Unitarias automatizadas (ejecutadas)
 
 Comando: `npm test` → `node --test tests/*.test.js`.
-**Resultado observado en CV-06.2.9: 90 pruebas, 90 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1–CV-06.2.8 se conserva por separado.
+**Resultado observado en CV-06.3: 93 pruebas, 93 aprobadas, 0 fallidas** (ver `docs/evidencias/resultados-pruebas.md`). La evidencia histórica CV-06.1–CV-06.2.9 se conserva por separado.
 
 | Archivo | Cobertura |
 |---|---|
@@ -13,7 +13,7 @@ Comando: `npm test` → `node --test tests/*.test.js`.
 | `command-controller.test.js` | desarmado inicial, estabilidad 250 ms con una o dos manos, único movimiento, STOP prioritario/deduplicado, renovaciones secuenciales, respuestas tardías, cambio de dirección, pérdida, supervisión, errores, cámara, modo diagnóstico, dispositivo |
 | `api-client.test.js` | validadores, payload exacto, POST/Bearer, 401/403/404/409/422/429/5xx, redacción, timeout, adaptador remoto |
 | `auth-session.test.js` | login/profile simulado, renovación automática, concurrencia, respuestas tardías, expiración y limpieza |
-| `authorization.test.js` | veredictos simulados ADMIN/USUARIO, estados 401/403/409 y requisitos del modo remoto |
+| `authorization.test.js` | veredictos simulados ADMIN/USUARIO, estados 401/403/409, hardware conectado y requisitos del control real |
 | `ws-client.test.js` | URL, eventos válidos, filtros, 4401/4403/4409, backoff, obsoletos |
 | `integration.test.js` | flujo local completo, catálogo simulado, conflictos |
 
@@ -51,19 +51,27 @@ Procedimiento guiado:
 - CV-06.2.8: 2/10 se verifican sintéticamente con separaciones cercanas a 0.72, evidencia combinada por dedo, diagonales, orientación dorsal, puños apoyados/dorsales, conflictos 2/8 y 10/12 y conservación de 8/12/13; validación física de 2/10 pendiente.
 - CV-06.2.9: RIGHT/10 se verifica sintéticamente con orientación oblicua discreta `ABAJO`, similitud negativa, dirección global `ARRIBA` frente a local exterior, separación cercana a 0.58, flexión 3D insuficiente, 12/13, palma abierta, puño y transición a DETENER; 2, 4, 8, 9, 12 y 13 permanecen sin regresión.
 
-## 3. REST/WSS sin hardware
+## 3. Preparación REST/WSS y control real
 
-**Estado: pendiente y bloqueado** (sin conectividad remota ni autorización de escrituras en producción).
+**Estado: preparado localmente; no ejecutado contra producción** (sin login del agente, comandos remotos ni conexión de hardware).
 
 Orden previsto:
 
 1. Adaptadores simulados (ya cubiertos por unitarias).
 2. Entorno local autorizado de CONTROL si está disponible, sin crear backend ni BD.
-3. Producción **solo con autorización expresa**: ESP8266 apagado, sin otros controladores, sin demos, aceptación de efectos sobre historial/auditoría.
+3. Primera prueba supervisada **solo con autorización expresa del usuario**: ESP8266 conectado al vehículo seleccionado, sin otros controladores ni demos, aceptación de efectos sobre historial/auditoría.
 4. Abrir sesión WSS del laboratorio + cliente independiente (Postman/extensiones) con autenticación legítima.
 5. Registrar por comando: código, `id_comando` real, gesto, hora, solicitud, HTTP, respuesta sanitizada, `entregado`, evento, correlación y estado final. **Sin credenciales en evidencias.**
 
 Si el dispositivo está desconectado y no se publica un evento esperado, clasificar como «limitado por contrato», no inventarlo ni alterar el backend.
+
+### CV-06.3 — integración preparada
+
+- El modo A no usa red; el modo B solo diagnostica; el modo C es control real supervisado.
+- El modo C exige que el WSS informe el dispositivo conectado y que el usuario lo confirme explícitamente.
+- Una caída de WSS o del dispositivo desarma, cancela renovaciones y solicita DETENER por el canal disponible; nunca rearma ni reproduce movimientos al reconectar.
+- `/health`, `/health/db` y `/openapi.json` se intentaron consultar públicamente desde este entorno; la resolución DNS del host remoto no estuvo disponible. Esa consulta no se contabiliza como validación autenticada.
+- La primera prueba real queda pendiente del login y la acción del usuario; no debe marcarse aprobada por las pruebas simuladas.
 
 ## 4. Rendimiento
 

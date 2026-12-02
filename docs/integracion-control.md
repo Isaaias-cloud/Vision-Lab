@@ -1,8 +1,8 @@
-# Integración futura con CONTROL (no realizada)
+# Integración con CONTROL — cliente preparado, validación real pendiente
 
 ## Alcance actual
 
-Este laboratorio **no modifica CONTROL**, el backend, RDS ni el firmware. Esta sección propone cómo reutilizar el motor más adelante.
+Este laboratorio **no modifica CONTROL**, el backend, RDS ni el firmware. CV-06.3 ya prepara el cliente REST/WSS compatible y conserva la simulación local; la autenticación, autorización y primera ejecución física requieren una sesión supervisada del usuario.
 
 ## Módulos trasladables
 
@@ -14,7 +14,7 @@ Este laboratorio **no modifica CONTROL**, el backend, RDS ni el firmware. Esta s
 | `hand-tracker.js` | Adaptar la URL del bundle/WASM/modelo a la ruta de CONTROL |
 | `camera.js` | Copia literal; conviene integrarlo con el ciclo de vida existente |
 | `canvas-renderer.js` | Copia literal; reutilizar el overlay del video |
-| Adaptadores de comandos | Sustituir por los adaptadores REST/WSS ya existentes de CONTROL |
+| Adaptadores de comandos | `RemoteCommandAdapter` usa los contratos REST/WSS existentes, sin `device_token` y sin comandos directos por WSS |
 
 ## Interfaz común de intención de movimiento
 
@@ -61,4 +61,4 @@ Reglas: una sola fuente activa, un solo movimiento activo, prioridad DETENER, ca
 3. Coordinación de múltiples controladores con propiedad explícita de la ejecución y prioridad DETENER en servidor.
 4. Correlación inequívoca REST↔WSS (identificador compartido) para evitar correlaciones temporales aproximadas.
 
-No se modifica CONTROL para demostrar esta propuesta.
+No se modifica CONTROL para demostrar esta integración. HTTP 201, `entregado=true`, WSS o ACK no prueban movimiento físico; esa limitación permanece.

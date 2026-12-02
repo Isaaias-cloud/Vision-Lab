@@ -17,7 +17,7 @@ const STATE_LABELS = Object.freeze({
 const MODE_LABELS = Object.freeze({
   [MODES.LOCAL_SIMULATION]: ['◆', 'Simulación local'],
   [MODES.REMOTE_DIAGNOSTIC]: ['◇', 'Diagnóstico (solo lectura)'],
-  [MODES.REMOTE_COMMANDS]: ['▣', 'Pruebas remotas sin hardware'],
+  [MODES.REMOTE_COMMANDS]: ['▣', 'Control real supervisado'],
 });
 
 const INDICATOR_KEYS = Object.freeze({ api: 'api', rds: 'rds', wss: 'wss', device: 'device' });
@@ -255,7 +255,7 @@ export class LabUI {
     this.refs.btnHabilitarC.disabled = !enabled;
     this.refs.estadoModoC.textContent = message || (enabled
       ? 'Requisitos comprobados por el usuario; el servidor sigue siendo la autoridad.'
-      : 'Bloqueado. Verificación de hardware pendiente; la aplicación no puede comprobar el apagado físico por sí sola.');
+      : 'Bloqueado. Requiere ESP8266 conectado, sesión autorizada, catálogo, WSS, calibración y confirmaciones explícitas.');
   }
 
   renderGestureTable(catalog) {

@@ -50,3 +50,11 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Actualizar `docs/ESTADO_ACTUAL.md` después de cada bloque significativo y antes de esperar intervención.
 - Conservar la evidencia histórica y registrar resultados nuevos cronológicamente.
 - Las pruebas sintéticas no sustituyen las pruebas físicas guiadas; cada gesto físico requiere confirmación explícita del usuario.
+## CV-06.3 — integración real preparada
+
+- El modo local A permanece sin red; el modo B es diagnóstico remoto de solo lectura; el modo C es control real supervisado.
+- No modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS ni firmware. No usar COM, `device_token`, credenciales en archivos, login del agente, comandos remotos, escrituras de BD, publicación o push.
+- El control real solo puede habilitarse por acción explícita después de sesión JWT válida en memoria, autorización efectiva del backend, catálogo real del vehículo, API/RDS disponibles, WSS autorizado, ESP8266 conectado y vigente, calibración válida y confirmaciones de aislamiento/efectos.
+- El ESP8266 conectado es esperado en modo C; una pérdida de dispositivo o WSS cancela renovaciones, desarma y solicita DETENER cuando el canal esté disponible. Reconectar nunca rearma ni reproduce movimientos.
+- Mantener la distribución y umbrales de gestos congelados en CV-06.3. HTTP 201, `entregado=true`, WSS o ACK no prueban movimiento físico.
+- Las pruebas autenticadas y físicas requieren intervención expresa del usuario; registrar pendientes como pendientes.

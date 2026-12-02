@@ -33,7 +33,7 @@ flowchart TB
   subgraph Externo
     BACK[FastAPI existente]
     RDS[(RDS MySQL)]
-    ESP[ESP8266 · no conectado]
+    ESP[ESP8266 · presencia reportada por WSS]
   end
   API -->|HTTPS| BACK
   WS -->|WSS| BACK

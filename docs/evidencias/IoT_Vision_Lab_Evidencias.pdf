@@ -12,7 +12,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 5185 >>
+<< /Length 5303 >>
 stream
 BT
 /F1 10 Tf
@@ -33,7 +33,8 @@ BT
 (Interfaz: index.html, ui.js, canvas-renderer.js, camera.js, hand-tracker.js.) Tj T*
 (MediaPipe Tasks Vision 0.10.21 vendorificado; modelo y WASM locales con hashes verificados.) Tj T*
 (Tres modos: A simulacion local \(por defecto\), B diagnostico remoto de solo lectura, C) Tj T*
-(pruebas remotas sin hardware \(bloqueado\).) Tj T*
+(control real supervisado. C exige sesion/autorizacion del backend, catalogo, WSS, ESP8266) Tj T*
+(conectado, calibracion y armado explicito; no se activa automaticamente.) Tj T*
 () Tj T*
 (3. REDISENO CV-06.2.9) Tj T*
 (Tabla canonica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5) Tj T*
@@ -84,7 +85,6 @@ BT
 (local, separacion 0.55 y flexion verificable de cuatro dedos. LOCAL_DERECHA no basta y 12/13) Tj T*
 (permanecen sin cambios. El diagnostico muestra orientacion continua, separaciones, evidencia) Tj T*
 (y motivo.) Tj T*
-() Tj T*
 ET
 endstream
 endobj
@@ -92,12 +92,13 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
 endobj
 7 0 obj
-<< /Length 2703 >>
+<< /Length 3623 >>
 stream
 BT
 /F1 10 Tf
 11 TL
 40 805 Td
+() Tj T*
 (4. INTERFAZ Y CALIBRACION) Tj T*
 (Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Canvas/video) Tj T*
 (confirmados por el usuario en local.) Tj T*
@@ -105,7 +106,7 @@ BT
 (separado. No se almacenan imagenes, video ni landmarks.) Tj T*
 () Tj T*
 (5. PRUEBAS AUTOMATIZADAS) Tj T*
-(npm test: 90 pruebas, 90 aprobadas, 0 fallidas.) Tj T*
+(npm test: 93 pruebas, 93 aprobadas, 0 fallidas.) Tj T*
 (La regresion incluye tres intentos sinteticos por gesto habilitado, pulgares laterales) Tj T*
 (ergonomicos, diagonales, banda DORSO_OBLICUO exclusiva RIGHT/10, direccion global vertical) Tj T*
 (frente a local exterior, separacion cercana a 0.58, evidencia 3D de oclusion dorsal, pulgar) Tj T*
@@ -126,6 +127,17 @@ BT
 (produccion. La autorizacion efectiva ADMIN/USUARIO y la integridad actual de CONTROL/FastAPI) Tj T*
 (permanecen desconocidas; se conserva la evidencia historica.) Tj T*
 () Tj T*
+(6.1 INTEGRACION CV-06.3) Tj T*
+(El laboratorio usa POST /vehiculos/{id}/comando para comandos y renovaciones, y WSS) Tj T*
+(/ws/vehiculo/{id}?token=JWT para el navegador. El id_comando se resuelve del catalogo) Tj T*
+(autorizado; no se hardcodean IDs y no se usa device_token en el navegador. El JWT solo) Tj T*
+(permanece en memoria y la renovacion de sesion es serializada.) Tj T*
+(La conexion del ESP8266 es un requisito del control real y ya no se interpreta como un) Tj T*
+(evento inesperado. Perdida de WSS o del dispositivo cancela renovaciones, desarma y no) Tj T*
+(rearma al reconectar. HTTP 201, entregado=true y eventos WSS no prueban movimiento fisico.) Tj T*
+(Las consultas publicas de health, health/db y openapi.json se intentaron desde el entorno,) Tj T*
+(pero el DNS del host remoto no resolvio; no son validacion autenticada.) Tj T*
+() Tj T*
 (7. LIMITACIONES Y PENDIENTES) Tj T*
 (El usuario confirmo 2, 4, 8, 9, 12 y 13 con camara real. Validacion fisica del codigo 10,) Tj T*
 (perdida de seguimiento, foco, cierre, responsividad, accesibilidad y FPS: pendientes de guia) Tj T*
@@ -134,8 +146,9 @@ BT
 (bloqueados por autorizacion.) Tj T*
 () Tj T*
 (8. CONCLUSION) Tj T*
-(El laboratorio queda preparado para la validacion guiada CV-06.2.9 en simulacion local. No) Tj T*
-(se declara validada integracion autenticada remota ni la resolucion fisica del codigo 10.) Tj T*
+(El laboratorio queda preparado para una primera prueba real supervisada en localhost:5500,) Tj T*
+(sin haber enviado comandos fisicos. No se declara validada la integracion autenticada remota) Tj T*
+(ni la resolucion fisica del codigo 10.) Tj T*
 () Tj T*
 ET
 endstream
@@ -148,10 +161,10 @@ xref
 0000000121 00000 n 
 0000000218 00000 n 
 0000000344 00000 n 
-0000005580 00000 n 
-0000005706 00000 n 
+0000005698 00000 n 
+0000005824 00000 n 
 trailer
 << /Size 8 /Root 1 0 R >>
 startxref
-8460
+9498
 %%EOF

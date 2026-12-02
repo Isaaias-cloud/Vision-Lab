@@ -77,6 +77,20 @@
 - Publicación, push, GitHub o Vercel hasta autorización independiente para CV-07.1.
 - Operaciones destructivas de Git o descarte de modificaciones existentes.
 
+## Continuación autorizada CV-06.3
+
+- Preparar exclusivamente dentro de IoT_Vision_Lab el cliente real, sus adaptadores REST/WSS, la compuerta de sesión/autorización, el catálogo dinámico y pruebas de integración simulada.
+- Consultar en modo lectura el proyecto CONTROL y, si están disponibles, `/health`, `/health/db` y `/openapi.json`; no tratar consultas públicas como validación autenticada.
+- Mantener simulación local independiente y no realizar login ni enviar comandos reales durante esta fase.
+- Conservar la distribución y los umbrales del motor de gestos; corregir solo el flujo de ejecución/integración.
+- Actualizar continuidad, pruebas, evidencias y PDF; crear un commit local verificado.
+
+## CV-06.3 — límites explícitos
+
+- El usuario realizará personalmente el login, la conexión del carrito y la primera prueba supervisada posterior.
+- No enviar movimientos o DETENER a producción desde el agente, no conectar ESP8266/COM, no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, no escribir BD, no publicar ni hacer push.
+- No almacenar ni transmitir imágenes, video, landmarks, contraseñas, JWT o `device_token` en evidencias.
+
 ## Criterio de evidencia
 
 Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gestos y rendimiento solo se marcarán como aprobadas con evidencia observable o confirmación explícita del usuario. Las pruebas no realizadas permanecerán como pendientes.

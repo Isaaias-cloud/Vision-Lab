@@ -2,17 +2,17 @@
 
 Laboratorio web **independiente** de visión por computadora para reconocer gestos de hasta dos manos y traducirlos en comandos compatibles con la plataforma IoT existente (FastAPI + ESP8266). **No modifica CONTROL, el backend, RDS ni el firmware.**
 
-> **Estado actual:** CV-06.2.9 implementada en simulación local y pendiente de confirmación física del código 10. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; 10 continúa pendiente. Cámara, dos manos, 42 landmarks, lateralidad, espejo, alineación y calibración también fueron confirmados.
+> **Estado actual:** CV-06.3 prepara el cliente real sin enviar comandos físicos. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; 10 continúa pendiente. La ejecución real requiere login del usuario, autorización del backend, catálogo, WSS, ESP8266 conectado, calibración y armado explícito.
 
 ## Objetivo y alcance
 
 - Reconocimiento de hasta 2 manos · 21 landmarks por mano.
 - Interpretación geométrica y temporal determinista.
 - Calibración personalizada, simulación local y diagnóstico remoto de solo lectura.
-- Pruebas remotas de comandos sin hardware **bloqueadas** hasta autorización explícita.
-- Reutilización futura del motor en CONTROL (documentada, no ejecutada).
+- Cliente de control real preparado contra los contratos existentes de FastAPI/WSS; pruebas autenticadas y físicas aún no realizadas.
+- Simulación local disponible sin autenticación y claramente separada del cliente real.
 
-**Fuera de alcance:** ejecución física, integración definitiva con CONTROL, creación de backend/BD, escritura directa en RDS, conexión a ESP8266/COM.
+**Fuera de alcance de esta entrega:** ejecución física y pruebas autenticadas en vivo. No se modifican CONTROL, backend, RDS, firmware, CORS ni infraestructura; la primera conexión real queda para una sesión supervisada del usuario.
 
 ## Tecnologías
 
@@ -50,7 +50,7 @@ IoT_Vision_Lab/
 ```bash
 npm ci                # opcional; dependencias fijadas, assets vendorificados
 npm test              # regresión completa
-npm run dev           # http://127.0.0.1:4173/
+ PORT=5500 npm run dev # http://localhost:5500/ (PowerShell: $env:PORT=5500; npm run dev)
 npm run verify:assets # hashes del modelo y WASM
 npm run check:secrets # patrones de secretos
 ```
@@ -63,7 +63,7 @@ Node v24.13.1 y npm 11.8.0 verificados. La cámara requiere HTTPS o localhost.
 |---|---|
 | **A — Simulación local** (predeterminado) | Sin red, sin WSS, catálogo `9000+código` marcado como simulado, eventos `simulated: true` |
 | **B — Diagnóstico remoto** | Requiere login autorizado; API/RDS, catálogo real y WSS; **no envía movimientos ni arma** |
-| **C — Pruebas sin hardware** | Bloqueado hasta verificaciones y confirmaciones; DETENER si aparece dispositivo |
+| **C — Control real supervisado** | Requiere autorización del backend, ESP8266 conectado, WSS, calibración y armado explícito; no se activa solo |
 
 ## Uso de cámara y calibración
 
@@ -112,8 +112,8 @@ Ver `docs/tabla-gestos.md`. La tabla asigna 1–4 a patrones específicos de amb
 | «Sesión expirada» | Renovación fallida o JWT revocado; volver a iniciar sesión manualmente |
 | «Conflicto de conexión» | WSS rechazó una sesión duplicada (`4409`) |
 | WSS cerrado 4401/4403 | Token inválido/revocado o rol sin acceso al vehículo |
-| `entregado: false` | Sin hardware conectado; no implica movimiento |
-| Mode C bloqueado | Faltan confirmaciones, WSS, API/RDS o catálogo real |
+| `entregado: false` | El backend registró el comando pero no lo entregó al ESP8266; no implica movimiento |
+| Control real bloqueado | Faltan sesión, autorización, WSS, API/RDS, catálogo, ESP8266 conectado, calibración o confirmaciones |
 
 ## Despliegue
 

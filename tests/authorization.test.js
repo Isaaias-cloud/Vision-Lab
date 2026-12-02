@@ -28,7 +28,7 @@ test('la autorización depende del resultado del backend, no del rol declarado',
         apiOk: true,
         rdsConnected: true,
         wssOpen: true,
-        deviceDisconnected: true,
+        deviceConnected: true,
         calibrated: true,
         catalogReal: true,
         confirmations: true,
@@ -54,7 +54,7 @@ test('todos los requisitos operativos siguen siendo obligatorios', () => {
     apiOk: true,
     rdsConnected: true,
     wssOpen: true,
-    deviceDisconnected: true,
+    deviceConnected: true,
     calibrated: true,
     catalogReal: true,
     confirmations: true,
@@ -64,6 +64,23 @@ test('todos los requisitos operativos siguen siendo obligatorios', () => {
     const next = { ...base, [key]: false };
     assert.equal(canUseRemoteCommands(next), false, `fallo no bloqueó por ${key}`);
   }
+  assert.equal(canUseRemoteCommands({ ...base, authorization: AUTHORIZATION_STATES.AUTHENTICATED }), false);
+});
+
+test('el control real exige hardware conectado y no lo confunde con diagnóstico', () => {
+  const base = {
+    authorization: AUTHORIZATION_STATES.AUTHORIZED,
+    authenticated: true,
+    apiOk: true,
+    rdsConnected: true,
+    wssOpen: true,
+    deviceConnected: true,
+    calibrated: true,
+    catalogReal: true,
+    confirmations: true,
+  };
+  assert.equal(canUseRemoteCommands(base), true);
+  assert.equal(canUseRemoteCommands({ ...base, deviceConnected: false }), false);
   assert.equal(canUseRemoteCommands({ ...base, authorization: AUTHORIZATION_STATES.AUTHENTICATED }), false);
 });
 

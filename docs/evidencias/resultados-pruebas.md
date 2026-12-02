@@ -1,4 +1,4 @@
-# Evidencia — resultados CV-06.2.9
+# Evidencia — resultados CV-06.3
 
 **Fecha:** 2026-12-01
 **Comando:** `npm test` (`node --test tests/*.test.js`)
@@ -6,9 +6,9 @@
 ## Regresión observada
 
 ```text
-ℹ tests 90
+ℹ tests 93
 ℹ suites 0
-ℹ pass 90
+ℹ pass 93
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
@@ -37,6 +37,7 @@ La duración observada en la ejecución final fue aproximadamente 0.776 s. Se co
 - CV-06.2.8: separación dorsal cercana a 0.72, distancia normalizada alternativa al índice, evidencia 2D/3D combinada por dedo, puños apoyados/dorsales, mano dorsal abierta, diagonales, conflictos 2/8 y 10/12, conservación de 8/12/13 y diagnóstico de rechazo.
 - CV-06.2.9: banda continua `DORSO_OBLICUO` exclusiva de RIGHT/10, similitud negativa, dirección global vertical frente a dirección local exterior, separación cercana a 0.58, flexión 3D insuficiente, 12/13, palma abierta, puño, transición a DETENER y ausencia de regresión en 2/4/8/9.
 - Regresión completa de autenticación/autorización simuladas, REST/WSS, controlador, renovación y respuestas tardías.
+- CV-06.3: el control real exige ESP8266 conectado; su conexión no cancela el control, su pérdida sí cancela y el WSS perdido cancela renovaciones sin reactivar movimientos. Son tres regresiones nuevas.
 
 ## Verificaciones adicionales
 
@@ -47,4 +48,4 @@ node --check            -> OK para 35 archivos JS/MJS del proyecto
 git diff --check        -> sin errores; solo advertencias de conversión CRLF de Git
 ```
 
-No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; el código 10, responsividad, foco, cierre, seguimiento y FPS quedan pendientes de confirmación. No se declara resuelto físicamente el código 10.
+No se realizaron login, REST/WSS autenticados, comandos remotos, conexión de hardware ni almacenamiento/transmisión de imágenes, video o landmarks. El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real; el código 10, responsividad, foco, cierre, seguimiento y FPS quedan pendientes de confirmación. No se declara resuelto físicamente el código 10. La integración real queda preparada, no validada en vivo.

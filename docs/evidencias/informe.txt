@@ -10,7 +10,7 @@ Nucleo puro: geometry.js, calibration.js, gesture-engine.js, command-controller.
 Adaptadores: simulation-adapter.js, api-client.js, ws-client.js.
 Interfaz: index.html, ui.js, canvas-renderer.js, camera.js, hand-tracker.js.
 MediaPipe Tasks Vision 0.10.21 vendorificado; modelo y WASM locales con hashes verificados.
-Tres modos: A simulacion local (por defecto), B diagnostico remoto de solo lectura, C pruebas remotas sin hardware (bloqueado).
+Tres modos: A simulacion local (por defecto), B diagnostico remoto de solo lectura, C control real supervisado. C exige sesión/autorización del backend, catálogo, WSS, ESP8266 conectado, calibración y armado explícito; no se activa automáticamente.
 
 3. REDISENO CV-06.2.9
 Tabla canónica: 0 DETENER; 1 AVANZAR; 2 GIRAR_IZQUIERDA; 3 RETROCEDER; 4 GIRAR_DERECHA; 5 ACTIVAR_RUIDO; 6 VELOCIDAD; 8 LUZ; 9 GIRAR_PALA_IZQUIERDA; 10 GIRAR_PALA_DERECHA; 12 MIRAR_ARRIBA; 13 MIRAR_ABAJO.
@@ -31,7 +31,7 @@ Video, una y dos manos, 42 landmarks, lateralidad, vista espejo y alineacion Can
 Calibracion automatica con ambas manos confirmada; la accion manual completa las manos por separado. No se almacenan imagenes, video ni landmarks.
 
 5. PRUEBAS AUTOMATIZADAS
-npm test: 90 pruebas, 90 aprobadas, 0 fallidas.
+npm test: 93 pruebas, 93 aprobadas, 0 fallidas.
 La regresion incluye tres intentos sintéticos por gesto habilitado, pulgares laterales ergonomicos, diagonales, banda DORSO_OBLICUO exclusiva RIGHT/10, dirección global vertical frente a local exterior, separación cercana a 0.58, evidencia 3D de oclusion dorsal, pulgar vertical 12/13, métricas normalizadas de pulgar recogido, prioridad DETENER, inclinacion moderada, zonas no solapadas, rechazo de mano dorsal abierta y palmas techo/suelo obsoletas, espejo de presentacion, palma natural, rotacion/escalado, normal cruda/corregida por lateralidad, codigos 2/4/9/10, diferenciacion 1/8/12/13, negativos de 7/11, puños, ausencia, conflictos, lateralidad, Spider-Man aislado/dual, catalogos local/remoto, controlador, auth/autorizacion simuladas, REST/WSS y respuestas tardias.
 node --check: OK para 35 archivos JS/MJS del proyecto.
 Las pruebas sintéticas no prueban precisión física, iluminacion, distancia, accesibilidad en dispositivo real ni FPS sostenido.
@@ -40,9 +40,14 @@ Las pruebas sintéticas no prueban precisión física, iluminacion, distancia, a
 Los contratos se revisaron mediante codigo fuente y adaptadores simulados. Las consultas publicas de documentación/OpenAPI no son validación autenticada de REST/WSS.
 No se realizaron login real, sesiones WSS autenticadas, comandos remotos ni conexión de producción. La autorización efectiva ADMIN/USUARIO y la integridad actual de CONTROL/FastAPI permanecen desconocidas; se conserva la evidencia histórica.
 
+6.1 INTEGRACION CV-06.3
+El laboratorio usa POST /vehiculos/{id}/comando para comandos y renovaciones, y WSS /ws/vehiculo/{id}?token=JWT para el navegador. El id_comando se resuelve del catálogo autorizado; no se hardcodean IDs y no se usa device_token en el navegador. El JWT solo permanece en memoria y la renovación de sesión es serializada.
+La conexión del ESP8266 es un requisito del control real y ya no se interpreta como un evento inesperado. Pérdida de WSS o del dispositivo cancela renovaciones, desarma y no rearma al reconectar. HTTP 201, entregado=true y eventos WSS no prueban movimiento físico.
+Las consultas públicas de health, health/db y openapi.json se intentaron desde el entorno, pero el DNS del host remoto no resolvió; no son validación autenticada.
+
 7. LIMITACIONES Y PENDIENTES
 El usuario confirmó 2, 4, 8, 9, 12 y 13 con cámara real. Validación física del código 10, pérdida de seguimiento, foco, cierre, responsividad, accesibilidad y FPS: pendientes de guía y confirmación del usuario. El código 10 no se declara resuelto.
 Hardware, COM, movimiento físico, producción, GitHub Pages y Vercel: no realizados y bloqueados por autorización.
 
 8. CONCLUSION
-El laboratorio queda preparado para la validación guiada CV-06.2.9 en simulación local. No se declara validada integración autenticada remota ni la resolución física del código 10.
+El laboratorio queda preparado para una primera prueba real supervisada en localhost:5500, sin haber enviado comandos físicos. No se declara validada la integración autenticada remota ni la resolución física del código 10.

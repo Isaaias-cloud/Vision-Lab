@@ -2,9 +2,19 @@
 
 Fecha de actualización: 2026-12-01.
 
+## CV-06.3 — integración real preparada
+
+La causa por la que se reconocían manos sin ejecutar comandos era de flujo, no geométrica: la aplicación iniciaba siempre con `SimulationAdapter` y el modo remoto heredado exigía que el ESP8266 estuviera desconectado. Además, la pérdida del WSS no cancelaba explícitamente una ejecución activa desde el callback de estado. Se corrigió solo esa integración: el control real selecciona `RemoteCommandAdapter` después de una precondición completa, acepta el ESP8266 como requisito esperado, cancela ante su pérdida o la del WSS y nunca rearma o reproduce movimientos al reconectar.
+
+Contratos usados por el cliente: `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`; catálogo `GET /comandos/vehiculo/{id}`; comando `POST /vehiculos/{id}/comando`; WSS `/ws/vehiculo/{id}?token=<JWT>`. El JWT permanece en memoria, el `id_comando` se obtiene del catálogo y `id_ejecucion` solo se reenvía cuando el servidor lo emitió. No se usa `device_token`, no se envían comandos directamente por WSS y no se modifica el backend.
+
+La autorización sigue siendo del backend: el rol mostrado por `/auth/me` no concede acceso por sí mismo. ADMIN/USUARIO quedan sujetos a `require_vehicle_access`, inventario/soporte o asignación vigente; 401/403/409/422 y cierres WSS 4401/4403/4409 mantienen su tratamiento de bloqueo. HTTP 201, `entregado=true` o un evento WSS no se presentan como ejecución física.
+
+La preparación se verificó con 93/93 pruebas automatizadas. No se realizó login, WSS autenticado, comando remoto, conexión de hardware ni prueba física. `/health`, `/health/db` y `/openapi.json` se intentaron consultar públicamente, pero el DNS remoto no resolvió desde este entorno; no se contabiliza como validación autenticada.
+
 ## Alcance y estado
 
-IoT Vision Lab es un laboratorio web independiente para visión por computadora y simulación local. CV-06.2.9 conserva CV-06.2.8 y corrige exclusivamente la clasificación oblicua del pulgar exterior derecho del código 10, sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y el envío remoto está bloqueado para esta fase.
+IoT Vision Lab es un laboratorio web independiente para visión por computadora, simulación local y control real supervisado. CV-06.3 conserva CV-06.2.9 y corrige exclusivamente el flujo de integración, sin modificar CONTROL, FastAPI, RDS, EC2, Caddy, CORS, firmware ni hardware. El modo local permanece predeterminado y ningún comando físico fue enviado.
 
 El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee127f671df69`. Las modificaciones CV-06.2 existentes se conservaron antes de implementar el nuevo motor.
 
@@ -34,7 +44,7 @@ El commit histórico de referencia de CV-06.1 es `088939f14ad687cd7aed07b52d8ee1
 
 ## Evidencia automatizada
 
-La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, pulgares laterales ergonómicos, diagonales, borde de separación cercana a 0.58/0.72, banda `DORSO_OBLICUO` RIGHT/10, dirección global vertical frente a local exterior, evidencia 2D/3D combinada por dedo, puños apoyados/dorsales, oclusión dorsal 3D, pulgar vertical 12/13, métricas de pulgar recogido, prioridad DETENER, inclinación, zonas no solapadas, rechazo de mano dorsal abierta y palmas techo/suelo obsoletas, espejo de presentación, palma natural, rotación/escalado, normal lateral cruda/corregida, códigos 2/4/9/10, diferenciación 1/8/12/13, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. Resultado: 90/90. Los resultados se registran en `docs/evidencias/resultados-pruebas.md`.
+La regresión cubre geometría, calibración, los 12 gestos habilitados, tres intentos sintéticos por gesto, pulgares laterales ergonómicos, diagonales, borde de separación cercana a 0.58/0.72, banda `DORSO_OBLICUO` RIGHT/10, dirección global vertical frente a local exterior, evidencia 2D/3D combinada por dedo, puños apoyados/dorsales, oclusión dorsal 3D, pulgar vertical 12/13, métricas de pulgar recogido, prioridad DETENER, inclinación, zonas no solapadas, rechazo de mano dorsal abierta y palmas techo/suelo obsoletas, espejo de presentación, palma natural, rotación/escalado, normal lateral cruda/corregida, códigos 2/4/9/10, diferenciación 1/8/12/13, código 7, Spider-Man aislado/dual, ausencia, puños, conflictos, lateralidad, catálogo local/remoto, controlador, autenticación simulada, autorización simulada, REST/WSS y respuestas tardías. CV-06.2.9 obtuvo 90/90; CV-06.3 añade tres regresiones de integración y alcanza 93/93. Los resultados se registran en `docs/evidencias/resultados-pruebas.md`.
 
 Las pruebas sintéticas no demuestran precisión física de cámara, iluminación, distancia, lateralidad humana ni FPS sostenido.
 
@@ -61,4 +71,4 @@ Los contratos se revisaron por código fuente y pruebas simuladas. Las consultas
 
 ## Conclusión
 
-El laboratorio queda preparado para la validación guiada CV-06.2.9 en simulación local. No se presenta como validada ninguna integración autenticada remota ni la resolución física del código 10. El siguiente paso autorizado es repetir 10 oblicuo, transición a puño y diferenciación 10/12/13, registrando cada resultado como aprobado, fallido o pendiente según evidencia.
+El laboratorio queda preparado para una primera prueba real supervisada en `http://localhost:5500/`. No se presenta como validada ninguna integración autenticada remota ni la resolución física del código 10. El usuario debe realizar personalmente el login y la conexión del carrito; el agente debe detenerse antes del primer comando real.

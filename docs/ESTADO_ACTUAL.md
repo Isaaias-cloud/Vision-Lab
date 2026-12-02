@@ -1,4 +1,4 @@
-# Estado actual — CV-06.2.9
+# Estado actual — CV-06.3
 
 **Fecha:** 2026-12-01
 **Repositorio:** `IoT_Vision_Lab`  
@@ -29,7 +29,7 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 a CV-06.2.8 se 
 
 ## Resultados ya verificables
 
-- `npm test`: 90/90 aprobadas, 0 fallidas; las nuevas regresiones cubren banda dorsal oblicua RIGHT, dirección global vertical frente a local exterior, separación cercana a 0.58, transición a DETENER, puño y ausencia de regresiones 12/13.
+- Histórico CV-06.2.9: 90/90 aprobadas, 0 fallidas; CV-06.3 añade tres regresiones de integración y alcanza 93/93.
 - `npm run verify:assets`: 5/5 hashes correctos.
 - `npm run check:secrets`: sin patrones detectados.
 - Sintaxis JavaScript y `git diff --check`: correctos.
@@ -68,12 +68,30 @@ CV-06.1 fue aceptada en el commit local de referencia. CV-06.2.2 a CV-06.2.8 se 
 - Diagnóstico opcional actualizado: separación al grupo y al índice, estado dorsal exterior, evidencia de cada dedo y motivo específico de rechazo; no almacena ni transmite imágenes o landmarks.
 - CV-06.2.9: la evidencia real de 10 mostró `sim=-0.48`, normal corregida `(-0.02,0.64,0.76)`, orientación discreta `ABAJO`, pulgar local derecho, separación de puño `0.58` y dedos 2D aparentemente extendidos. La causa exacta era que la rama dorsal exigía `DORSO`; la corrección añade una banda continua exclusiva de RIGHT y exige evidencia adicional de flexión, sin convertir `ABAJO` genérico ni `LOCAL_DERECHA` aislado en 10.
 - CV-06.2.9: umbrales nuevos/localizados: separación dorsal `0.55` (antes `0.60`, justificada por la evidencia `0.58`), similitud oblicua `≤ -0.40`, componente vertical `≥ 0.45`, lateral mínima `0.06` y razón lateral `0.20`. `fistThumbMaxClusterRatio=0.72` permanece sin cambios.
-- Regresión actual: 90/90 pruebas aprobadas. Los seis gestos 2, 4, 8, 9, 12 y 13 están confirmados por el usuario; el código 10 no se declara resuelto hasta nueva confirmación.
+- Regresión CV-06.3: 93/93 pruebas aprobadas. Los seis gestos 2, 4, 8, 9, 12 y 13 están confirmados por el usuario; el código 10 no se declara resuelto hasta nueva confirmación.
 - Cierre técnico CV-06.2.9: `npm run verify:assets` OK (5/5), `npm run check:secrets` OK, `node --check` OK (35 archivos), `git diff --check` OK y PDF regenerado/revisado visualmente en 2 páginas. No se realizaron login, REST/WSS remoto, hardware, COM ni publicación.
 
 ## Siguiente acción exacta
 
-Usar `http://127.0.0.1:4173/`, activar opcionalmente el diagnóstico y repetir tres intentos físicos del código 10, incluyendo transición `DORSO_OBLICUO`/`ABAJO`, separación exterior cercana a 0.58 y regreso a puño. Registrar 10 como aprobado, fallido o pendiente según confirmación del usuario. Mantener pendientes rendimiento, responsividad, foco, cierre y pérdida de seguimiento; no iniciar CV-07.1.
+La instrucción anterior de repetir código 10 queda como pendiente histórica de CV-06.2.9; no se marca aprobada. La acción vigente de CV-06.3 se detalla abajo.
+
+## CV-06.3 — avance posterior
+
+- Punto de partida confirmado: `b5fd0e366f79e0f531f32703a05a68e18e12ff14`; no se repitieron CV-01 a CV-05.
+- Commit local CV-06.3: creado y verificado; consultar `git rev-parse HEAD` (sin push).
+- Causa de “manos detectadas, sin ejecución”: el cliente nacía con `SimulationAdapter` y la compuerta heredada solo permitía el modo remoto con el ESP8266 desconectado. La pérdida del WSS tampoco desarmaba desde su callback de estado.
+- Corrección exclusiva de integración: el modo C ahora es `Control real supervisado`; exige ESP8266 conectado y confirmado, selecciona `RemoteCommandAdapter` solo tras todas las precondiciones, y mantiene el modo B sin hardware para diagnóstico.
+- WSS `device_connected`/`device_ready` ya no cancela el control real; `device_disconnected`, `estado_actual` sin dispositivo y pérdida del WSS cancelan ejecución, renovaciones y armado sin rearme/reproducción al reconectar.
+- Contratos leídos del proyecto CONTROL: `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/comandos/vehiculo/{id}`, `/vehiculos/{id}/comando`, `/ws/vehiculo/{id}?token=JWT`; `device_token` es exclusivo del hardware.
+- `npm test`: 93/93 aprobadas. La prueba de código 10 física continúa pendiente; la integración real no se declara validada.
+- Las consultas públicas a `/health`, `/health/db` y `/openapi.json` no resolvieron DNS desde este entorno; no se cuentan como validación autenticada. No hubo login, comando remoto, WSS autenticado, hardware, COM ni escritura externa.
+- `npm run dev` con `PORT=5500` no abrió una segunda instancia porque `127.0.0.1:5500` ya estaba ocupado (`EADDRINUSE`); la URL objetivo queda `http://localhost:5500/` y no se terminó ningún proceso existente.
+- Cierre técnico CV-06.3: `npm test` 93/93, `npm run verify:assets` 5/5, `npm run check:secrets` sin patrones, `node --check` OK, `git diff --check` OK y PDF regenerado/revisado visualmente en 2 páginas.
+- Archivos de continuidad y documentación actualizados: `AGENTS.md`, este estado, `docs/AUTORIZACIONES.md`, `docs/pruebas.md`, `docs/informe-final.md`, `docs/integracion-control.md`, `docs/arquitectura.md`, fuente/resultados/README de evidencias y PDF.
+
+### Siguiente acción exacta CV-06.3
+
+Iniciar `PORT=5500 npm run dev` y entregar `http://localhost:5500/`. Esperar al usuario para login y conexión física; durante la sesión supervisada, validar primero estados y catálogo, luego armado explícito, y detenerse antes del primer gesto de movimiento hasta recibir autorización expresa. Registrar toda prueba no realizada como pendiente.
 
 ## Integridad externa
 

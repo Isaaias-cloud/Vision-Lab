@@ -157,6 +157,7 @@ const ws = new WsClient({
   },
   onState: ({ state, detail }) => {
     connectivity.setWssState(state);
+    if (state === 'disconnected') controller?.onWsError();
     if (state === 'online') setAuthorizationState(AUTHORIZATION_STATES.AUTHORIZED);
     if (state === 'disconnected' && detail === 'Sesión duplicada') {
       setAuthorizationState(authorizationFromWsClose(4409));
@@ -198,7 +199,7 @@ function updateModeCAvailability() {
     apiOk: connectivity.state.api === STATUS.OK,
     rdsConnected: connectivity.state.rds === STATUS.CONNECTED,
     wssOpen: ws.isOpen(),
-    deviceDisconnected: connectivity.state.device === STATUS.DISCONNECTED,
+    deviceConnected: connectivity.state.device === STATUS.CONNECTED,
     calibrated: isCalibratedBoth(),
     catalogReal: Boolean(catalog && !catalog.simulated),
     confirmations: checklist,
@@ -208,14 +209,14 @@ function updateModeCAvailability() {
   option.disabled = !enabled;
   ui.setModeCEnabled(enabled, enabled
     ? 'Requisitos mínimos comprobados. El servidor sigue siendo la autoridad; el apagado físico solo lo confirma el usuario.'
-    : 'Bloqueado: se requieren sesión, API/RDS, WSS abierto, dispositivo desconectado, calibración, catálogo real y confirmaciones del usuario.');
+    : 'Bloqueado: se requieren sesión, API/RDS, WSS abierto, ESP8266 conectado, calibración, catálogo real y confirmaciones del usuario.');
   controller.setRequirements({
     catalogValid: Boolean(catalog && !catalog.simulated),
     authorization: authorizationState === AUTHORIZATION_STATES.AUTHORIZED,
     api: connectivity.state.api === STATUS.OK,
     ws: ws.isOpen(),
     deviceConfirmed: document.getElementById('chk-c-esp').checked
-      && connectivity.state.device === STATUS.DISCONNECTED,
+      && connectivity.state.device === STATUS.CONNECTED,
     noOtherControllers: document.getElementById('chk-c-aislado').checked,
     noActiveDemo: document.getElementById('chk-c-aislado').checked,
     userConsent: document.getElementById('chk-c-efectos').checked,
@@ -232,7 +233,7 @@ function changeMode(next) {
     return;
   }
   if (next === MODES.REMOTE_COMMANDS && !updateModeCAvailability()) {
-    log.add('warn', 'Modo C sigue bloqueado; no se habilitó el envío', null, 'ui');
+    log.add('warn', 'Control real sigue bloqueado; no se habilitó el envío', null, 'ui');
     document.getElementById('sel-modo').value = mode;
     return;
   }

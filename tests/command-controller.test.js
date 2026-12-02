@@ -347,7 +347,7 @@ test('reconexión WSS no reproduce comandos', async () => {
   assert.equal(ad.state.counts.stop, 0);
 });
 
-test('dispositivo detectado durante la prueba cancela inmediatamente', async () => {
+test('dispositivo conectado es requisito esperado del control real y no cancela', async () => {
   const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
   controller.arm();
   controller.onInterpretation(interpretation(1), 1000);
@@ -356,8 +356,42 @@ test('dispositivo detectado durante la prueba cancela inmediatamente', async () 
   await flush();
   controller.onWsEvent({ event: 'device_connected', id_vehiculo: 1 });
   await flush();
+  assert.equal(ad.state.counts.stop, 0);
+  assert.equal(controller.active.command.codigo, 1);
+  assert.equal(controller.deviceConnected, true);
+});
+
+test('pérdida del ESP8266 cancela la ejecución real y no la reactiva', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onWsEvent({ event: 'device_connected', id_vehiculo: 1 });
+  controller.onWsEvent({ event: 'device_disconnected', id_vehiculo: 1 });
+  await flush();
   assert.equal(ad.state.counts.stop, 1);
   assert.equal(controller.active, null);
+  assert.equal(controller.armed, false);
+});
+
+test('pérdida del WSS cancela renovaciones y solicita DETENER una sola vez', async () => {
+  const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onWsError();
+  await flush();
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.active, null);
+  assert.equal(controller.armed, false);
+  c.advance(1000);
+  await flush();
+  assert.equal(ad.state.counts.renewal, 0);
+  assert.equal(ad.state.counts.stop, 1);
 });
 
 test('modo diagnóstico nunca arma ni envía', async () => {

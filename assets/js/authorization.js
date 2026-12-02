@@ -34,12 +34,12 @@ export function canUseRemoteCommands({
   apiOk = false,
   rdsConnected = false,
   wssOpen = false,
-  deviceDisconnected = false,
+  deviceConnected = false,
   calibrated = false,
   catalogReal = false,
   confirmations = false,
 } = {}) {
   return authorization === AUTHORIZATION_STATES.AUTHORIZED
     && authenticated && apiOk && rdsConnected && wssOpen
-    && deviceDisconnected && calibrated && catalogReal && confirmations;
+    && deviceConnected && calibrated && catalogReal && confirmations;
 }

@@ -445,7 +445,13 @@ export class CommandController {
   onWsEvent(event) {
     this.lastWsEvent = event;
     if (event?.event === 'device_connected' || event?.event === 'device_ready') {
-      this.onDeviceDetected();
+      this.setDeviceConnected(true);
+      // In real-control mode the ESP8266 is an expected prerequisite.
+      // Diagnostic mode remains deliberately hardware-free.
+      if (this.mode === MODES.REMOTE_DIAGNOSTIC) this.onDeviceDetected();
+    } else if (event?.event === 'device_disconnected'
+      || (event?.event === 'estado_actual' && event.device_conectado === false)) {
+      this.setDeviceConnected(false);
     }
   }
 

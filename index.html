@@ -67,7 +67,7 @@
                 <select class="form-select" id="sel-modo">
                   <option value="LOCAL_SIMULATION" selected>A — Simulación local</option>
                   <option value="REMOTE_DIAGNOSTIC">B — Diagnóstico remoto (solo lectura)</option>
-                  <option value="REMOTE_COMMANDS" disabled>C — Pruebas remotas (bloqueado)</option>
+                  <option value="REMOTE_COMMANDS" disabled>C — Control real supervisado (bloqueado)</option>
                 </select>
               </div>
               <div class="col-6 col-md-2"><button class="btn btn-success w-100" id="btn-armar" type="button">Habilitar envío</button></div>
@@ -177,14 +177,14 @@
               <button class="btn btn-sm btn-outline-secondary" id="btn-wss-cerrar" type="button">Cerrar WSS</button>
             </div>
             <details class="mt-3" id="detalle-modo-c">
-              <summary class="small">Habilitar modo C — pruebas remotas sin hardware</summary>
+              <summary class="small">Habilitar modo C — control real supervisado</summary>
               <div class="mt-2">
-                <p class="small text-muted">Requiere autorización explícita. No ejecutar si el dispositivo está conectado.</p>
-                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-esp"><label class="form-check-label small" for="chk-c-esp">Confirmo que el ESP8266 está físicamente apagado</label></div>
+                <p class="small text-muted">Requiere autorización explícita y un estado vigente del ESP8266 conectado. No se arma automáticamente.</p>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-esp"><label class="form-check-label small" for="chk-c-esp">Confirmo que el ESP8266 conectado corresponde al vehículo seleccionado</label></div>
                 <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-efectos"><label class="form-check-label small" for="chk-c-efectos">Acepto los efectos normales sobre historial y auditoría</label></div>
                 <div class="form-check"><input class="form-check-input" type="checkbox" id="chk-c-aislado"><label class="form-check-label small" for="chk-c-aislado">Confirmo ausencia de otros controladores y demos activas</label></div>
-                <button class="btn btn-sm btn-outline-danger mt-2" id="btn-habilitar-c" type="button" disabled>Solicitar habilitación de modo C</button>
-                <p class="small text-warning-emphasis mt-2 mb-0" id="estado-modo-c">Bloqueado. Verificación de hardware pendiente; la aplicación no puede comprobar el apagado físico por sí sola.</p>
+                <button class="btn btn-sm btn-outline-danger mt-2" id="btn-habilitar-c" type="button" disabled>Solicitar habilitación de control real</button>
+                <p class="small text-warning-emphasis mt-2 mb-0" id="estado-modo-c">Bloqueado. Requiere sesión, autorización del backend y presencia confirmada del ESP8266.</p>
               </div>
             </details>
           </div>
