@@ -100,7 +100,7 @@ La integridad actual de CONTROL y backend permanece **desconocida** por limitaci
 ## CV-06.3.2 — avance actual (2026-12-01)
 
 - Punto de partida autorizado: `aab7dea12a019b333895fe6f1e37e9be48bf1b2b`; se conserva el motor CV y la integración de CV-06.3.
-- Commit local CV-06.3.2: `3f2a758c6277f996b1fcd6b5dfab358f4ea95902` (sin push).
+- Commit local CV-06.3.2: `c6ea80e` (sin push; continuidad registrada en el commit documental posterior).
 - Interfaz inicial protegida por login; `app-shell` permanece oculto hasta `AuthSession.login()` + `/auth/me`. La cámara, MediaPipe y WSS requieren sesión; la cámara conserva acción explícita y no existe autoarmado.
 - Tras autenticar, el flujo consulta `GET /me/vehiculos`, selecciona dinámicamente un vehículo autorizado, carga `/comandos/vehiculo/{id}` y prepara `/ws/vehiculo/{id}`. Cambiar vehículo invalida respuestas tardías, desarma, limpia contexto y exige nuevo armado.
 - REST/WSS y herramientas de diagnóstico fueron movidos a panel avanzado; se añadió confirmación modal compacta para control real. Los códigos, umbrales y algoritmo CV no cambiaron.
