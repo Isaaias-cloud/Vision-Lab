@@ -152,3 +152,11 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Ejecutar Chromium únicamente con HTML/módulos reales y autenticación, REST/WSS y respuestas de ACK simuladas en localhost; comprobar consola, CSP, DOM y botones.
 - Actualizar continuidad, pruebas, evidencias y PDF; crear un commit local y detenerse al cerrar CV-06.3.11.
 - Prohibido login real, comandos remotos, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, modificación de geometría/umbrales/contratos, publicación o push.
+
+## Continuación autorizada CV-06.3.12
+
+- Habilitar automáticamente una sola vez después de calibración válida y requisitos autorizados, exigiendo neutral/ausencia y un gesto nuevo estable de 250 ms.
+- Separar STOP gestual (conserva habilitación) de DETENER manual y Deshabilitar control (detienen y deshabilitan persistentemente); permitir rehabilitación únicamente por acción explícita.
+- Añadir regresiones para autoarmado, neutral posterior, ausencia de ejecución antes de calibrar, deshabilitación persistente, DETENER manual, rehabilitación, fallos críticos y reconexión sin rearme.
+- Verificar Chromium con HTML/módulos reales y servicios REST/WSS simulados localmente; actualizar continuidad, pruebas, evidencias y PDF; crear commit local.
+- Prohibido login real, comandos remotos, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, geometría, umbrales, contratos, publicación o push.

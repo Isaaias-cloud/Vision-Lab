@@ -143,3 +143,19 @@ Chromium local simulado confirmó vehículo autorizado, catálogo real simulado,
 | Chromium | 0 errores de consola y 0 violaciones CSP de la aplicación |
 
 La validación Chromium utilizó HTML y módulos reales con REST/WSS, catálogo, dispositivo y ACK simulados en localhost. Las confirmaciones físicas del usuario se conservan como evidencia histórica, no como resultado nuevo.
+
+## CV-06.3.12 — armado automático después de calibrar
+
+| Bloque | Resultado |
+|---|---|
+| Suite completa | 110/110 aprobadas |
+| Autoarmado tras calibración | Aprobado sintéticamente; ocurre una sola vez |
+| Neutral posterior y gesto nuevo | Aprobado; la postura de calibración no ejecuta movimiento |
+| Deshabilitación voluntaria | Aprobado; persiste hasta habilitación explícita |
+| DETENER manual | Aprobado; detiene y deja `DISARMED` |
+| Fallos críticos/reconexión | Aprobado; no hay rearme ni reproducción |
+| Assets | 5/5 hashes correctos |
+| Secretos | Sin patrones detectados |
+| Chromium | 0 errores y 0 violaciones CSP de la aplicación |
+
+La prueba Chromium usó respuestas locales simuladas. El autoarmado con cámara y vehículo reales permanece pendiente de confirmación manual.

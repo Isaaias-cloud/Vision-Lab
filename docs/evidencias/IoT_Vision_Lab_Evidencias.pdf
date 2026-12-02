@@ -252,7 +252,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 11 0 R >>
 endobj
 11 0 obj
-<< /Length 3382 >>
+<< /Length 4801 >>
 stream
 BT
 /F1 10 Tf
@@ -299,6 +299,23 @@ BT
 (no se marcan como pruebas nuevas. No se realizo login real, comando remoto ni conexion de) Tj T*
 (hardware.) Tj T*
 () Tj T*
+(17. CV-06.3.12 - ARMADO AUTOMATICO DESPUES DE CALIBRAR) Tj T*
+(La calibracion valida habilita automaticamente el control una sola vez cuando se cumplen los) Tj T*
+(requisitos existentes. Se exige neutral o ausencia de manos y luego un gesto nuevo estable) Tj T*
+(durante 250 ms; no se ejecuta la postura usada durante la calibracion.) Tj T*
+(STOP gestual conserva la habilitacion. DETENER manual y Deshabilitar control detienen y) Tj T*
+(dejan DESARMADO hasta una accion explicita. Fallos criticos, perdida de calibracion,) Tj T*
+(reconexion y cierre de sesion no rearman; al cerrar sesion se descarta la calibracion.) Tj T*
+(La interfaz muestra Habilitar control, Deshabilitar control y motivos de bloqueo.) Tj T*
+(Regresiones: autoarmado, neutral posterior, deshabilitacion persistente, DETENER manual,) Tj T*
+(rehabilitacion, cierre seguro y reconexion. Resultado: npm test 110/110, verify-assets 5/5,) Tj T*
+(check-secrets OK, sintaxis y diff --check correctos.) Tj T*
+(Chromium local con HTML/modulos reales y servicios simulados verifico login, bloqueo previo) Tj T*
+(a calibracion, controles contextuales, DETENER manual en DESARMADO, logout y calibracion Sin) Tj T*
+(calibrar. Consola/CSP de la aplicacion: cero errores/violaciones. Autoarmado y continuidad) Tj T*
+(fisica real quedan pendientes de confirmacion manual. No se realizo login real, comando) Tj T*
+(remoto ni conexion de hardware.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
@@ -319,5 +336,5 @@ xref
 trailer
 << /Size 12 /Root 1 0 R >>
 startxref
-19782
+21201
 %%EOF

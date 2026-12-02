@@ -123,3 +123,11 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Interrupciones reales — cámara, inferencia, visibilidad, sesión, WSS, ESP8266, vehículo, catálogo o parámetros — deben detener y desarmar. Reconectar nunca rearma ni reproduce comandos.
 - El botón rojo DETENER permanece visible incluso desarmado. El botón Desarmar ejecuta la ruta de aborto seguro y bloquea nuevos movimientos hasta un armado explícito.
 - Mantener catálogo, geometría, calibración, 250 ms de estabilidad, 200 ms de pérdida, renovación, REST/WSS, CSP y simulación local sin cambios de contrato. Las pruebas Chromium usan solo respuestas locales simuladas; las pruebas físicas históricas se registran aparte y no se revalidan automáticamente.
+
+## CV-06.3.12 — autoarmado posterior a calibración
+
+- Tras una calibración válida y todos los requisitos existentes, habilitar automáticamente una sola vez el control. Exigir una observación neutral o ausencia de manos y después un gesto nuevo estable durante 250 ms; nunca ejecutar la postura usada para calibrar.
+- Mantener habilitado el control durante STOP gestual, cambios de gesto, puño, ausencia normal, conflictos e inactividad saludable. Estos eventos detienen movimiento cuando corresponde, pero no deshabilitan.
+- Diferenciar `STOP` gestual (conserva habilitación), `DETENER` manual (detiene y deshabilita) y `Deshabilitar control` (detiene y deshabilita). La deshabilitación voluntaria persiste hasta `Habilitar control` explícito.
+- No autoarmar después de una parada manual, deshabilitación voluntaria, fallo crítico, pérdida de calibración, reconexión o cambio de vehículo. El cierre de sesión descarta calibración para evitar referencias stale.
+- Mantener botón DETENER visible, indicadores API/RDS/WSS/ESP8266, contratos REST/WSS, ACK, renovación, cámara, pantalla completa, geometría, catálogo, umbrales y CSP. Fixtures y pruebas Chromium son locales y simulados; no equivalen a hardware real.

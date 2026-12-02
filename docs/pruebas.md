@@ -229,3 +229,20 @@ node --check          -> OK
 ```
 
 Chromium cargó el HTML y módulos reales con autenticación, REST, WSS, catálogo, dispositivo y ACK simulados en localhost. Se verificó login simulado, modo real, WSS conectado, botón DETENER visible, `ACK_RECIBIDO` y estado seguro al detener estando desarmado. La consola de la aplicación no registró errores y no se observaron violaciones CSP de la aplicación. La continuidad física real, FPS y hardware permanecen pendientes; las confirmaciones históricas del usuario se conservan separadas y no se vuelven a marcar como pruebas nuevas.
+
+## Registro CV-06.3.12 — armado automático después de calibrar
+
+La calibración válida habilita automáticamente el control una sola vez cuando se cumplen los requisitos existentes. La postura usada para calibrar no puede iniciar un movimiento: primero se exige neutral o ausencia de manos y después un gesto nuevo estable durante 250 ms.
+
+La interfaz ahora distingue `Habilitar control`, `Deshabilitar control`, `CONTROL HABILITADO`, `ARMADO — Ejecutando comando`, `Control deshabilitado` y `Control bloqueado — motivo`. STOP gestual conserva el control habilitado; DETENER manual y Deshabilitar control detienen y permanecen deshabilitados hasta acción explícita.
+
+Regresiones añadidas:
+
+- autoarmado posterior a calibración y ausencia de movimiento antes de neutral;
+- rechazo de la postura de calibración y exigencia de gesto nuevo;
+- deshabilitación persistente, DETENER manual y rehabilitación explícita;
+- cierre de sesión con eliminación de calibración y conservación de las protecciones críticas.
+
+Resultado: **110/110** pruebas automatizadas, assets **5/5**, secretos **OK**, sintaxis y `git diff --check` correctos. Chromium con HTML/módulos reales y servicios simulados comprobó login, bloqueo antes de calibrar, controles contextuales, DETENER manual en estado desarmado, logout y limpieza de calibración; consola y CSP de la aplicación: 0 errores/violaciones observados.
+
+El autoarmado y la continuidad física con cámara/vehículo reales quedan pendientes de confirmación manual; no se presentan como aprobados por la emulación.

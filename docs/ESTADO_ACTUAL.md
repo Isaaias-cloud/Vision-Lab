@@ -213,3 +213,18 @@ Commit local verificado (`feat: automatizar conexión del control real`; consult
 ### Siguiente acción exacta CV-06.3.11
 
 PDF de evidencias regenerado a 4 páginas y revisado visualmente sin cortes ni solapamientos. Commit local creado; consultar `git rev-parse HEAD` para el hash verificado. No iniciar CV-06.3.12, CV-07.1 ni pruebas reales sin autorización explícita.
+
+## CV-06.3.12 — armado automático después de calibrar (2026-12-01)
+
+- Punto de partida: `2df7e2cef21b8abd54e661d98cf1095170557909`.
+- Causa confirmada: la calibración terminaba en `DISARMED` y el único camino de habilitación era `controller.arm()`; no existía una compuerta para neutral posterior ni persistencia de una deshabilitación voluntaria.
+- Implementación: `CommandController.autoArm()` habilita una sola vez cuando `canArm()` y la calibración son válidos; `awaitNeutral` descarta la postura de calibración hasta observar neutral/ausencia. El siguiente gesto debe estabilizarse con los 250 ms existentes.
+- La interfaz reemplaza Armar/Desarmar por `Habilitar control`/`Deshabilitar control`. STOP gestual conserva el estado habilitado; DETENER manual y Deshabilitar control detienen y bloquean nuevos movimientos hasta acción explícita. El cierre de sesión elimina la calibración en memoria.
+- Persisten las protecciones de fallos críticos, ACK, renovaciones, WSS, cámara, visibilidad, foco, pantalla completa, reconexión sin rearme, geometría, catálogo, umbrales, CSP y contratos REST/WSS.
+- Regresión actual: **110/110** pruebas automatizadas; incluye autoarmado, neutral posterior, deshabilitación persistente, rehabilitación, STOP manual y validaciones WSS previas. Assets 5/5, secretos limpios y sintaxis/diff validados.
+- Chromium local simulado: login ficticio, modo real, bloqueo antes de calibrar, etiquetas contextuales, DETENER manual en `DESARMADO`, logout con calibración `Sin calibrar` y 0 errores de consola/advertencias observadas. No se ejecutaron gestos físicos ni comandos fuera del fixture.
+- Pendiente: validación manual con cámara y vehículo reales para confirmar autoarmado tras calibración y continuidad física. La emulación no sustituye hardware, FPS ni REST/WSS de producción.
+
+### Siguiente acción exacta CV-06.3.12
+
+PDF de evidencias regenerado a 4 páginas y revisado visualmente sin cortes ni solapamientos. Crear el commit local verificado y detenerse. No iniciar CV-06.3.13 ni CV-07.1 sin autorización explícita.

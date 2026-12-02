@@ -11,6 +11,13 @@ function isStringToken(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= 128;
 }
 
+function isNeutralAfterEnable(interpretation) {
+  if (!interpretation || interpretation.ambiguous || interpretation.conflict || interpretation.bothFists) return false;
+  if (interpretation.reason === 'No hay gesto válido: DETENER') return true;
+  return ![interpretation.hands?.left, interpretation.hands?.right]
+    .some((hand) => hand?.valid === true);
+}
+
 export class CommandController {
   constructor(options = {}) {
     this.clock = options.clock ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
@@ -33,6 +40,9 @@ export class CommandController {
     this.stopPending = false;
     this.awaitAck = options.awaitAck ?? null;
     this.ackTimeoutMs = Number(options.ackTimeoutMs ?? 0);
+    this.manualDisabled = false;
+    this.autoArmConsumed = false;
+    this.awaitNeutral = false;
     this.lastStopGeneration = -1;
     this.lastObservationAt = this.clock();
     this.lastFrameAt = this.clock();
@@ -57,6 +67,8 @@ export class CommandController {
     this.onStateChange({
       state: this.state,
       armed: this.armed,
+      manualDisabled: this.manualDisabled,
+      awaitNeutral: this.awaitNeutral,
       candidate: this.candidate ? { code: this.candidate.code, since: this.candidate.since } : null,
       active: this.active ? { code: this.active.command.codigo, renewable: Boolean(this.active.token) } : null,
       stabilizationMs: this.stabilizationMs,
@@ -131,25 +143,64 @@ export class CommandController {
     return base.every((key) => this.requirements[key] === true);
   }
 
-  /** Armado exclusivamente por acción explícita del usuario. */
+  /** Habilitación explícita; exige una postura neutral antes del primer gesto. */
   arm() {
     if (this.state === CONTROL_STATES.CALIBRATING) return false;
+    this.manualDisabled = false;
     if (!this.canArm()) {
       this.logEvent('warn', 'Armado denegado: requisitos no satisfechos', { ...this.requirements });
       return false;
     }
+    this.autoArmConsumed = true;
     this.armed = true;
+    this.awaitNeutral = false;
     this.candidate = null;
     this.lastObservationAt = this.clock();
     this.setState(CONTROL_STATES.ARMED, 'arm');
-    this.logEvent('info', 'Control armado explícitamente');
+    this.logEvent('info', 'Control habilitado explícitamente');
     return true;
+  }
+
+  /** Habilitación automática única al completar la preparación autorizada. */
+  autoArm(reason = 'calibración completada') {
+    if (this.autoArmConsumed || this.manualDisabled || this.armed || !this.canArm()) return false;
+    this.autoArmConsumed = true;
+    this.armed = true;
+    this.awaitNeutral = true;
+    this.candidate = null;
+    this.lastObservationAt = this.clock();
+    this.setState(CONTROL_STATES.ARMED, `auto: ${reason}`);
+    this.logEvent('info', 'Control habilitado automáticamente; espera postura neutral', { reason });
+    return true;
+  }
+
+  /** Bloquea el autoarmado posterior a una deshabilitación o pérdida de calibración. */
+  blockAutoArm(reason = 'control bloqueado') {
+    this.autoArmConsumed = true;
+    this.manualDisabled = true;
+    this.awaitNeutral = false;
+    this.logEvent('warn', `Autoarmado bloqueado: ${reason}`);
+  }
+
+  /** Inicia una preparación nueva después de una sesión autorizada nueva. */
+  resetPreparation() {
+    this.autoArmConsumed = false;
+    this.manualDisabled = false;
+    this.awaitNeutral = false;
   }
 
   disarm(reason = 'desarmado explícito') {
     this.armed = false;
+    this.awaitNeutral = false;
     this.candidate = null;
     this.setState(CONTROL_STATES.DISARMED, reason);
+  }
+
+  /** Deshabilitación voluntaria persistente; no se revierte con nuevos fotogramas. */
+  disable(reason = 'control deshabilitado por el usuario') {
+    this.manualDisabled = true;
+    this.autoArmConsumed = true;
+    this.abortAll(reason, { sendStop: true });
   }
 
   clearRenewal() {
@@ -172,11 +223,23 @@ export class CommandController {
       : false;
     if (handsValid) this.lastObservationAt = now;
     if (interpretation?.stop || interpretation?.ambiguous || interpretation?.conflict) {
+      if (this.awaitNeutral && isNeutralAfterEnable(interpretation)) {
+        this.awaitNeutral = false;
+        this.stabilizationReason = 'Neutral posterior a la habilitación';
+        this.setState(CONTROL_STATES.ARMED, 'neutral posterior a la habilitación');
+        return;
+      }
       this.immediateStop(interpretation?.reason ?? 'STOP por gesto', { sendStop: true, keepArmed: this.armed });
       return;
     }
 
     if (this.stopPending) return;
+
+    if (this.awaitNeutral) {
+      this.stabilizationReason = 'Espera postura neutral o ausencia de manos';
+      this.emitState('neutral pendiente');
+      return;
+    }
 
     if (!this.armed) {
       this.clearCandidate();
@@ -404,10 +467,13 @@ export class CommandController {
 
   /** El botón DETENER explícito conserva prioridad aunque no haya seguimiento. */
   explicitStop() {
-    return this.immediateStop('DETENER explícito (botón/teclado)', {
-      explicit: true,
-      keepArmed: this.armed,
-    });
+    return this.manualStop();
+  }
+
+  /** DETENER manual de seguridad: detiene y deshabilita el control. */
+  manualStop() {
+    this.disable('DETENER explícito (botón/teclado)');
+    return true;
   }
 
   /** Supervisión temporal independiente del flujo de inferencia. */
@@ -477,6 +543,7 @@ export class CommandController {
     this.active = null;
     this.generation += 1;
     this.armed = false;
+    this.awaitNeutral = false;
     if (hadWork && sendStop) {
       void this.sendStopInternal(reason, false);
     } else {

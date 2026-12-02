@@ -166,3 +166,23 @@ La ruta común `sendStopInternal()` convertía cualquier STOP en `DISARMED` (`ar
 La suite completa terminó en **107/107**. `verify:assets` confirmó **5/5** hashes, `check:secrets` no detectó secretos y la validación sintáctica fue correcta. Chromium cargó el HTML y módulos reales con autenticación, REST/WSS, catálogo, ESP8266 y ACK simulados localmente; verificó login ficticio, modo real, WSS conectado, STOP visible, ACK recibido y estado seguro. No hubo errores de consola ni violaciones CSP de la aplicación.
 
 La emulación no es una prueba física. Las confirmaciones históricas del usuario sobre conexión real, ACK, movimientos y desarmado anterior se conservan como evidencia histórica, no como revalidación de esta fase. Quedan pendientes la validación manual de continuidad con cámara/vehículo real y el rendimiento físico. No se inició sesión real, no se enviaron comandos remotos y no se conectó hardware.
+
+## CV-06.3.12 — armado automático después de calibrar
+
+### Causa y solución
+
+La calibración concluía en `DISARMED` y el controlador solo podía habilitarse mediante `arm()`. Se añadió `autoArm()` como transición única cuando la calibración y todos los requisitos ya son válidos. Después de esa transición se exige neutral o ausencia de manos y luego un gesto nuevo estable durante 250 ms; la postura de calibración no se reutiliza.
+
+### Seguridad e interfaz
+
+- STOP gestual conserva la habilitación y detiene el movimiento según CV-06.3.11.
+- DETENER manual detiene y deshabilita el control.
+- Deshabilitar control cancela renovaciones, invalida ejecuciones, solicita STOP cuando corresponde y persiste hasta `Habilitar control` explícito.
+- Fallos críticos, pérdida de calibración, reconexión, cierre de sesión, cámara, inferencia, WSS, ESP8266, foco y visibilidad no rearman automáticamente.
+- La interfaz conserva los indicadores de conectividad y muestra estados contextuales sin añadir diálogos ni pasos redundantes. El cierre de sesión elimina la calibración para evitar referencias antiguas.
+
+### Verificación
+
+La suite terminó en **110/110**. Se verificaron assets **5/5**, ausencia de secretos, sintaxis y `git diff --check`. Chromium local con HTML y módulos reales, autenticación/REST/WSS simulados verificó bloqueo previo a calibración, botones `Habilitar control`/`Deshabilitar control`, DETENER manual en estado desarmado, logout y limpieza de calibración; no hubo errores de consola ni violaciones CSP de la aplicación.
+
+La validación de autoarmado y continuidad física con cámara, ESP8266 y vehículo reales queda pendiente de confirmación manual. No se realizó login real, no se enviaron comandos remotos y no se modificaron CONTROL, FastAPI, RDS, EC2, Caddy, CORS ni firmware.

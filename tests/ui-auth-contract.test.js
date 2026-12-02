@@ -79,3 +79,17 @@ test('CV-06.3.10 elimina confirmaciones redundantes y conserva simulación expl�
   assert.match(controller, /'catalogValid', 'calibrated'/);
   assert.doesNotMatch(controller, /userConsent|noOtherControllers|deviceConfirmed/);
 });
+
+test('CV-06.3.12 diferencia habilitación automática, deshabilitación y DETENER manual', async () => {
+  const html = await readFile(new URL('index.html', root), 'utf8');
+  const app = await readFile(new URL('assets/js/app.js', root), 'utf8');
+  const controller = await readFile(new URL('assets/js/command-controller.js', root), 'utf8');
+  assert.match(html, />Habilitar control<\/button>/);
+  assert.match(html, />Deshabilitar control<\/button>/);
+  assert.match(app, /controller\.autoArm\('calibración completada'\)/);
+  assert.match(app, /controller\.disable\('control deshabilitado por el usuario'\)/);
+  assert.match(app, /controller\.manualStop\(\)/);
+  assert.match(controller, /awaitNeutral/);
+  assert.match(controller, /autoArmConsumed/);
+  assert.match(controller, /DETENER manual de seguridad/);
+});

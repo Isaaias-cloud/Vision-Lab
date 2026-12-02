@@ -143,6 +143,56 @@ test('armado explícito y confirmación de estabilidad de 250 ms', async () => {
   assert.equal(controller.active.command.codigo, 1);
 });
 
+test('autoarmado tras calibración espera neutral y un gesto nuevo', async () => {
+  const { controller, ad, c } = makeController();
+  assert.equal(controller.autoArm('calibración completada'), true);
+  assert.equal(controller.armed, true);
+  assert.equal(controller.awaitNeutral, true);
+  controller.onInterpretation(interpretation(1), 1000);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  assert.equal(ad.state.counts.initial, 0);
+
+  const neutral = {
+    ...interpretation(0, { stop: true, reason: 'No hay gesto válido: DETENER' }),
+    hands: { left: { valid: false }, right: { valid: false } },
+  };
+  controller.onInterpretation(neutral, 1300);
+  assert.equal(controller.awaitNeutral, false);
+  controller.onInterpretation(interpretation(1), 1400);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1650);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(controller.armed, true);
+});
+
+test('deshabilitación voluntaria persiste hasta habilitación explícita', async () => {
+  const { controller, ad, c } = makeController();
+  controller.autoArm('calibración completada');
+  controller.onInterpretation({ ...interpretation(0, { stop: true, reason: 'No hay gesto válido: DETENER' }), hands: { left: { valid: false }, right: { valid: false } } }, 1000);
+  controller.onInterpretation(interpretation(1), 1100);
+  c.advance(250);
+  controller.onInterpretation(interpretation(1), 1350);
+  await flush();
+  controller.disable();
+  await flush();
+  assert.equal(controller.armed, false);
+  assert.equal(controller.manualDisabled, true);
+  controller.onInterpretation(interpretation(3), 1500);
+  c.advance(250);
+  controller.onInterpretation(interpretation(3), 1750);
+  await flush();
+  assert.equal(ad.state.counts.initial, 1);
+  assert.equal(controller.arm(), true);
+  controller.onInterpretation(interpretation(4), 1800);
+  c.advance(250);
+  controller.onInterpretation(interpretation(4), 2050);
+  await flush();
+  assert.equal(ad.state.counts.initial, 2);
+});
+
 test('una mano válida estabiliza sin reinicio por la mano opuesta ausente', async () => {
   const snapshots = [];
   const { controller, ad, c } = makeController({ onStateChange: (snapshot) => snapshots.push(snapshot) });
@@ -206,7 +256,7 @@ test('DETENER por puño cancela un candidato pendiente sin esperar 250 ms', asyn
   assert.equal(controller.state, CONTROL_STATES.ARMED);
 });
 
-test('STOP automático se deduplica; el STOP explícito conserva prioridad', async () => {
+test('STOP gestual se deduplica y DETENER manual deshabilita', async () => {
   const { controller, ad, c } = makeController();
   controller.arm();
   controller.onInterpretation(interpretation(1), 1000);
@@ -220,7 +270,9 @@ test('STOP automático se deduplica; el STOP explícito conserva prioridad', asy
   assert.equal(ad.state.counts.stop, 1);
   controller.explicitStop();
   await flush();
-  assert.equal(ad.state.counts.stop, 2);
+  assert.equal(ad.state.counts.stop, 1);
+  assert.equal(controller.armed, false);
+  assert.equal(controller.manualDisabled, true);
 });
 
 test('renovación secuencial y cancelación al perder el gesto', async () => {
@@ -281,7 +333,8 @@ test('respuesta tardía no reactiva una ejecución cancelada', async () => {
   ad.state.initialResolver({ ok: true, id_comando: 9001, idEjecucion: 'TARDIO' });
   await flush();
   assert.equal(controller.active, null);
-  assert.equal(controller.armed, true);
+  assert.equal(controller.armed, false);
+  assert.equal(controller.manualDisabled, true);
 });
 
 test('cambio de dirección y conflictos cancelan la ejecución', async () => {

@@ -279,7 +279,9 @@ const controller = new CommandController({
     ui.setRequested(snapshot.active ? catalog.resolveByCode(snapshot.active.code) : null);
     if (snapshot.state === CONTROL_STATES.PENDING) ui.setAck('Pendiente de evento WSS');
     if (snapshot.state === CONTROL_STATES.ARMED) {
-      ui.setArmHint(snapshot.reason?.startsWith('detenido')
+      ui.setArmHint(snapshot.awaitNeutral
+        ? 'CONTROL HABILITADO — Esperando postura neutral o ausencia de manos.'
+        : snapshot.reason?.startsWith('detenido')
         ? 'ARMADO — Movimiento detenido; esperando un gesto nuevo.'
         : 'ARMADO — Esperando gesto estable.', 'ok');
     } else if (snapshot.state === CONTROL_STATES.EXECUTING) {
@@ -365,7 +367,7 @@ function currentVehicleLabel() {
 }
 
 function armHint() {
-  if (!auth.isAuthenticated()) return ['Inicia sesión para habilitar el armado explícito.', 'muted'];
+  if (!auth.isAuthenticated()) return ['Inicia sesión para habilitar el control.', 'muted'];
   if (!selectedVehicle) return ['No se puede armar: selecciona un vehículo autorizado.', 'warning'];
   if (mode === MODES.REMOTE_DIAGNOSTIC) return ['No se puede armar en diagnóstico remoto (solo lectura).', 'warning'];
   const required = [
@@ -382,9 +384,11 @@ function armHint() {
     );
   }
   const missing = required.filter(([, ready]) => !ready).map(([label]) => label);
-  if (missing.length > 0) return [`No se puede armar: falta ${missing.join(' y ')}.`, 'warning'];
-  if (controller.armed) return ['Control armado explícitamente; DETENER permanece disponible.', 'ok'];
-  return ['Listo para armar: requiere acción explícita del usuario.', 'ok'];
+  if (missing.length > 0) return [`Control bloqueado: falta ${missing.join(' y ')}.`, 'warning'];
+  if (controller.manualDisabled) return ['Control deshabilitado por el usuario: pulsa Habilitar control.', 'warning'];
+  if (controller.awaitNeutral) return ['Control habilitado: mantén una postura neutral o retira las manos.', 'ok'];
+  if (controller.armed) return ['Control habilitado; esperando un gesto nuevo. DETENER permanece disponible.', 'ok'];
+  return ['Control listo para habilitar.', 'ok'];
 }
 
 function authErrorMessage(error) {
@@ -402,6 +406,9 @@ function returnToLogin(message = '', status = '') {
   authorizedVehicles = [];
   selectedVehicle = null;
   remoteCatalog = null;
+  calibration = resetCalibration(calibration);
+  autoCalibrationSince = null;
+  autoCalibrationAttempted = false;
   vehicleGeneration += 1;
   catalog = createCatalog(simulatedCatalog(0), { simulated: true });
   controller?.setVehicle(0);
@@ -411,6 +418,7 @@ function returnToLogin(message = '', status = '') {
   ui.setMode(mode);
   ui.setAuth(false);
   ui.setAuthenticatedView(false);
+  ui.setCalibration(calibration, false);
   ui.renderVehicles([], 0);
   ui.setVehicleAvailability('Inicia sesión para consultar tus vehículos.', 'muted');
   ui.resetVehicleReadouts();
@@ -514,6 +522,7 @@ async function loadAuthorizedVehicles() {
 }
 
 async function completeLogin(profile) {
+  controller.resetPreparation();
   ui.setAuthenticatedView(true);
   requestAnimationFrame(syncVideoStageLayout);
   ui.setAuth(true, profile);
@@ -547,6 +556,7 @@ function updateRemoteReadiness() {
     deviceConnected: connectivity.state.device === STATUS.CONNECTED,
     calibrated: isCalibratedBoth(),
   });
+  if (isCalibratedBoth()) controller.autoArm('calibración completada');
   const [hint, status] = armHint();
   ui.setArmHint(hint, status);
   return transportReady;
@@ -715,10 +725,12 @@ function attemptCalibration(source = 'manual') {
   }
   calibration = nextCalibration;
   ui.setCalibration(calibration, true);
+  controller.setRequirements({ calibrated: isCalibratedBoth() });
   controller.disarm('calibración completada');
   log.add('info', `Calibración ${source}: referencia neutral, escala de palma y orientación`, {
     manosCalibradas: Object.keys(nextCalibration.neutral).filter((key) => nextCalibration.neutral[key]),
   }, 'cv');
+  updateRemoteReadiness();
 }
 
 function maybeAutoCalibrate(now) {
@@ -785,7 +797,11 @@ document.getElementById('btn-calibrar-reset').addEventListener('click', () => {
   calibration = resetCalibration(calibration);
   autoCalibrationSince = null;
   autoCalibrationAttempted = false;
+  controller.abortAll('calibración restablecida', { sendStop: true });
+  controller.setRequirements({ calibrated: false });
+  controller.blockAutoArm('calibración restablecida');
   ui.setCalibration(calibration, false);
+  updateRemoteReadiness();
   log.add('info', 'Calibración eliminada', null, 'ui');
 });
 document.getElementById('form-parametros').addEventListener('submit', aplicarParametros);
@@ -804,16 +820,16 @@ document.getElementById('btn-armar').addEventListener('click', () => {
   const ok = controller.arm();
   const [hint, status] = armHint();
   ui.setArmHint(hint, status);
-  log.add(ok ? 'info' : 'warn', ok ? 'Envío habilitado por acción explícita' : 'No se pudo armar: requisitos insuficientes', null, 'ui');
+  log.add(ok ? 'info' : 'warn', ok ? 'Control habilitado por acción explícita' : 'No se pudo habilitar el control: requisitos insuficientes', null, 'ui');
 });
 document.getElementById('btn-desarmar').addEventListener('click', () => {
-  controller.abortAll('desarmado por el usuario', { sendStop: true });
+  controller.disable('control deshabilitado por el usuario');
   const [hint, status] = armHint();
   ui.setArmHint(hint, status);
-  log.add('info', 'Envío deshabilitado', null, 'ui');
+  log.add('info', 'Control deshabilitado', null, 'ui');
 });
 document.getElementById('btn-stop').addEventListener('click', () => {
-  controller.explicitStop();
+  controller.manualStop();
   log.add('warn', 'DETENER explícito solicitado', null, 'ui');
 });
 document.getElementById('btn-limpiar-log').addEventListener('click', () => log.clear());
