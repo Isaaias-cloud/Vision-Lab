@@ -844,7 +844,8 @@ document.getElementById('chk-diagnostico').addEventListener('change', (event) =>
 });
 document.addEventListener('keydown', (event) => {
   const tag = event.target?.tagName;
-  if (event.key.toLowerCase() !== 'c' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+  const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
+  if (key !== 'c' || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
   event.preventDefault();
   calibrar();
 });
