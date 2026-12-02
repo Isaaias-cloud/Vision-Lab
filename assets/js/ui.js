@@ -56,6 +56,7 @@ export class LabUI {
       diagPalmaDerecha: el('diag-palma-derecha'), diagCandidato: el('diag-candidato'),
       diagPulgarIzquierda: el('diag-pulgar-izquierda'), diagPulgarDerecha: el('diag-pulgar-derecha'),
       diagEstabilidad: el('diag-estabilidad'), diagTemporal: el('diag-temporal'), diagRechazo: el('diag-rechazo'),
+      ultimaDeshabilitacion: el('diag-ultima-deshabilitacion'), transiciones: el('diag-transiciones'),
       selModo: el('sel-modo'),
       fullscreenBar: el('camera-fullscreen-bar'), fullscreenActiveCommand: el('fullscreen-active-command'),
       fullscreenRequestedCommand: el('fullscreen-requested-command'), fullscreenGesture: el('fullscreen-gesture'),
@@ -187,6 +188,22 @@ export class LabUI {
     node.textContent = `${symbol} Estado: ${label}`;
     this.setOverlay(label, status, snapshot.reason);
     this.refs.fullscreenArmState.textContent = `Estado: ${label}`;
+    const lastDisable = snapshot?.lastDisable;
+    this.refs.ultimaDeshabilitacion.textContent = lastDisable
+      ? `${lastDisable.at} · ${lastDisable.reason} · ${lastDisable.stopType}`
+      : '—';
+    const transitions = snapshot?.transitionLog ?? [];
+    this.refs.transiciones.textContent = transitions.length
+      ? transitions.map((entry) => JSON.stringify(entry)).join('\n')
+      : '—';
+  }
+
+  diagnosticText() {
+    return [
+      `Última deshabilitación: ${this.refs.ultimaDeshabilitacion.textContent}`,
+      'Transiciones:',
+      this.refs.transiciones.textContent,
+    ].join('\n');
   }
 
   setOverlay(label, status, reason = '') {

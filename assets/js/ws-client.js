@@ -46,6 +46,9 @@ export class WsClient {
     this.closedByUser = false;
     this.token = null;
     this.lastValidEvent = null;
+    this.lastValidEventAt = 0;
+    this.lastValidEventSequence = 0;
+    this.eventSequence = 0;
     this.ackWaiters = new Set();
   }
 
@@ -144,10 +147,14 @@ export class WsClient {
       return;
     }
     this.lastValidEvent = payload;
+    this.lastValidEventAt = Date.now();
+    this.lastValidEventSequence = ++this.eventSequence;
     if (payload.event === 'estado_ack' && Number(payload.id_comando) > 0) {
       for (const waiter of [...this.ackWaiters]) {
         if (Number(waiter.commandId) !== Number(payload.id_comando)
-          || Number(waiter.vehicleId) !== Number(payload.id_vehiculo)) continue;
+          || Number(waiter.vehicleId) !== Number(payload.id_vehiculo)
+          || this.lastValidEventAt < waiter.afterAt
+          || this.lastValidEventSequence <= waiter.afterSequence) continue;
         this.ackWaiters.delete(waiter);
         clearTimeout(waiter.timer);
         waiter.resolve(true);
@@ -156,15 +163,19 @@ export class WsClient {
     this.onEvent(payload);
   }
 
-  waitForAck({ commandId, vehicleId = this.vehicleId, timeoutMs = LIMITS.requestTimeoutMs } = {}) {
+  waitForAck({ commandId, vehicleId = this.vehicleId, timeoutMs = LIMITS.requestTimeoutMs, afterAt = 0, afterSequence = 0 } = {}) {
     if (this.lastValidEvent?.event === 'estado_ack'
       && Number(this.lastValidEvent.id_comando) === Number(commandId)
-      && Number(this.lastValidEvent.id_vehiculo) === Number(vehicleId)) return Promise.resolve(true);
+      && Number(this.lastValidEvent.id_vehiculo) === Number(vehicleId)
+      && this.lastValidEventAt >= Number(afterAt || 0)
+      && this.lastValidEventSequence > Number(afterSequence || 0)) return Promise.resolve(true);
     if (!this.isOpen()) return Promise.resolve(false);
     return new Promise((resolve) => {
       const waiter = {
         commandId: Number(commandId),
         vehicleId: Number(vehicleId),
+        afterAt: Number(afterAt || 0),
+        afterSequence: Number(afterSequence || 0),
         timer: setTimeout(() => {
           this.ackWaiters.delete(waiter);
           resolve(false);
@@ -216,6 +227,10 @@ export class WsClient {
 
   isOpen() {
     return this.socket?.readyState === 1;
+  }
+
+  getEventCursor() {
+    return this.eventSequence;
   }
 
   describe() {

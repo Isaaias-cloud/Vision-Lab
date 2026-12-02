@@ -149,3 +149,34 @@ test('Adaptador remoto renueva con el token del servidor y nunca lo inventa', as
   assert.equal(bodies.length, 2);
 });
 
+test('DETENER espera una renovación en vuelo y se envía aunque esta termine en 409', async () => {
+  const calls = [];
+  let releaseRenewal;
+  const renewal = new Promise((resolve, reject) => { releaseRenewal = { resolve, reject }; });
+  const api = {
+    sendCommand: async (_vehicleId, command, options) => {
+      calls.push({ code: command.codigo, origin: options.origin });
+      if (options.origin === 'RENOVACION_MANUAL') {
+        await renewal;
+        throw Object.assign(new Error('ejecución cancelada'), { status: 409 });
+      }
+      return {
+        message: 'ok', id_comando: command.id_comando, entregado: true,
+        id_ejecucion: null,
+      };
+    },
+  };
+  const adapter = new RemoteCommandAdapter({ api, vehicleId: 1 });
+  const renewalPromise = adapter.sendRenewal({ command: AVANZAR, token: 'servidor' });
+  const stopPromise = adapter.sendStop({ command: STOP });
+  assert.deepEqual(calls, [{ code: 1, origin: 'RENOVACION_MANUAL' }]);
+  releaseRenewal.resolve();
+  await assert.rejects(() => renewalPromise, (error) => error?.status === 409);
+  const stop = await stopPromise;
+  assert.equal(stop.ok, true);
+  assert.deepEqual(calls, [
+    { code: 1, origin: 'RENOVACION_MANUAL' },
+    { code: 0, origin: 'MANUAL' },
+  ]);
+});
+

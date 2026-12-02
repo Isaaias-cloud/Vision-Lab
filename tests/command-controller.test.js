@@ -275,6 +275,20 @@ test('STOP gestual se deduplica y DETENER manual deshabilita', async () => {
   assert.equal(controller.manualDisabled, true);
 });
 
+test('registra transiciones de habilitación sanitizadas y conserva el último desarmado', async () => {
+  const snapshots = [];
+  const { controller } = makeController({ onStateChange: (snapshot) => snapshots.push(snapshot) });
+  controller.arm();
+  controller.disable('DETENER explícito de prueba');
+  await flush();
+  const last = snapshots.at(-1);
+  assert.equal(last.armed, false);
+  assert.equal(last.lastDisable.stopType, 'manual');
+  assert.match(last.lastDisable.reason, /DETENER explícito/);
+  assert.ok(last.lastDisable.correlationId.startsWith('ctl-'));
+  assert.equal(JSON.stringify(last.transitionLog).includes('TOKEN'), false);
+});
+
 test('renovación secuencial y cancelación al perder el gesto', async () => {
   const { controller, ad, c } = makeController({ mode: MODES.REMOTE_COMMANDS });
   controller.arm();
@@ -442,11 +456,28 @@ test('pérdida de seguimiento persistente y supervisión independiente', async (
   c.advance(250);
   controller.onInterpretation(interpretation(1), 1250);
   await flush();
+  // La última inferencia válida reportó ausencia de manos; el watchdog
+  // conserva el umbral de 200 ms para este caso observado.
+  controller.lastResultHadHands = false;
   c.advance(201);
   controller.onSupervisionTick(1451);
   await flush();
   assert.equal(ad.state.counts.stop, 1);
   assert.equal(controller.armed, true);
+});
+
+test('inferencia lenta pero funcional no se confunde con pérdida de seguimiento', async () => {
+  const { controller, ad } = makeController();
+  controller.arm();
+  controller.onInterpretation(interpretation(1), 1000);
+  controller.onInterpretation(interpretation(1), 1250);
+  await flush();
+  controller.onSupervisionTick(1451);
+  await flush();
+  assert.equal(ad.state.counts.stop, 0);
+  assert.equal(controller.armed, true);
+  controller.onInterpretation(interpretation(1), 1528);
+  assert.ok(controller.inferenceFps > 3 && controller.inferenceFps < 5);
 });
 
 test('inferencia detenida desarma aunque no lleguen nuevos resultados', async () => {

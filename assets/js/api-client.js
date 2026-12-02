@@ -239,6 +239,7 @@ export class RemoteCommandAdapter {
     this.connected = connected;
     this.onResponse = onResponse;
     this.inFlight = false;
+    this.pendingRequest = null;
   }
 
   setVehicle(vehicleId) {
@@ -250,7 +251,7 @@ export class RemoteCommandAdapter {
   async _send(command, origin, idEjecucion) {
     if (this.inFlight) throw new Error('Solicitud remota superpuesta');
     this.inFlight = true;
-    try {
+    const request = (async () => {
       const payload = await this.api.sendCommand(this.vehicleId, command, {
         connected: Boolean(this.connected()),
         origin,
@@ -265,7 +266,12 @@ export class RemoteCommandAdapter {
         idEjecucion: typeof payload.id_ejecucion === 'string' ? payload.id_ejecucion : null,
         httpStatus: 201,
       };
+    })();
+    this.pendingRequest = request;
+    try {
+      return await request;
     } finally {
+      if (this.pendingRequest === request) this.pendingRequest = null;
       this.inFlight = false;
     }
   }
@@ -283,6 +289,10 @@ export class RemoteCommandAdapter {
 
   sendStop({ command }) {
     // DETENER: origen MANUAL, sin id_ejecucion. No se renueva.
-    return this._send(command, 'MANUAL', null);
+    // Si una renovación está en vuelo, esperar su resultado evita que la
+    // exclusión de solicitudes convierta una parada normal en un desarmado.
+    const pending = this.pendingRequest;
+    if (!pending) return this._send(command, 'MANUAL', null);
+    return pending.catch(() => null).then(() => this._send(command, 'MANUAL', null));
   }
 }

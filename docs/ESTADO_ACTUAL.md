@@ -228,3 +228,19 @@ PDF de evidencias regenerado a 4 páginas y revisado visualmente sin cortes ni s
 ### Siguiente acción exacta CV-06.3.12
 
 PDF de evidencias regenerado a 4 páginas y revisado visualmente sin cortes ni solapamientos. Crear el commit local verificado y detenerse. No iniciar CV-06.3.13 ni CV-07.1 sin autorización explícita.
+
+## CV-06.3.13 — diagnóstico y corrección del desarmado involuntario (2026-12-01)
+
+- Punto de partida: `df8495cb6f106504b2a4486e52e31013d9534967`.
+- Auditoría completada sin modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware. El workspace no contiene una copia del backend ni del firmware; se conservaron como evidencia los contratos históricos de `docs/contratos-api.md` y `docs/contratos-wss.md`.
+- Causa reproducible 1: `RemoteCommandAdapter` rechazaba un STOP mientras una renovación REST estaba en vuelo. La corrección espera el resultado de esa renovación, tolera su 409 de cancelación y envía después el STOP; un fallo del STOP real sigue desarmando.
+- Causa reproducible 2: el watchdog confundía una inferencia lenta (~3.6 FPS, ~278 ms) con ausencia de manos. Ahora solo aplica el umbral de 200 ms cuando la última inferencia reportó ausencia; una congelación sin resultados conserva el desarme crítico a 1000 ms. No se cambiaron 250/200 ms.
+- ACK: `WsClient.waitForAck()` ahora ignora ACK anteriores a la solicitud actual mediante frontera temporal y cursor monotónico local. No se inventó una correlación REST↔WSS: los contratos históricos no ofrecen un identificador inequívoco compartido.
+- Instrumentación: transiciones sanitizadas con hora, estados, motivo, origen, código, tipo de STOP, REST/WSS, entrega, ACK, correlación opaca, edad de fotograma e FPS; Diagnóstico muestra el último desarmado y permite copiar el registro sin credenciales ni tokens.
+- Pruebas actuales: **114/114** automatizadas tras añadir renovación/STOP concurrente, ACK anterior, inferencia lenta y registro sanitizado. Chromium local con HTML/módulos reales y servicios simulados: login ficticio, WSS, Diagnóstico, IDs únicos, DETENER visible, 0 errores y 0 CSP de la aplicación.
+- Servidor local activo en `http://127.0.0.1:4173/`. No se realizó login real, no se enviaron comandos remotos ni se conectó hardware. La continuidad física queda pendiente de validación manual del usuario.
+- Cierre técnico antes del commit: assets **5/5**, secretos **OK**, sintaxis **37/37**, `git diff --check` **OK** y PDF regenerado/revisado visualmente en 5 páginas. El árbol contiene únicamente los cambios de CV-06.3.13.
+
+### Siguiente acción exacta CV-06.3.13
+
+Ejecutar verificación final de assets, secretos, sintaxis, PDF y árbol Git; crear commit local y detenerse para validación manual. No iniciar CV-06.3.14 ni CV-07.1.

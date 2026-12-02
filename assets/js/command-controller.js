@@ -39,6 +39,7 @@ export class CommandController {
     this.renewalTimer = null;
     this.stopPending = false;
     this.awaitAck = options.awaitAck ?? null;
+    this.getAckCursor = options.getAckCursor ?? (() => 0);
     this.ackTimeoutMs = Number(options.ackTimeoutMs ?? 0);
     this.manualDisabled = false;
     this.autoArmConsumed = false;
@@ -46,7 +47,22 @@ export class CommandController {
     this.lastStopGeneration = -1;
     this.lastObservationAt = this.clock();
     this.lastFrameAt = this.clock();
+    this.lastResultHadHands = false;
+    this.lastInferenceIntervalMs = null;
+    this.inferenceFps = null;
+    this.slowInferenceReportedAt = null;
     this.lastWsEvent = null;
+    this.runtimeDiagnostics = {
+      rest: '—',
+      wss: '—',
+      delivery: '—',
+      ack: '—',
+    };
+    this.transitionSequence = 0;
+    this.transitionLog = [];
+    this.lastDisable = null;
+    this.lastEmittedSnapshot = null;
+    this.pendingStopContext = null;
     this.stabilizationMs = 0;
     this.stabilizationReason = 'Sin candidato';
     this.deviceConnected = options.deviceConnected ?? false;
@@ -64,7 +80,8 @@ export class CommandController {
   }
 
   emitState(reason) {
-    this.onStateChange({
+    const previous = this.lastEmittedSnapshot;
+    const snapshot = {
       state: this.state,
       armed: this.armed,
       manualDisabled: this.manualDisabled,
@@ -77,7 +94,27 @@ export class CommandController {
       vehicleId: this.vehicleId,
       mode: this.mode,
       at: this.clock(),
-    });
+      lastDisable: this.lastDisable ? { ...this.lastDisable } : null,
+      transitionLog: this.transitionLog.map((entry) => ({ ...entry })),
+      frameAgeMs: Math.max(0, this.clock() - this.lastFrameAt),
+      inferenceFps: this.inferenceFps,
+      lastInferenceIntervalMs: this.lastInferenceIntervalMs,
+      runtimeDiagnostics: { ...this.runtimeDiagnostics },
+    };
+    if (previous && previous.armed !== snapshot.armed) {
+      this.recordEnableTransition({
+        previous,
+        next: snapshot,
+        reason,
+        origin: 'controller',
+        commandCode: this.pendingStopContext?.commandCode ?? this.active?.command?.codigo ?? null,
+        stopType: this.pendingStopContext?.stopType ?? 'none',
+      });
+      snapshot.lastDisable = this.lastDisable ? { ...this.lastDisable } : null;
+      snapshot.transitionLog = this.transitionLog.map((entry) => ({ ...entry }));
+    }
+    this.lastEmittedSnapshot = snapshot;
+    this.onStateChange(snapshot);
   }
 
   setState(next, reason) {
@@ -87,6 +124,35 @@ export class CommandController {
     }
     this.state = next;
     this.emitState(reason);
+  }
+
+  setRuntimeDiagnostics(patch = {}) {
+    this.runtimeDiagnostics = { ...this.runtimeDiagnostics, ...patch };
+    this.emitState('diagnóstico de transporte');
+  }
+
+  recordEnableTransition({ previous, next, reason, origin, commandCode, stopType }) {
+    const entry = {
+      at: new Date().toISOString(),
+      previousState: previous.state,
+      nextState: next.state,
+      previousArmed: Boolean(previous.armed),
+      nextArmed: Boolean(next.armed),
+      reason: String(reason ?? 'motivo no especificado'),
+      origin: String(origin ?? 'controller'),
+      commandCode: Number.isInteger(commandCode) ? commandCode : null,
+      stopType: String(stopType ?? 'none'),
+      rest: this.runtimeDiagnostics.rest,
+      wss: this.runtimeDiagnostics.wss,
+      delivery: this.runtimeDiagnostics.delivery,
+      ack: this.runtimeDiagnostics.ack,
+      correlationId: `ctl-${++this.transitionSequence}`,
+      frameAgeMs: Math.round(Math.max(0, this.clock() - this.lastFrameAt)),
+      inferenceFps: Number.isFinite(this.inferenceFps) ? Number(this.inferenceFps.toFixed(2)) : null,
+    };
+    this.transitionLog.push(Object.freeze(entry));
+    while (this.transitionLog.length > 80) this.transitionLog.shift();
+    if (!entry.nextArmed) this.lastDisable = entry;
   }
 
   logEvent(level, message, details) {
@@ -200,7 +266,7 @@ export class CommandController {
   disable(reason = 'control deshabilitado por el usuario') {
     this.manualDisabled = true;
     this.autoArmConsumed = true;
-    this.abortAll(reason, { sendStop: true });
+    this.abortAll(reason, { sendStop: true, stopType: 'manual' });
   }
 
   clearRenewal() {
@@ -217,10 +283,16 @@ export class CommandController {
   /** Llamado con la interpretación del motor de gestos (datos puros). */
   onInterpretation(interpretation, now = this.clock()) {
     if (this.closed) return;
+    if (Number.isFinite(this.lastFrameAt) && now > this.lastFrameAt) {
+      this.lastInferenceIntervalMs = now - this.lastFrameAt;
+      this.inferenceFps = this.lastInferenceIntervalMs > 0 ? 1000 / this.lastInferenceIntervalMs : null;
+    }
     this.lastFrameAt = now;
     const handsValid = interpretation?.hands
       ? [interpretation.hands.left, interpretation.hands.right].some((h) => h?.valid === true)
       : false;
+    this.lastResultHadHands = handsValid;
+    if (handsValid) this.slowInferenceReportedAt = null;
     if (handsValid) this.lastObservationAt = now;
     if (interpretation?.stop || interpretation?.ambiguous || interpretation?.conflict) {
       if (this.awaitNeutral && isNeutralAfterEnable(interpretation)) {
@@ -402,7 +474,13 @@ export class CommandController {
     this.clearRenewal();
     this.generation += 1;
     this.logEvent('info', `Ejecución cancelada: ${reason}`, { code: previous.command.codigo });
-    if (sendStop) void this.sendStopInternal(reason, false, { keepArmed });
+    if (sendStop) {
+      this.pendingStopContext = {
+        commandCode: previous.command.codigo,
+        stopType: keepArmed ? 'gestural' : 'critical',
+      };
+      void this.sendStopInternal(reason, false, { keepArmed, stopType: keepArmed ? 'gestural' : 'critical' });
+    }
     else if (keepArmed) this.setState(CONTROL_STATES.ARMED, reason);
     else this.disarm(reason);
   }
@@ -416,6 +494,7 @@ export class CommandController {
     this.clearRenewal();
     this.clearCandidate();
     const hadWork = explicit || Boolean(this.active) || this.state === CONTROL_STATES.PENDING;
+    const commandCode = this.active?.command?.codigo ?? this.candidate?.code ?? null;
     this.active = null;
     if (!hadWork && !explicit) {
       if (keepArmed) {
@@ -424,15 +503,21 @@ export class CommandController {
       } else this.disarm(reason);
       return false;
     }
-    void this.sendStopInternal(reason, explicit, { keepArmed });
+    this.pendingStopContext = {
+      commandCode,
+      stopType: explicit ? 'manual' : 'gestural',
+    };
+    void this.sendStopInternal(reason, explicit, { keepArmed, stopType: explicit ? 'manual' : 'gestural' });
     return true;
   }
 
-  async sendStopInternal(reason, explicit, { keepArmed = false } = {}) {
+  async sendStopInternal(reason, explicit, { keepArmed = false, stopType = 'critical' } = {}) {
     if (this.stopPending) return false;
     this.stopPending = true;
     this.setState(CONTROL_STATES.STOPPING, reason);
     const generation = this.generation;
+    const stopRequestedAt = Date.now();
+    const stopAckCursor = Number(this.getAckCursor?.() ?? 0);
     let stopCommand = null;
     let safeToRemainArmed = Boolean(keepArmed);
     try {
@@ -448,6 +533,8 @@ export class CommandController {
           generation,
           reason,
           timeoutMs: this.ackTimeoutMs,
+          afterAt: stopRequestedAt,
+          afterSequence: stopAckCursor,
         });
         if (!acknowledged) throw new Error('ACK de DETENER no recibido dentro del plazo');
       }
@@ -461,6 +548,7 @@ export class CommandController {
         this.setState(safeToRemainArmed ? CONTROL_STATES.ARMED : CONTROL_STATES.DISARMED,
           safeToRemainArmed ? `detenido: ${reason}` : `stop: ${reason}`);
       }
+      if (generation === this.generation) this.pendingStopContext = null;
     }
     return true;
   }
@@ -485,12 +573,20 @@ export class CommandController {
       this.disarm('inferencia detenida');
       return;
     }
-    if (now - this.lastObservationAt > this.params.trackingLostMs) {
+    if (now - this.lastObservationAt > this.params.trackingLostMs && !this.lastResultHadHands) {
       if (this.active || this.candidate) {
         this.immediateStop('Pérdida de seguimiento persistente', { sendStop: true, keepArmed: true });
       } else if (this.state === CONTROL_STATES.CONFIRMING) {
         this.setState(CONTROL_STATES.ARMED, 'seguimiento perdido');
       }
+    } else if (now - this.lastObservationAt > this.params.trackingLostMs
+      && this.lastResultHadHands
+      && this.slowInferenceReportedAt !== this.lastFrameAt) {
+      this.slowInferenceReportedAt = this.lastFrameAt;
+      this.logEvent('warn', 'Inferencia lenta pero funcional; no se clasifica como pérdida de seguimiento', {
+        frameAgeMs: Math.round(now - this.lastFrameAt),
+        inferenceFps: Number.isFinite(this.inferenceFps) ? Number(this.inferenceFps.toFixed(2)) : null,
+      });
     }
   }
 
@@ -536,18 +632,21 @@ export class CommandController {
   }
 
   /** Cancela todo, desarma y solicita DETENER si existía trabajo remoto. */
-  abortAll(reason, { sendStop = true } = {}) {
+  abortAll(reason, { sendStop = true, stopType = 'critical' } = {}) {
     this.clearRenewal();
     this.clearCandidate();
     const hadWork = Boolean(this.active) || this.state === CONTROL_STATES.PENDING;
+    const commandCode = this.active?.command?.codigo ?? this.candidate?.code ?? null;
     this.active = null;
     this.generation += 1;
     this.armed = false;
     this.awaitNeutral = false;
+    this.pendingStopContext = { commandCode, stopType };
     if (hadWork && sendStop) {
-      void this.sendStopInternal(reason, false);
+      void this.sendStopInternal(reason, false, { stopType });
     } else {
       this.setState(CONTROL_STATES.DISARMED, reason);
+      this.pendingStopContext = null;
     }
     this.logEvent('warn', `Operación abortada: ${reason}`);
   }

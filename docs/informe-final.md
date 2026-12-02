@@ -186,3 +186,17 @@ La calibración concluía en `DISARMED` y el controlador solo podía habilitarse
 La suite terminó en **110/110**. Se verificaron assets **5/5**, ausencia de secretos, sintaxis y `git diff --check`. Chromium local con HTML y módulos reales, autenticación/REST/WSS simulados verificó bloqueo previo a calibración, botones `Habilitar control`/`Deshabilitar control`, DETENER manual en estado desarmado, logout y limpieza de calibración; no hubo errores de consola ni violaciones CSP de la aplicación.
 
 La validación de autoarmado y continuidad física con cámara, ESP8266 y vehículo reales queda pendiente de confirmación manual. No se realizó login real, no se enviaron comandos remotos y no se modificaron CONTROL, FastAPI, RDS, EC2, Caddy, CORS ni firmware.
+
+## CV-06.3.13 — diagnóstico y corrección del desarmado involuntario
+
+La auditoría de rutas confirmó que cambio de gesto, puño y ausencia normal convergen en STOP gestual (`cancelActive()`/`immediateStop()`), mientras `abortAll()` cubre cámara, inferencia congelada, foco, sesión, WSS, vehículo, catálogo y fallos críticos. La causa reproducible del desarmado normal fue la exclusión de solicitudes del adaptador remoto: una renovación en vuelo impedía enviar el STOP. La corrección espera esa renovación, trata su 409 de cancelación como finalización de la espera y envía luego el código 0; un fallo real del STOP continúa desarmando.
+
+El segundo defecto reproducible era temporal: el supervisor usaba `lastObservationAt` sin saber si había llegado una inferencia nueva. Con ~3.6 FPS (~278 ms), una inferencia lenta pero funcional podía parecer pérdida. Ahora el cliente distingue resultado reciente con manos, ausencia explícita reportada y congelación sin resultados. Se conservan `stableMs=250` y `trackingLostMs=200`; la congelación mantiene el watchdog crítico de 1000 ms.
+
+`WsClient.waitForAck()` filtra vehículo, comando, frontera temporal y cursor monotónico local de la solicitud. Un ACK anterior no confirma una parada nueva. Los documentos históricos del backend/firmware no exponen un correlador inequívoco REST↔WSS, así que no se inventó uno ni se presenta `entregado`, ACK o HTTP como movimiento físico.
+
+El controlador mantiene un registro efímero y sanitizado de transiciones de habilitación: hora, estados, motivo, origen, código, tipo de STOP, REST/WSS, entrega, ACK, correlación local, edad de fotograma e FPS. Diagnóstico muestra el último desarmado aun si cambia la conectividad y ofrece copia de texto sin credenciales, tokens, URLs autenticadas, imágenes ni landmarks.
+
+Regresión: **114/114** pruebas automatizadas, incluyendo las 110 existentes y casos de renovación+STOP con 409, ACK previo, inferencia lenta y registro sanitizado. Chromium con HTML y módulos reales y servicios locales simulados verificó login ficticio, WSS, Diagnóstico, IDs únicos, DETENER visible, 0 errores JavaScript, 0 rechazos no controlados y 0 CSP de la aplicación. El servidor local queda en `http://127.0.0.1:4173/`.
+
+No se pudo reproducir la integración física en este entorno: no hay fuentes locales de CONTROL/firmware, no se realizó login real, no se enviaron comandos remotos ni se conectó hardware. La confirmación de continuidad con cámara y vehículo reales permanece pendiente del usuario.

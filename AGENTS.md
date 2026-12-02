@@ -131,3 +131,12 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - Diferenciar `STOP` gestual (conserva habilitación), `DETENER` manual (detiene y deshabilita) y `Deshabilitar control` (detiene y deshabilita). La deshabilitación voluntaria persiste hasta `Habilitar control` explícito.
 - No autoarmar después de una parada manual, deshabilitación voluntaria, fallo crítico, pérdida de calibración, reconexión o cambio de vehículo. El cierre de sesión descarta calibración para evitar referencias stale.
 - Mantener botón DETENER visible, indicadores API/RDS/WSS/ESP8266, contratos REST/WSS, ACK, renovación, cámara, pantalla completa, geometría, catálogo, umbrales y CSP. Fixtures y pruebas Chromium son locales y simulados; no equivalen a hardware real.
+
+## CV-06.3.13 — desarmado involuntario y diagnóstico
+
+- Las paradas normales por cambio de gesto, puño, ausencia observada, gesto inválido o conflicto deben conservar `armed=true` después de un STOP seguro; DETENER manual, Deshabilitar control y fallos críticos deben permanecer desarmados.
+- `RemoteCommandAdapter` debe serializar una renovación en vuelo antes de enviar STOP; un 409 de la renovación cancelada no sustituye ni omite el STOP. Un fallo del STOP o ACK incierto mantiene el desarme seguro.
+- `WsClient.waitForAck()` debe ignorar ACK anteriores a la solicitud actual. No inventar correlación REST↔WSS cuando el contrato no comparte un identificador inequívoco; usar únicamente una frontera temporal sanitizada.
+- Diferenciar inferencia lenta funcional de ausencia explícita y congelación. Mantener sin cambios la estabilidad de 250 ms y pérdida de 200 ms: el umbral de 200 ms se aplica a ausencia reportada; una congelación sin resultados conserva el watchdog crítico.
+- Mantener un historial efímero y sanitizado de transiciones de habilitación con hora, motivo, origen, código, tipo de STOP, transporte, ACK/entrega, correlación opaca, edad de fotograma e FPS. No registrar JWT, contraseñas, `device_token`, `id_ejecucion` ni URLs autenticadas.
+- Diagnóstico debe conservar el último motivo/hora de desarmado aunque cambie la conectividad y ofrecer copia explícita del texto sanitizado. Las pruebas Chromium solo usan servicios locales simulados; la continuidad física real queda pendiente de confirmación manual.

@@ -246,3 +246,30 @@ Regresiones añadidas:
 Resultado: **110/110** pruebas automatizadas, assets **5/5**, secretos **OK**, sintaxis y `git diff --check` correctos. Chromium con HTML/módulos reales y servicios simulados comprobó login, bloqueo antes de calibrar, controles contextuales, DETENER manual en estado desarmado, logout y limpieza de calibración; consola y CSP de la aplicación: 0 errores/violaciones observados.
 
 El autoarmado y la continuidad física con cámara/vehículo reales quedan pendientes de confirmación manual; no se presentan como aprobados por la emulación.
+
+## Registro CV-06.3.13 — diagnóstico y corrección del desarmado involuntario
+
+### Auditoría de rutas
+
+| Ruta | Origen | Resultado de seguridad |
+|---|---|---|
+| `onInterpretation()` → `cancelActive()` | cambio de gesto, neutral o pérdida normal | cancela renovación, STOP gestual y conserva `ARMED` si REST/ACK son seguros |
+| `onInterpretation()` → `immediateStop()` | puño, conflicto, ambigüedad o STOP | STOP inmediato; conserva `ARMED` solo si la parada es segura |
+| `onSupervisionTick()` | ausencia observada >200 ms | STOP gestual y conserva habilitación; congelación >1000 ms desarma |
+| `abortAll()` | cámara, foco, sesión, WSS, vehículo, catálogo o fallo crítico | desarma persistentemente y solicita STOP si existía trabajo |
+| `disable()`/`manualStop()` | acción explícita | desarma persistentemente; no rearma automáticamente |
+
+La falla reproducible era la exclusión de solicitudes del adaptador remoto: una renovación concurrente impedía enviar STOP. Además, el watchdog no distinguía inferencia lenta de ausencia reportada. Se corrigieron ambos puntos sin cambiar los umbrales `stableMs=250` y `trackingLostMs=200`.
+
+### Contratos REST/WSS y regresiones
+
+- `RemoteCommandAdapter.sendStop()` espera la renovación en vuelo; una cancelación 409 de renovación no omite el POST de código 0. Un fallo del POST STOP sigue siendo crítico.
+- `WsClient.waitForAck()` filtra vehículo, comando, frontera temporal `afterAt` y cursor monotónico local; ACK anterior, duplicado o fuera de orden no confirma la parada nueva. El backend histórico no ofrece un correlador inequívoco REST↔WSS; no se inventó uno.
+- `CommandController` registra hora ISO, estados, motivo, origen, código, tipo de STOP, REST/WSS, entrega, ACK, correlación local, edad de fotograma e FPS. Diagnóstico conserva el último desarmado y copia solo texto sanitizado.
+- Regresiones nuevas: renovación + STOP con 409, ACK anterior a nueva parada, inferencia lenta de ~3.6 FPS, y registro sanitizado de deshabilitación. Resultado actual: **114/114**.
+
+### Chromium local
+
+El fixture cargó el HTML y módulos reales en `http://127.0.0.1:4173/tests/browser-fixture.html?cv639`, con login ficticio y REST/WSS simulados. Se verificaron panel autenticado, WSS simulado, diálogo Diagnóstico, IDs únicos de la instrumentación, botón de copia sanitizada y DETENER visible. Medición del viewport del fixture: `scrollWidth=604`, `clientWidth=604`, sin overflow horizontal; consola de aplicación: 0 errores y 0 rechazos no controlados; CSP de aplicación: 0 violaciones.
+
+La prueba es emulada: no valida cámara física, rendimiento real, ACK físico, ESP8266 ni continuidad con el vehículo. La única evidencia disponible del backend/firmware es histórica y estática en `docs/contratos-api.md` y `docs/contratos-wss.md`; no hay fuentes de CONTROL/firmware en este workspace.

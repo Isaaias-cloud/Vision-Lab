@@ -73,6 +73,7 @@ body {
 
 .consa, .consola { max-height: 20rem; overflow-y: auto; padding-left: 1.4rem; margin-bottom: 0; font-size: .82rem; }
 .consola li { padding: .12rem 0; border-bottom: 1px dashed rgba(255,255,255,.06); overflow-wrap: anywhere; }
+.diagnostic-log { max-height: 12rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .72rem; color: var(--lab-muted); }
 .consola time { color: var(--lab-muted); margin-right: .4rem; }
 .consola [data-level="error"], .consola [data-level="warn"] { color: var(--lab-error); }
 .consola [data-level="info"] { color: var(--lab-ok); }

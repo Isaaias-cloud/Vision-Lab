@@ -160,3 +160,11 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Añadir regresiones para autoarmado, neutral posterior, ausencia de ejecución antes de calibrar, deshabilitación persistente, DETENER manual, rehabilitación, fallos críticos y reconexión sin rearme.
 - Verificar Chromium con HTML/módulos reales y servicios REST/WSS simulados localmente; actualizar continuidad, pruebas, evidencias y PDF; crear commit local.
 - Prohibido login real, comandos remotos, hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, geometría, umbrales, contratos, publicación o push.
+
+## Continuación autorizada CV-06.3.13
+
+- Auditar y corregir exclusivamente el desarmado involuntario del cliente en cambios de gesto, puño y ausencia normal de manos; conservar el autoarmado de CV-06.3.12 y la separación STOP gestual/manual.
+- Serializar localmente STOP después de renovaciones en vuelo, distinguir 409 de cancelación de renovación frente a fallo del STOP, y rechazar ACK WSS anteriores a la solicitud actual sin inventar correlación REST/WSS.
+- Instrumentar transiciones sanitizadas de habilitación, último motivo/hora de desarmado, edad del fotograma e FPS; permitir copia local del diagnóstico sin credenciales, tokens, imágenes ni landmarks.
+- Mantener sin cambios geometría, catálogo, umbrales, intervalos de renovación, contratos REST/WSS, diseño aprobado y protecciones críticas. Validar con 110 pruebas existentes más regresiones, HTML/módulos reales y servicios simulados locales.
+- No realizar login real, comandos REST/WSS remotos, conexión de hardware/COM, cambios en CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, publicación ni push.

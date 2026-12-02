@@ -161,3 +161,19 @@ test('waitForAck devuelve falso al vencer o cerrar el canal', async () => {
   ws.disconnect({ silent: true });
   assert.equal(await afterClose, false);
 });
+
+test('waitForAck ignora un ACK anterior a la frontera de la nueva parada', async () => {
+  const { ws } = makeClient();
+  ws.connect('token');
+  const socket = FakeSocket.instances.at(-1);
+  socket.open();
+  socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 1, id_comando: 24 }) });
+  const afterAt = ws.lastValidEventAt + 1;
+  const afterSequence = ws.getEventCursor();
+  const pending = ws.waitForAck({ commandId: 24, vehicleId: 1, afterAt, afterSequence, timeoutMs: 25 });
+  assert.equal(ws.ackWaiters.size, 1);
+  await new Promise((resolve) => setTimeout(resolve, 2));
+  socket.emit('message', { data: JSON.stringify({ event: 'estado_ack', id_vehiculo: 1, id_comando: 24 }) });
+  assert.equal(await pending, true);
+  ws.disconnect({ silent: true });
+});

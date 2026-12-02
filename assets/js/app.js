@@ -243,6 +243,12 @@ ui.setFullscreenActive(false);
 syncVideoStageLayout();
 const simulation = new SimulationAdapter({
   onEvent: (event) => {
+    controller?.setRuntimeDiagnostics({
+      rest: 'SIMULADO · sin REST',
+      wss: `SIMULADO · ${event.event}`,
+      delivery: event.estado_entrega ?? 'simulado',
+      ack: 'No aplica · simulación',
+    });
     ui.setWs(`SIMULADO · ${event.event} · ${event.codigo}`);
     ui.setHttp('SIMULADO · sin REST');
     ui.setAck('No aplica · simulación');
@@ -254,6 +260,10 @@ const remote = new RemoteCommandAdapter({
   vehicleId: 0,
   connected: () => connectivity.state.device === STATUS.CONNECTED,
   onResponse: ({ origin, payload }) => {
+    controller?.setRuntimeDiagnostics({
+      rest: `HTTP 201 · ${origin}`,
+      delivery: payload?.entregado === true ? 'entregado' : 'sin entrega confirmada',
+    });
     ui.setHttp(`HTTP 201 · ${origin} · entregado=${payload?.entregado ?? '—'}`);
     if (!ui.isAckReceived()) ui.setAck('Pendiente de evento WSS');
     log.add('info', `Respuesta REST ${origin} (sanitizada)`, payload, 'api');
@@ -267,10 +277,13 @@ const controller = new CommandController({
   mode,
   log,
   ackTimeoutMs: LIMITS.requestTimeoutMs,
-  awaitAck: ({ command, vehicleId, timeoutMs }) => ws.waitForAck({
+  getAckCursor: () => ws.getEventCursor(),
+  awaitAck: ({ command, vehicleId, timeoutMs, afterAt, afterSequence }) => ws.waitForAck({
     commandId: command.id_comando,
     vehicleId,
     timeoutMs,
+    afterAt,
+    afterSequence,
   }),
   onStateChange: (snapshot) => {
     lastControllerSnapshot = snapshot;
@@ -310,11 +323,17 @@ const ws = new WsClient({
     ui.setWs(`${event.event} · id_vehículo=${event.id_vehiculo}`);
     if (typeof event.entregado === 'boolean') {
       ui.setEntrega(`${event.estado_entrega ?? (event.entregado ? 'entregado' : 'sin dispositivo')}`);
+      controller.setRuntimeDiagnostics({
+        wss: event.event,
+        delivery: event.estado_entrega ?? (event.entregado ? 'entregado' : 'sin dispositivo'),
+      });
     }
     if (event.event === 'estado_ack') {
       ui.setAck('ACK recibido · no prueba movimiento físico');
+      controller.setRuntimeDiagnostics({ wss: 'estado_ack', ack: 'ACK recibido' });
     } else if (event.estado_entrega === 'ACK_RECIBIDO') {
       ui.setAck('ACK recibido · no prueba movimiento físico');
+      controller.setRuntimeDiagnostics({ wss: event.event, ack: 'ACK recibido' });
     }
     // Un evento WSS nunca sustituye al resultado HTTP ni prueba ejecución física.
     connectivity.observeWsEvent(event);
@@ -327,6 +346,7 @@ const ws = new WsClient({
     }
   },
   onState: ({ state, detail }) => {
+    controller?.setRuntimeDiagnostics({ wss: `${state}: ${detail}` });
     connectivity.setWssState(state);
     if (state === 'disconnected') controller?.onWsError();
     if (state === 'online') setAuthorizationState(AUTHORIZATION_STATES.AUTHORIZED);
@@ -833,6 +853,16 @@ document.getElementById('btn-stop').addEventListener('click', () => {
   log.add('warn', 'DETENER explícito solicitado', null, 'ui');
 });
 document.getElementById('btn-limpiar-log').addEventListener('click', () => log.clear());
+document.getElementById('btn-copiar-diagnostico').addEventListener('click', async () => {
+  const text = ui.diagnosticText();
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('Portapapeles no disponible');
+    await navigator.clipboard.writeText(text);
+    log.add('info', 'Diagnóstico sanitizado copiado', null, 'ui');
+  } catch (error) {
+    log.add('warn', 'No se pudo copiar el diagnóstico sanitizado', { detail: error?.message ?? 'error' }, 'ui');
+  }
+});
 document.addEventListener('keydown', (event) => {
   const tag = event.target?.tagName ?? '';
   if (event.key === 'Escape' && fallbackFullscreen) {

@@ -159,3 +159,19 @@ La validación Chromium utilizó HTML y módulos reales con REST/WSS, catálogo,
 | Chromium | 0 errores y 0 violaciones CSP de la aplicación |
 
 La prueba Chromium usó respuestas locales simuladas. El autoarmado con cámara y vehículo reales permanece pendiente de confirmación manual.
+
+## CV-06.3.13 — desarmado involuntario
+
+| Verificación | Resultado |
+|---|---|
+| Rutas auditadas | `cancelActive`, `immediateStop`, `onSupervisionTick`, `abortAll`, `disable`, `manualStop` |
+| Renovación en vuelo + STOP | Corregido: espera renovación; 409 de cancelación no omite STOP |
+| ACK anterior/out-of-order | Corregido: frontera temporal + cursor monotónico; ACK anterior ignorado |
+| Inferencia lenta ~3.6 FPS | Corregido: no se clasifica como pérdida si el último resultado tenía manos |
+| Congelación sin resultados | Mantiene desarme crítico a 1000 ms |
+| Diagnóstico sanitizado | Último desarmado, transiciones, REST/WSS, entrega, ACK, edad e FPS |
+| Suite automatizada | **114/114** |
+| HTML/módulos reales en Chromium | 0 errores, 0 rechazos no controlados, 0 CSP de aplicación |
+| Assets/secretos/sintaxis | Pendiente de verificación final de cierre; no se modificaron recursos vendorificados |
+
+La prueba local no equivale a cámara, ACK físico, ESP8266 ni vehículo real. No hay fuentes locales de CONTROL/firmware; contratos históricos permanecen en `docs/contratos-api.md` y `docs/contratos-wss.md`.
