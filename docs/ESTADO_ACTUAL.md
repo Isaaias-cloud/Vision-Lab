@@ -133,6 +133,7 @@ El usuario debe iniciar sesión manualmente en `http://localhost:5500/` para cap
 - Se añadieron `tests/browser-fixture.html`, `tests/browser-fixture.js` y `tests/browser-mock.js`: cargan el `index.html` real y `assets/js/app.js` real, interceptan únicamente respuestas remotas simuladas y registran errores JS, promesas rechazadas y violaciones CSP.
 - Chromium local simulado: login inválido mostró error; login válido por Enter mostró `USUARIO`, vehículo autorizado, catálogo y WSS simulado; Gestos y Ajustes abrieron/cerraron; la vista conservó Calibración, DETENER y armado explícito; logout retornó al login. Consola: 0 errores; CSP: 0 violaciones observadas.
 - `npm test`: **99/99**; `verify:assets`: **5/5**; `check:secrets`: **OK**; sintaxis y `git diff --check`: **OK**. No se usaron credenciales reales ni comandos remotos.
+- Commit local CV-06.3.6: `86341a3` (sin push).
 - La sesión de navegador embebido no permite fijar de forma fiable los cinco tamaños solicitados; se observó la vista autenticada simulada en 1280×720. 1366×768, 1440×900, 1920×1080, 390×844 y 360×800 quedan pendientes de emulación dimensional explícita; no se declaran aprobados.
 
 ### Siguiente acción exacta CV-06.3.6
