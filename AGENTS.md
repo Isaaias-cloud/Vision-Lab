@@ -89,3 +89,11 @@ Este repositorio es un laboratorio web independiente para reconocimiento gestual
 - El panel derecho no debe ser un contenedor desplazable para el flujo principal. La barra de acciones debe estar fuera de cualquier contenedor scrollable y mantener Armar, Desarmar y DETENER accesibles.
 - La vista principal conserva solo calibración, gesto, código, entrega resumida, modo y estado de armado. Candidato, comando solicitado, REST, WSS, entrega detallada y ACK viven en Diagnóstico.
 - Verificar cada viewport solicitado con `getBoundingClientRect()`, `scrollWidth/clientWidth` y `scrollHeight/clientHeight`; no marcar una resolución como aprobada sin medición.
+
+## CV-06.3.8 — área de cámara
+
+- Mantener la cámara como elemento protagonista sin deformarla: el escenario debe conservar la relación de aspecto de la fuente, `video` y `canvas` deben compartir el mismo rectángulo interno y el redimensionamiento solo puede afectar la presentación.
+- En escritorio conservar la composición aproximada 70/30, eliminar el límite de altura heredado que aplasta la cámara y no reintroducir scroll principal innecesario. En móvil se permite scroll cuando el contenido lo requiere.
+- No cambiar resolución de captura, MediaPipe, geometría, calibración, umbrales, autenticación, REST/WSS ni pérdidas de seguimiento para resolver un problema visual.
+- Mantener `object-fit: contain`, el efecto espejo y el aviso breve de privacidad. Los textos técnicos permanecen en Diagnóstico; DETENER, Armar y Desarmar siguen accesibles.
+- La relación nativa se actualiza en `loadedmetadata`; no usar imágenes, video o landmarks reales en fixtures. Las mediciones deben registrar antes/después, cinco viewports, overflow y errores de consola/CSP.

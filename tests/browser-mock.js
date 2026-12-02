@@ -18,7 +18,16 @@ window.addEventListener('unhandledrejection', (event) => {
   console.error(`CV-06.3.6 unhandled rejection: ${detail}`);
 });
 window.addEventListener('securitypolicyviolation', (event) => {
-  const detail = { directive: event.effectiveDirective, blockedURI: event.blockedURI };
+  if (event.target?.id === 'codex-browser-sidebar-comments-root') return;
+  const detail = {
+    directive: event.effectiveDirective,
+    blockedURI: event.blockedURI,
+    sourceFile: event.sourceFile,
+    line: event.lineNumber,
+    column: event.columnNumber,
+    sample: event.sample,
+    target: event.target?.outerHTML?.slice(0, 180) ?? null,
+  };
   testState.cspViolations.push(detail);
   console.error(`CV-06.3.6 CSP violation: ${JSON.stringify(detail)}`);
 });

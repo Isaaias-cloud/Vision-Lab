@@ -108,3 +108,21 @@ La regresión quedó en **99/99 pruebas**; assets **5/5**, secretos **OK** y sin
 La barra de acciones se separó del panel derecho y quedó fuera de cualquier contenedor desplazable. Armar, Desarmar y DETENER permanecen visibles; en móvil la barra es sticky. Se compactaron los cuatro indicadores de conectividad y se trasladaron a Diagnóstico los datos de candidato, comando solicitado, REST/WSS, entrega ampliada y ACK. La vista principal conserva únicamente calibración, gesto, código, entrega resumida, modo y estado de armado, junto con el motivo visible de bloqueo o disponibilidad del armado.
 
 La validación Chromium con autenticación simulada midió `getBoundingClientRect()` en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800. En todos los casos los tres botones quedaron dentro del viewport, no hubo overflow horizontal y el panel derecho no tuvo scroll interno. La auditoría registró cero errores de consola y cero violaciones CSP. Se conservaron las 99 pruebas; no se tocaron autenticación, CV, umbrales, REST/WSS ni backend.
+
+## CV-06.3.8 — maximización del área de cámara
+
+La corrección fue localizada en la presentación: el escenario de cámara dejó de estar limitado por la regla heredada de altura, conserva `object-fit: contain` y usa `flex: 0 0 auto` para respetar su relación de aspecto. `app.js` actualiza únicamente el `aspect-ratio` visual cuando llega `loadedmetadata`; no cambia la resolución de captura ni el procesamiento de MediaPipe. El aviso de privacidad se redujo y los textos técnicos continúan en Diagnóstico.
+
+La medición Chromium con HTML/módulos reales, autenticación simulada local y respuestas REST/WSS simuladas registró:
+
+| Viewport | Video antes → después | Relación final | Altura | Superficie |
+|---|---|---:|---:|---:|
+| 1366×768 | 890.47×382.72 → 906.58×509.36 | 16:9 | +33.1% | +35.5% |
+| 1440×900 | 940.94×513.12 → 958.39×538.50 | 16:9 | +4.9% | +6.9% |
+| 1920×1080 | 1276.94×693.12 → 1294.39×727.50 | 16:9 | +5.0% | +6.4% |
+| 390×844 | 327.21×245.07 → 336.81×252.27 | 4:3 | +2.9% | +6.0% |
+| 360×800 | 297.21×222.57 → 306.81×229.77 | 4:3 | +3.2% | +6.6% |
+
+En cada viewport `video` y `canvas` quedaron alineados dentro del mismo escenario, sin deformación; Armar, Desarmar y DETENER fueron visibles y accesibles. `scrollWidth` no superó el viewport; en escritorio `scrollHeight` coincidió con la altura del viewport y en móvil se conservó el desplazamiento necesario. La única violación CSP observada en la sesión perteneció al overlay externo de inspección del navegador, no a la aplicación; el fixture la excluye por su ID y no se observaron errores/CSP de IoT Vision Lab.
+
+Se conservaron autenticación obligatoria, selector dinámico, armado explícito, simulación local, diálogos, motor CV, umbrales, transporte y CSP. No se realizó login real, no se enviaron comandos remotos ni se conectó hardware. La emulación no equivale a una prueba física.

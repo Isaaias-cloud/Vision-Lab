@@ -39,6 +39,9 @@ test('la interfaz compacta mantiene la parada y mueve herramientas fuera del flu
   assert.match(html, /class="control-actions-bar"/);
   assert.match(html, /id="estado-armado"/);
   assert.match(html, /id="valor-entrega-detalle"/);
+  assert.match(html, /Procesamiento local; video, imágenes y landmarks no se graban ni transmiten/);
+  assert.match(await readFile(new URL('assets/css/styles.css', root), 'utf8'), /\.video-stage video, \.video-stage canvas \{ object-fit: contain; \}/);
+  assert.match(await readFile(new URL('assets/js/app.js', root), 'utf8'), /loadedmetadata/);
   assert.ok(html.indexOf('class="control-actions-bar"') > html.indexOf('</div>\n    </div>'));
   assert.doesNotMatch(html, /<dt>Candidato<\/dt><dd id="valor-candidato"/);
   assert.match(ui, /Pulgar interior hacia la izquierda/);

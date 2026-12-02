@@ -152,3 +152,18 @@ Si se requiere cierre visual, ejecutar una validación con viewport controlable 
 ### Siguiente acción exacta CV-06.3.7
 
 No iniciar CV-07.1. La fase queda detenida después del commit local para cualquier nueva autorización.
+
+## CV-06.3.8 — maximización del área de cámara (2026-12-01)
+
+- Punto de partida: `cff94ed`. Se realizó un ajuste exclusivamente visual en `styles.css`, `index.html`, `app.js` y el fixture local de navegador; no se modificaron autenticación, motor CV, umbrales, calibración, REST/WSS ni backend.
+- Se eliminó el límite heredado de altura, se fijó el escenario a `flex: 0 0 auto`, se conservó `object-fit: contain` y se actualiza el `aspect-ratio` de presentación en `loadedmetadata`. Escritorio: 16:9; móvil: 4:3. Video y Canvas comparten el rectángulo de contenido.
+- La nota de privacidad quedó breve; la información técnica permanece en Diagnóstico. Armar, Desarmar y DETENER permanecen visibles; en móvil se conserva el scroll necesario.
+- Chromium con HTML/módulos reales y autenticación/REST/WSS simulados midió los cinco viewports. Resultados antes→después (video, px): 1366: `890.47×382.72 → 906.58×509.36` (+33.1% altura, +35.5% superficie); 1440: `940.94×513.12 → 958.39×538.50` (+4.9%, +6.9%); 1920: `1276.94×693.12 → 1294.39×727.50` (+5.0%, +6.4%); 390: `327.21×245.07 → 336.81×252.27` (+2.9%, +6.0%); 360: `297.21×222.57 → 306.81×229.77` (+3.2%, +6.6%).
+- En todos los tamaños no hubo overflow horizontal, los tres botones quedaron visibles y la vista autenticada no mostró errores de consola ni violaciones CSP de la aplicación. El único evento CSP del entorno correspondió al overlay externo `codex-browser-sidebar-comments-root` y se excluye explícitamente del mock.
+- La emulación Chromium no equivale a dispositivo físico. Cámara real, gestos físicos, código 10, foco, cierre, pérdida de seguimiento y FPS sostenido continúan pendientes salvo las confirmaciones históricas del usuario.
+- Cierre técnico: `npm test` **99/99**, `verify:assets` **5/5**, `check:secrets` **OK**, `node --check` **39 archivos OK** y `git diff --check` **OK**. PDF regenerado y pendiente solo de revisión visual final antes del commit local.
+- PDF regenerado y revisado visualmente en 3 páginas. Commit local CV-06.3.8 creado; consultar `git rev-parse HEAD` para el hash exacto. No se publicó ni se hizo push.
+
+### Siguiente acción exacta CV-06.3.8
+
+Mantener el árbol limpio y detenerse antes de CV-06.3.9/CV-07.1. Mantener pendientes las pruebas físicas no confirmadas.

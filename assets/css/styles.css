@@ -109,23 +109,28 @@ body {
 
 /* CV-06.3.4: composición de aplicación compacta. */
 #app-shell { height: 100dvh; min-height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
-.app-header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; min-height: 3.8rem; padding: .55rem clamp(.75rem, 1.8vw, 1.5rem); }
+.app-header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .65rem; min-height: 3rem; padding: .35rem clamp(.55rem, 1.4vw, 1.15rem); }
 .app-brand, .header-actions, .device-chip { display: flex; align-items: center; }
 .app-brand { gap: .65rem; flex: 0 0 auto; }
 .header-actions { justify-content: flex-end; gap: .5rem; min-width: 0; }
 .header-actions .vehicle-select { width: min(28vw, 24rem); min-width: 14rem; flex: 1 1 16rem; }
 .device-chip { gap: .3rem; padding: .3rem .55rem; border: 1px solid var(--lab-border); border-radius: 999px; color: var(--lab-muted); font-size: .78rem; white-space: nowrap; }
 .sr-only-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.lab-main { min-height: 0; height: 100%; max-width: none; padding: .7rem clamp(.75rem, 1.8vw, 1.5rem); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .6rem; }
+.lab-main { min-height: 0; height: 100%; max-width: none; padding: .35rem clamp(.55rem, 1.4vw, 1.15rem); display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .35rem; }
 .lab-workspace { min-height: 0; display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr); gap: .75rem; }
 .camera-panel { min-height: 0; display: flex; flex-direction: column; }
 .compact-heading, .control-card-heading, .dialog-heading, .console-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.camera-body { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: .5rem; padding: .7rem; }
-.video-stage { flex: 1 1 auto; min-height: 0; aspect-ratio: auto; }
-.camera-toolbar { display: flex; flex-wrap: wrap; gap: .4rem; }
-.camera-toolbar .btn { flex: 1 1 8rem; }
-.privacy-note, .physical-note, .mode-active { color: var(--lab-muted); font-size: .74rem; margin: 0; }
-.readout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.camera-body { min-height: 0; flex: 1; display: flex; flex-direction: column; gap: .3rem; padding: .4rem; }
+.video-stage { flex: 0 0 auto; min-height: 0; aspect-ratio: 16 / 9; }
+.video-stage video, .video-stage canvas { object-fit: contain; }
+@media (min-width: 900px) {
+  .video-stage { max-height: none; }
+}
+.camera-toolbar { display: flex; flex-wrap: wrap; gap: .25rem; }
+.camera-toolbar .btn { flex: 1 1 7rem; padding: .25rem .45rem; font-size: .76rem; }
+.privacy-note, .physical-note, .mode-active { color: var(--lab-muted); font-size: .68rem; line-height: 1.15; margin: 0; }
+.readout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+.readout { padding: .35rem .5rem; gap: .2rem .55rem; font-size: .78rem; }
 .control-panel { min-height: 0; display: flex; flex-direction: column; gap: .6rem; overflow: visible; }
 .control-card { padding: .75rem; }
 .control-card-heading h2 { flex: 1; }
@@ -133,17 +138,17 @@ body {
 .control-summary dt { color: var(--lab-muted); }
 .control-summary dd { margin: 0; overflow-wrap: anywhere; }
 .mode-active { color: var(--lab-accent); margin-top: .35rem; }
-.control-actions-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, .75fr); align-items: center; gap: .75rem; padding: .55rem .7rem; border: 1px solid var(--lab-border); border-radius: .6rem; background: var(--lab-card); }
+.control-actions-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, .75fr); align-items: center; gap: .55rem; padding: .3rem .45rem; border: 1px solid var(--lab-border); border-radius: .5rem; background: var(--lab-card); }
 .control-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-.control-actions .btn-stop { min-height: 2.8rem; font-size: 1rem; }
+.control-actions .btn-stop { min-height: 2.45rem; font-size: .92rem; }
 .arm-hint { margin: 0; color: var(--lab-muted); font-size: .78rem; }
 .arm-hint[data-status="warning"] { color: var(--lab-warning); }
 .arm-hint[data-status="ok"] { color: var(--lab-success); }
 .indicadores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .65rem; }
 .indicadores li { min-width: 0; display: flex; align-items: center; gap: .3rem; padding: .1rem 0; font-size: .76rem; white-space: nowrap; }
 .indicadores li strong { overflow: hidden; text-overflow: ellipsis; }
-.tool-nav { display: flex; justify-content: center; gap: .45rem; min-height: 2.65rem; }
-.tool-button { flex: 0 1 10rem; border: 1px solid var(--lab-border); border-radius: .45rem; background: #0c1526; color: var(--lab-text); padding: .42rem .8rem; font-size: .82rem; }
+.tool-nav { display: flex; justify-content: center; gap: .3rem; min-height: 2.2rem; }
+.tool-button { flex: 0 1 10rem; border: 1px solid var(--lab-border); border-radius: .4rem; background: #0c1526; color: var(--lab-text); padding: .25rem .65rem; font-size: .78rem; }
 .tool-button:hover, .tool-button:focus-visible { border-color: var(--lab-accent); color: #fff; }
 .tool-dialog { width: min(92vw, 52rem); max-height: calc(100dvh - 2rem); overflow: auto; border: 1px solid var(--lab-border); border-radius: .8rem; padding: 1rem; color: var(--lab-text); background: var(--lab-card); box-shadow: 0 1.5rem 4rem rgba(0,0,0,.5); }
 .tool-dialog::backdrop, .arm-dialog::backdrop { background: rgba(0,0,0,.7); }
@@ -155,26 +160,34 @@ body {
 .tool-dialog .consola { max-height: 14rem; }
 .app-footer { display: none; }
 
+@media (min-width: 1200px) and (max-height: 820px) {
+  .app-header .container-xxl { padding-top: .25rem !important; padding-bottom: .25rem !important; }
+  #contenido { padding-top: .35rem !important; padding-bottom: .35rem !important; }
+  .lab-main { padding-top: .2rem; padding-bottom: .2rem; gap: .2rem; }
+  .control-actions .btn-stop { min-height: 2.1rem; }
+  .tool-nav { min-height: 1.8rem; }
+}
+
 @media (max-width: 899.98px) {
   #app-shell { height: auto; min-height: 100dvh; display: block; overflow: visible; }
-  .app-header-inner { align-items: flex-start; flex-wrap: wrap; }
-  .header-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .app-header-inner { align-items: flex-start; flex-wrap: wrap; gap: .35rem .5rem; padding: .35rem .55rem; }
+  .header-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: .3rem; }
   .header-actions .vehicle-select { flex: 1 1 12rem; width: auto; min-width: 0; }
   .lab-main { height: auto; min-height: 0; display: block; padding: .55rem .7rem 1rem; }
   .lab-workspace { display: block; }
   .camera-panel { min-height: auto; }
   .video-stage { flex: none; aspect-ratio: 4 / 3; }
   .control-panel { overflow: visible; margin-top: .65rem; }
-  .control-actions-bar { position: sticky; bottom: .55rem; z-index: 6; display: block; padding: .45rem; background: rgba(17,26,43,.96); }
+  .control-actions-bar { position: sticky; bottom: .4rem; z-index: 6; display: block; padding: .3rem; background: rgba(17,26,43,.96); }
   .control-actions { grid-template-columns: 1fr 1fr; }
   .control-actions .btn-stop { grid-column: 1 / -1; }
   .arm-hint { margin-top: .4rem; }
-  .tool-nav { margin-top: .65rem; padding: .4rem; }
+  .tool-nav { margin-top: .4rem; padding: .25rem; }
   .tool-button { min-width: 0; flex: 1 1 5rem; }
 }
 
 @media (max-width: 575.98px) {
-  .app-header-inner { padding: .55rem .7rem; }
+  .app-header-inner { padding: .35rem .55rem; }
   .header-actions .vehicle-select { min-width: 100%; }
   .user-chip { max-width: 100%; }
   .readout-grid, .settings-grid { grid-template-columns: 1fr; }

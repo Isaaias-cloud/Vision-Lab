@@ -172,7 +172,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
 endobj
 9 0 obj
-<< /Length 3593 >>
+<< /Length 5176 >>
 stream
 BT
 /F1 10 Tf
@@ -224,6 +224,26 @@ BT
 (cero errores/violaciones. npm test 99/99; assets 5/5; secretos OK. No se modificaron) Tj T*
 (autenticacion, CV, umbrales, transporte ni backend.) Tj T*
 () Tj T*
+(13. CV-06.3.8 - MAXIMIZACION DEL AREA DE CAMARA) Tj T*
+(Se elimino el limite heredado que aplastaba el escenario y se conservo la relacion nativa:) Tj T*
+(16:9 en escritorio y 4:3 en movil. `video` y `canvas` usan `object-fit: contain`, comparten) Tj T*
+(el rectangulo de contenido y el aspecto visual se actualiza al recibir `loadedmetadata`. No) Tj T*
+(se cambio captura, MediaPipe, geometria, calibracion, umbrales, autenticacion ni REST/WSS.) Tj T*
+(Mediciones Chromium simuladas \(antes -> despues; altura; superficie\):) Tj T*
+(1366x768: 890.47x382.72 -> 906.58x509.36; +33.1%; +35.5%.) Tj T*
+(1440x900: 940.94x513.12 -> 958.39x538.50; +4.9%; +6.9%.) Tj T*
+(1920x1080: 1276.94x693.12 -> 1294.39x727.50; +5.0%; +6.4%.) Tj T*
+(390x844: 327.21x245.07 -> 336.81x252.27; +2.9%; +6.0%.) Tj T*
+(360x800: 297.21x222.57 -> 306.81x229.77; +3.2%; +6.6%.) Tj T*
+(Los tres controles permanecieron visibles; no hubo overflow horizontal. En escritorio) Tj T*
+(scrollHeight coincidio con el viewport y en movil se conservo el desplazamiento necesario) Tj T*
+(con DETENER accesible. La unica violacion CSP observada pertenecio al overlay externo de) Tj T*
+(inspeccion del navegador y no a la aplicacion; el mock la filtra por su ID. No se usaron) Tj T*
+(credenciales reales, comandos remotos, hardware ni video/landmarks reales. Esta evidencia es) Tj T*
+(de emulacion y no sustituye una prueba fisica.) Tj T*
+(Verificacion final: npm test 99/99; verify-assets 5/5; check-secrets OK; node --check 39) Tj T*
+(archivos; git diff --check OK; PDF regenerado y revisado visualmente.) Tj T*
+() Tj T*
 ET
 endstream
 endobj
@@ -242,5 +262,5 @@ xref
 trailer
 << /Size 10 /Root 1 0 R >>
 startxref
-14568
+16151
 %%EOF

@@ -122,3 +122,11 @@ Las pruebas reales de cámara, manos, landmarks, lateralidad, calibración, gest
 - Ajustar exclusivamente el panel de control de `IoT_Vision_Lab` desde `a8365c9`: eliminar overflow innecesario, separar la barra de acciones, compactar indicadores y trasladar detalles técnicos a Diagnóstico.
 - Medir con Chromium local y autenticación simulada los viewports 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; auditar DOM, consola y CSP; actualizar documentación/PDF y crear commit local.
 - No modificar autenticación, motor CV, umbrales, pérdida de seguimiento, REST/WSS, CONTROL, backend, RDS, EC2, CORS o firmware; no usar login real, hardware, comandos remotos ni publicar.
+
+## Continuación autorizada CV-06.3.8
+
+- Ajustar exclusivamente la distribución visual desde `cff94ed` para maximizar la altura útil de la cámara, conservar aproximadamente 70/30 y respetar la relación de aspecto nativa.
+- Medir con Chromium local y autenticación simulada los viewports 1366×768, 1440×900, 1920×1080, 390×844 y 360×800; registrar dimensiones antes/después, video/Canvas, scroll, controles, consola y CSP.
+- Mantener `object-fit: contain`, alineación, espejo, captura y MediaPipe; no modificar motor CV, calibración, umbrales, autenticación, REST/WSS, pérdida de seguimiento ni controles de seguridad.
+- Actualizar continuidad, pruebas, evidencias y PDF; crear un commit local verificado y detenerse al cerrar CV-06.3.8.
+- La autenticación usada en el fixture es simulada y local; no usar credenciales reales, no enviar comandos, no conectar hardware/COM, no modificar CONTROL/FastAPI/RDS/EC2/Caddy/CORS/firmware, no publicar ni hacer push.

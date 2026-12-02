@@ -152,3 +152,25 @@ Ver `docs/rendimiento.md`. Mediciones reales de cámara/inferencia pendientes; e
 - La vista principal conserva calibración, gesto, código, entrega resumida, modo y estado. Los detalles de candidato, solicitado, REST/WSS, entrega ampliada y ACK se verificaron dentro de Diagnóstico.
 - Chromium con `getBoundingClientRect()` confirmó en 1366×768, 1440×900, 1920×1080, 390×844 y 360×800 que los tres botones permanecen dentro del viewport, no existe overflow horizontal y el panel derecho reporta `overflow: visible` sin scroll interno.
 - Chromium simulado: **0 errores** de consola y **0 violaciones CSP**. Se conservaron las **99/99** pruebas existentes.
+
+## Registro CV-06.3.8 — maximización del área de cámara
+
+```text
+npm test              -> 99/99 aprobadas, 0 fallidas
+npm run verify:assets -> OK, 5/5 hashes correctos
+npm run check:secrets -> OK, sin patrones de secretos
+node --check          -> OK, 39 archivos
+git diff --check      -> OK
+```
+
+Se corrigió la distribución visual sin tocar captura, MediaPipe, geometría, calibración, umbrales, autenticación ni transporte. El escenario usa `object-fit: contain`, mantiene `video` y `canvas` alineados y ajusta su relación de aspecto al `loadedmetadata` de la fuente; el fixture no usa cámara ni landmarks reales.
+
+| Viewport | Video antes (px) | Video después (px) | Relación final | Altura | Superficie |
+|---|---:|---:|---:|---:|---:|
+| 1366×768 | 890.47×382.72 | 906.58×509.36 | 16:9 | +33.1% | +35.5% |
+| 1440×900 | 940.94×513.12 | 958.39×538.50 | 16:9 | +4.9% | +6.9% |
+| 1920×1080 | 1276.94×693.12 | 1294.39×727.50 | 16:9 | +5.0% | +6.4% |
+| 390×844 | 327.21×245.07 | 336.81×252.27 | 4:3 | +2.9% | +6.0% |
+| 360×800 | 297.21×222.57 | 306.81×229.77 | 4:3 | +3.2% | +6.6% |
+
+Chromium con HTML y módulos reales, sesión simulada local y respuestas REST/WSS simuladas confirmó en los cinco tamaños: video y Canvas comparten el rectángulo de contenido, los tres controles permanecen visibles, `scrollWidth` no supera el viewport y los escritorios no tienen scroll vertical (`scrollHeight === viewport`). En móvil se conserva el desplazamiento vertical permitido y DETENER sigue accesible. El único evento CSP observado provino del overlay externo de inspección del navegador; el mock lo excluye por su ID y no se observaron errores/CSP de la aplicación. Esta emulación no sustituye una prueba en dispositivo físico.

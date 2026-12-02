@@ -103,3 +103,17 @@ git diff --check      -> OK
 ```
 
 La barra principal de acciones quedó fuera del panel derecho desplazable. La vista principal muestra calibración, gesto, código, entrega resumida, modo y estado; Diagnóstico contiene candidato, solicitado, REST/WSS, entrega detallada y ACK. En Chromium con autenticación simulada, los cinco viewports solicitados mantuvieron los tres botones visibles dentro del viewport, sin overflow horizontal y sin scroll interno del panel derecho. Consola y CSP: 0 errores/violaciones.
+
+## Registro CV-06.3.8 — maximización del área de cámara
+
+La implementación visual usa escenario con relación 16:9 en escritorio y 4:3 en móvil, `object-fit: contain`, `video`/`canvas` alineados y actualización visual posterior a `loadedmetadata`. No se modifican captura, MediaPipe, geometría, calibración, umbrales, autenticación ni REST/WSS.
+
+| Viewport | Video antes | Video después | Altura | Superficie |
+|---|---:|---:|---:|---:|
+| 1366×768 | 890.47×382.72 | 906.58×509.36 | +33.1% | +35.5% |
+| 1440×900 | 940.94×513.12 | 958.39×538.50 | +4.9% | +6.9% |
+| 1920×1080 | 1276.94×693.12 | 1294.39×727.50 | +5.0% | +6.4% |
+| 390×844 | 327.21×245.07 | 336.81×252.27 | +2.9% | +6.0% |
+| 360×800 | 297.21×222.57 | 306.81×229.77 | +3.2% | +6.6% |
+
+Chromium con sesión simulada confirmó los cinco viewports: tres botones visibles, sin overflow horizontal, escritorio sin scroll vertical innecesario y móvil con scroll permitido. El evento CSP externo del overlay de inspección (`codex-browser-sidebar-comments-root`) se filtra en el mock; la aplicación no registró errores ni violaciones CSP. Esta evidencia es de emulación y no sustituye dispositivo físico.

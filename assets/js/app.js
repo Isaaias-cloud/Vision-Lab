@@ -100,6 +100,14 @@ const renderer = new CanvasRenderer({
   canvas: document.getElementById('canvas'),
   video: document.getElementById('video'),
 });
+const videoElement = document.getElementById('video');
+const videoStage = document.querySelector('.video-stage');
+function syncVideoStageAspect() {
+  if (!videoElement.videoWidth || !videoElement.videoHeight) return;
+  videoStage.style.aspectRatio = `${videoElement.videoWidth} / ${videoElement.videoHeight}`;
+}
+videoElement.addEventListener('loadedmetadata', syncVideoStageAspect);
+window.addEventListener('resize', syncVideoStageAspect, { passive: true });
 const simulation = new SimulationAdapter({
   onEvent: (event) => {
     ui.setWs(`SIMULADO · ${event.event} · ${event.codigo}`);
