@@ -362,3 +362,18 @@ Comprobar la exportación/ZIP final, registrar el último commit local de contin
 ### Siguiente acción exacta CV-07.2-B
 
 Verificación y commits locales completados. Detenerse antes de cualquier despliegue o push y esperar autorización explícita para validar WSS/REST remoto.
+
+## Continuidad — verificación local (2026-12-03)
+
+- Se recibió una solicitud etiquetada CV-06.1 cuyo contenido ya fue cerrado históricamente en este repositorio. El HEAD vigente es `c66d9231df79f743d85f7246b2b76ca78a7a8d8a` (CV-07.2-B); **no se rehicieron ni revirtieron** fases posteriores.
+- Árbol Git limpio antes y después de la verificación; sin push, publicación ni cambios externos.
+- `npm test`: **164/164** aprobadas. `npm run verify:assets`: **5/5**. `npm run check:secrets`: **OK**. `curl -I http://localhost:5500/`: **200**.
+- El puerto `127.0.0.1:5500` ya estaba escuchando (PID 7304); no se terminó ni se duplicó ese servidor. Un intento posterior de iniciar otra instancia terminó con `EADDRINUSE`/salida 1; la URL válida sigue siendo `http://localhost:5500/`.
+- El modelo de herramientas de este entorno ya no incluye navegador integrado: **no se pueden ejecutar ni observar pruebas de cámara/gestos desde el agente**. Solo se puede guiar al usuario y registrar sus confirmaciones explícitas.
+- La interfaz actual exige sesión JWT válida antes de mostrar `#app-shell` (CV-06.3.2). El agente **no realiza login**: el usuario debe autenticarse manualmente en su Chrome/Edge. Las pruebas físicas quedan pendientes hasta su confirmación.
+- Consultas públicas de solo lectura realizadas previamente en esta sesión: DNS A `3.223.103.55`, TCP/443 abierto, TLS handshake correcto, `GET /health` 200 (`status ok`, `version 2.1.0`), `GET /health/db` 200 (`rds connected`, `database mysql`) y `GET /openapi.json` 200 (`openapi 3.1.0`, `version 2.1.0`). No se iniciaron sesiones autenticadas ni se enviaron comandos.
+- Preflight `OPTIONS /health`: `http://localhost:5500` → 200 con `Access-Control-Allow-Origin` exacto; `http://127.0.0.1:4173` y un dominio Vercel de ejemplo → 400 `Disallowed CORS origin`. No se modificó CORS ni infraestructura.
+
+### Siguiente acción
+
+Entregar `http://localhost:5500/`, guiar al usuario en login manual y cámara, y detenerse ante cada prueba que requiera confirmación. No publicar, hacer push, iniciar CV-07.1 ni ejecutar comandos reales.
