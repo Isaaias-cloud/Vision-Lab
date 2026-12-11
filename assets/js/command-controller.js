@@ -34,6 +34,9 @@ export class CommandController {
     this.vehicleId = Number(options.vehicleId ?? 1);
     this.mode = options.mode ?? MODES.LOCAL_SIMULATION;
     this.params = { ...GESTURE_DEFAULTS, ...(options.params ?? {}) };
+    this.automaticActivation = options.automaticActivation === true;
+    this.requireCalibration = options.requireCalibration !== false;
+    this.requireDeviceConnected = options.requireDeviceConnected !== false;
     this.catalog = options.catalog ?? null;
 
     this.state = CONTROL_STATES.DISARMED;
@@ -138,6 +141,7 @@ export class CommandController {
       reason,
       vehicleId: this.vehicleId,
       mode: this.mode,
+      automaticActivation: this.automaticActivation,
       at: this.clock(),
       lastDisable: this.lastDisable ? { ...this.lastDisable } : null,
       transitionLog: this.transitionLog.map((entry) => ({ ...entry })),
@@ -247,13 +251,15 @@ export class CommandController {
 
   canArm() {
     if (this.mode === MODES.REMOTE_DIAGNOSTIC) return false;
-    const base = ['catalogValid', 'calibrated'];
+    const base = this.requireCalibration ? ['catalogValid', 'calibrated'] : ['catalogValid'];
     if (this.mode === MODES.REMOTE_DEMO) {
       return [...base, 'authorization', 'api', 'ws', 'rdsConnected', 'remoteDemoAvailable']
         .every((key) => this.requirements[key] === true);
     }
     if (this.mode === MODES.REMOTE_COMMANDS) {
-      return [...base, 'authorization', 'api', 'ws', 'deviceConnected']
+      const requirements = [...base, 'authorization', 'api', 'ws'];
+      if (this.requireDeviceConnected) requirements.push('deviceConnected');
+      return requirements
         .every((key) => this.requirements[key] === true);
     }
     return base.every((key) => this.requirements[key] === true);
@@ -278,11 +284,11 @@ export class CommandController {
   }
 
   /** Habilitación automática única al completar la preparación autorizada. */
-  autoArm(reason = 'calibración completada') {
+  autoArm(reason = 'calibración completada', { awaitNeutral = true } = {}) {
     if (this.autoArmConsumed || this.manualDisabled || this.armed || this.stopPending || this.pendingInitial || !this.canArm()) return false;
     this.autoArmConsumed = true;
     this.armed = true;
-    this.awaitNeutral = true;
+    this.awaitNeutral = Boolean(awaitNeutral);
     this.candidate = null;
     this.lastObservationAt = this.clock();
     this.setState(CONTROL_STATES.ARMED, `auto: ${reason}`);
@@ -313,10 +319,12 @@ export class CommandController {
   }
 
   /** Deshabilitación voluntaria persistente; no se revierte con nuevos fotogramas. */
-  disable(reason = 'control deshabilitado por el usuario') {
-    this.manualDisabled = true;
+  disable(reason = 'control deshabilitado por el usuario', { allowAutomaticRearm = false } = {}) {
+    const automaticRearm = this.automaticActivation && allowAutomaticRearm;
+    this.manualDisabled = !automaticRearm;
     this.autoArmConsumed = true;
     this.abortAll(reason, { sendStop: true, stopType: 'manual', forceStop: true });
+    if (automaticRearm) this.awaitNeutral = true;
   }
 
   clearRenewal() {
@@ -348,9 +356,11 @@ export class CommandController {
     this.lastResultHadHands = handsValid;
     if (handsValid) this.slowInferenceReportedAt = null;
     if (handsValid) this.lastObservationAt = now;
+    if (this.stopPending) return;
     if (interpretation?.stop || interpretation?.ambiguous || interpretation?.conflict) {
       if (this.awaitNeutral && isNeutralAfterEnable(interpretation)) {
         this.awaitNeutral = false;
+        this.armed = true;
         this.stabilizationReason = 'Neutral posterior a la habilitación';
         this.setState(CONTROL_STATES.ARMED, 'neutral posterior a la habilitación');
         return;
@@ -828,7 +838,7 @@ export class CommandController {
 
   /** DETENER manual de seguridad: detiene y deshabilita el control. */
   manualStop() {
-    this.disable('DETENER explícito (botón/teclado)');
+    this.disable('DETENER explícito (botón/teclado)', { allowAutomaticRearm: true });
     return true;
   }
 

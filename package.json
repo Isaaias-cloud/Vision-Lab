@@ -1,6 +1,6 @@
 {
   "name": "iot-vision-lab",
-  "version": "0.1.0",
+  "version": "0.2.4",
   "private": true,
   "description": "Laboratorio independiente de visión por computadora para control gestual experimental de una excavadora IoT.",
   "type": "module",
@@ -13,8 +13,19 @@
     "test:watch": "node --test --watch tests/*.test.js",
     "check:secrets": "node scripts/check-secrets.mjs",
     "verify:assets": "node scripts/verify-assets.mjs",
+    "pack:check": "node scripts/verify-package.mjs",
     "pdf:evidencias": "node scripts/generate-evidence-pdf.mjs"
   },
+  "exports": {
+    ".": "./assets/js/vision-module.js"
+  },
+  "files": [
+    "assets",
+    "docs/dt06.2-c-consumo-modulo.md",
+    "index.html",
+    "README.md",
+    "package.json"
+  ],
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.21",
     "bootstrap": "5.3.9"

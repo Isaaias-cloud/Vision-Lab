@@ -167,6 +167,59 @@ test('cada gesto habilitado supera tres intentos sintéticos', () => {
   }
 });
 
+test('modo integrado sin referencia neutral conserva el marco anatómico de palmas y pulgares laterales', () => {
+  const cases = [
+    ['RIGHT', 'open', GESTURE_CODES.AVANZAR],
+    ['LEFT', 'open', GESTURE_CODES.RETROCEDER],
+    ['LEFT', 'thumbLeftBack', GESTURE_CODES.GIRAR_IZQUIERDA],
+    ['LEFT', 'thumbRightCamera', GESTURE_CODES.GIRAR_DERECHA],
+    ['RIGHT', 'thumbLeftCamera', GESTURE_CODES.GIRAR_PALA_IZQUIERDA],
+    ['RIGHT', 'thumbRightBack', GESTURE_CODES.GIRAR_PALA_DERECHA],
+    ['LEFT', 'thumbUp', GESTURE_CODES.LUZ],
+    ['RIGHT', 'thumbRightUp', GESTURE_CODES.MIRAR_ARRIBA],
+    ['RIGHT', 'thumbRightDown', GESTURE_CODES.MIRAR_ABAJO],
+  ];
+  const calibration = createCalibration();
+  for (const [handedness, pattern, code] of cases) {
+    const result = classifyFrame({ hands: [makeHand({ handedness, pattern })], calibration });
+    assert.equal(result.code, code, `${handedness}/${pattern} sin calibración manual`);
+  }
+});
+
+test('DT06.4.4: la mano derecha conserva el catálogo de giro del vehículo', () => {
+  const calibration = createCalibration();
+  const cases = [
+    ['RIGHT', 'thumbRightCamera', GESTURE_CODES.GIRAR_DERECHA],
+    ['RIGHT', 'thumbLeftBack', GESTURE_CODES.GIRAR_IZQUIERDA],
+    ['RIGHT', 'thumbLeftCamera', GESTURE_CODES.GIRAR_PALA_IZQUIERDA],
+    ['RIGHT', 'thumbRightBack', GESTURE_CODES.GIRAR_PALA_DERECHA],
+    ['LEFT', 'thumbRightCamera', GESTURE_CODES.GIRAR_DERECHA],
+    ['LEFT', 'thumbLeftBack', GESTURE_CODES.GIRAR_IZQUIERDA],
+  ];
+  for (const [handedness, pattern, code] of cases) {
+    const result = classifyFrame({
+      hands: [makeHand({ handedness, pattern })],
+      calibration,
+    });
+    assert.equal(result.code, code, `${handedness}/${pattern}`);
+  }
+});
+
+test('DT06.4.4: palmas anatómicamente equivalentes conservan AVANZAR y RETROCEDER', () => {
+  const calibration = createCalibration();
+  for (const [handedness, code] of [
+    ['RIGHT', GESTURE_CODES.AVANZAR],
+    ['LEFT', GESTURE_CODES.RETROCEDER],
+  ]) {
+    const base = makeHand({ handedness, pattern: 'open' });
+    for (const variant of [base, scaleAroundWrist(base, 0.72), rotateAroundWrist(base, 16)]) {
+      const result = classifyFrame({ hands: [variant], calibration });
+      assert.equal(result.code, code, `${handedness} palma abierta`);
+      assert.equal(result.singleHanded, true);
+    }
+  }
+});
+
 test('palma derecha abierta tolera dedos naturales, separación, rotación y distancia', () => {
   const cal = calibrated();
   for (const variant of [naturalOpen('RIGHT'), scaleAroundWrist(naturalOpen('RIGHT'), 0.65), scaleAroundWrist(naturalOpen('RIGHT'), 1.45), rotateAroundWrist(naturalOpen('RIGHT'), 18)]) {

@@ -133,7 +133,12 @@ function palmOrientationDetails(hand, calibration, params = GESTURE_DEFAULTS) {
   const reference = calibration?.neutral?.[hand.handedness]?.palmNormal;
   // La referencia neutral usa la misma normal corregida por lateralidad. Así
   // el winding anatómico de LEFT no altera la tabla de comandos.
-  const cameraSimilarity = reference ? dot3d(normal, reference) : normal.z;
+  // En el modo integrado la calibración puede estar vacía al arrancar. El
+  // El fallback conserva el marco anatómico validado en DT06.4.3: LEFT usa
+  // -Z después de corregir su winding y RIGHT usa +Z. La lateralidad se
+  // corrige aquí, no en los códigos del catálogo.
+  const canonicalCameraNormal = { x: 0, y: 0, z: hand.handedness === 'LEFT' ? -1 : 1 };
+  const cameraSimilarity = reference ? dot3d(normal, reference) : dot3d(normal, canonicalCameraNormal);
   // La referencia neutral se captura con la palma hacia la cámara. El signo
   // se conserva: el valor negativo identifica el dorso, no una cámara válida.
   const dorsalOblique = cameraSimilarity <= params.dorsumObliqueMaxSimilarity
@@ -482,6 +487,17 @@ export function classifyRightHand(raw, calibration, previous = null) {
   if (thumbOnly(hand, params)) {
     const direction = displayVector(hand.landmarks, 1, 4);
     const horizontal = directionLabel(direction);
+    // 2/4 son comandos de giro del vehículo y también deben poder iniciarse
+    // con la mano derecha cuando el usuario mantiene la misma dirección
+    // anatómica. La rama anterior solo los resolvía en LEFT; aquí no se
+    // cambian códigos ni se toca la rama LEFT. La orientación conserva la
+    // pareja original: 4 con palma y 2 con dorso.
+    if (horizontal === 'USUARIO_DERECHA' && orientation === 'CAMARA') {
+      return { ...diagnosticHand, gesture: 'PULGAR_DERECHA_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_DERECHA, 'Pulgar user-right + palma hacia la cámara', 0.9) };
+    }
+    if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'DORSO') {
+      return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_DORSO_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_IZQUIERDA, 'Pulgar user-left + dorso hacia la cámara', 0.9) };
+    }
     if (horizontal === 'USUARIO_IZQUIERDA' && orientation === 'CAMARA') {
       return { ...diagnosticHand, gesture: 'PULGAR_IZQUIERDA_CAMARA', ...resultCode(GESTURE_CODES.GIRAR_PALA_IZQUIERDA, 'Pulgar exterior user-left + palma hacia la cámara', 0.9) };
     }
